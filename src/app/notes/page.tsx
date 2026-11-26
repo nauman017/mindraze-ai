@@ -128,6 +128,12 @@ export default function NotesPage() {
     setNotice("");
     setBusy(true);
     try {
+      if (connected && note.revision !== undefined) {
+        const { note: updated } = await studyRequest<{ note: StudyNote }>("notes/retry", { noteId: note.id, revision: note.revision }, token);
+        saveNote(updated);
+        setNotice("Transcription completed. Please review the extracted text.");
+        return;
+      }
       const pages = await Promise.all(note.pages.map((page) => getImage(owner, page.id)));
       if (pages.some((page) => !page)) throw new Error("Some source images are no longer available.");
       await processNote(note, pages as File[]);
@@ -174,6 +180,7 @@ export default function NotesPage() {
           {deleteId === selected.id ? <div className="notice warning"><p>Delete this document, its images, and its linked practice history?</p><div className="actions"><button className="button danger" disabled={busy} onClick={() => void remove(selected)}>Delete document</button><button className="button secondary" onClick={() => setDeleteId("")}>Keep document</button></div></div> :
             <button className="text-link danger-text" disabled={busy} onClick={() => setDeleteId(selected.id)}>Delete document</button>}
           {["Failed", "Queued", "Processing"].includes(selected.status) && !busy && <div className="actions"><button className="button secondary" onClick={() => void retry(selected)}>Retry processing</button><button className="button secondary" onClick={() => saveNote({ ...selected, status: "Review required", processId: undefined })}>Enter text manually</button></div>}
+          {selected.status === "Review required" && selected.pages.some((page) => !page.text.trim() || page.warning) && !busy && <button className="button secondary" onClick={() => void retry(selected)}>Retry transcription</button>}
         </section>
         <Extraction key={selected.id + "/" + selected.status + "/" + selected.revision} owner={owner} note={selected} busy={busy} remoteToken={connected && selected.revision !== undefined ? token : undefined} onSave={async (pages, status) => {
           if (connected && selected.revision !== undefined) {

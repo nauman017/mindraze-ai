@@ -149,6 +149,11 @@ test("generation requires ownership, review, and evidence from selected pages", 
   let text = note.pages[0].text;
   let quotaUsed = 0;
   mockServices(t, (url, _options, payload) => {
+    if (url.hostname === "ai.invalid") {
+      const requested = JSON.parse(payload.messages[1].content);
+      if (Array.isArray(requested)) return Response.json({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify(requested.map((item) => item.id)) } }] });
+      return Response.json({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify([{ prompt: "What does the cell membrane control?", answer: text, explanation: "The source states this directly.", page: 1, excerpt: text }]) } }] });
+    }
     if (url.pathname.endsWith("study_notes")) {
       return Response.json(url.searchParams.get("student_id") === "eq." + alice ? [{ ...note, pages: [{ ...page, text }], reviewed }] : []);
     }

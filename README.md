@@ -54,7 +54,7 @@ Today the app adapts quiz recommendations and tutor explanations. Chapter order 
 
 - **Personalization.** The API grades against the saved question key and associates each attempt with the verified account. Recommendations use at most five distinct recent quizzes in the same class, subject, and topic. Two distinct quizzes and at least four graded responses are required before accuracy changes the level. Accuracy below 60% selects Basic, at least 85% selects Challenging, and the middle range selects Standard. The selected class, topic and level are sent to the tutor. The UI tells the student why a level was chosen.
 - **OCR review.** Upload one to eight ordered JPEG or PNG images, up to 3.5 MiB in total. The API saves originals and transcription together in private PostgreSQL tables. The vision model sees the images only when configured. Review and correct each page before generating a set. Unclear or missing text is flagged, and pages marked with `[?]` yield no questions from uncertain passages.
-- **Grounded study material.** The generator builds questions from selected, reviewed source passages. It supports MCQ, short answer, long answer, fill-in-the-blank, true/false, and revision notes. Questions include excerpts and page references. If the source cannot support any item, the API returns the SRS abstention message. A new review invalidates prior sets and their linked attempts. Deleting a document removes its originals, generated sets, and attempts linked to those sets.
+- **Grounded study material.** The generator uses the configured AI model to create questions from selected, reviewed source passages. It supports MCQ, short answer, long answer, fill-in-the-blank, true/false, and revision notes. It checks exact source excerpts and uses a second model request to assess support. Review generated material against its sources, since model validation can make mistakes. A new review invalidates prior sets and their linked attempts. Deleting a document removes its originals, generated sets, and attempts linked to those sets.
 - **Production boundary.** Profiles, enrollments, chapter completion, notes, sets, and quiz history persist through Supabase. Tutor history, administrative editing, and subscription selection still use browser-local or demo flows. The server currently enforces configurable monthly allowances independently of the simulated subscriptions. OCR is a bounded synchronous request. The image table keeps bounded uploads private and makes document cleanup transactional. Move large-scale image ingestion to private object storage and background jobs before relaxing those limits.
 
 ## Study API
@@ -72,6 +72,7 @@ Same-origin POST endpoints under `/api` accept a student access token in the `Au
 | `notes/extract` | Multipart `title`, `subject`, and ordered `pages` file parts |
 | `notes/image` | `{ noteId, page }`, returns MIME type and base64 image |
 | `notes/review` | `{ noteId, revision, pages }`, ordered text strings |
+| `notes/retry` | `{ noteId, revision }`, retry transcription of saved images |
 | `notes/generate` | `{ noteId, pages, format, count, difficulty }`, one-based page numbers |
 | `notes/delete`, `notes/discard` | `{ noteId }` or `{ setId }` |
 

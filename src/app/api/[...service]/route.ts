@@ -1,6 +1,6 @@
-﻿import { ApiError, authenticate, body } from "@/lib/server/database";
+import { ApiError, authenticate, body } from "@/lib/server/database";
 import { courseProgress, gradeAttempt, loadProfile, saveProfile, storedAttempts, suggestPractice, tutor, updateCourseProgress } from "@/lib/server/learning";
-import { extract, generate, image, listNotes, removeNote, removeSet, review } from "@/lib/server/note-service";
+import { extract, generate, image, listNotes, removeNote, removeSet, retryExtraction, review } from "@/lib/server/note-service";
 
 const handlers = {
   "profile/get": async (student: string) => ({ profile: await loadProfile(student) }),
@@ -13,6 +13,7 @@ const handlers = {
   "tutor": tutor,
   "notes/list": listNotes,
   "notes/review": review,
+  "notes/retry": retryExtraction,
   "notes/generate": generate,
   "notes/delete": removeNote,
   "notes/discard": removeSet,
