@@ -1,0 +1,138 @@
+﻿export type Subject = (typeof subjects)[number];
+export type Grade = "Class 9" | "Class 10";
+export type Format = "MCQ" | "Short answer" | "Long answer" | "Fill in the blank" | "True or false" | "Revision notes";
+export const subjects = ["Mathematics", "English", "Physics", "Chemistry", "Biology"] as const;
+export const grades: Grade[] = ["Class 9", "Class 10"];
+export const formats: Format[] = ["MCQ", "Short answer", "Long answer", "Fill in the blank", "True or false", "Revision notes"];
+
+export type Chapter = { id: string; title: string; topic: string; objective: string; lesson: string };
+export type Course = { id: string; subject: Subject; grade: Grade; description: string; status: "draft" | "published" | "archived"; chapters: Chapter[] };
+export type Profile = { name: string; grade: Grade; language: string; goal: string; retainTutor: boolean };
+export type NotePage = { id: string; name: string; text: string; warning?: string };
+export type StudyNote = { id: string; title: string; subject: Subject; pages: NotePage[]; status: "Queued" | "Processing" | "Review required" | "Completed" | "Failed"; processId?: string; revision?: number };
+export type Question = { id: string; prompt: string; options?: string[]; answer: string; explanation: string; subjective?: boolean; page?: number; excerpt?: string };
+export type StudySet = { id: string; title: string; noteId: string; subject: Subject; format: Format; count: number; difficulty: string; pages: number[]; questions: Question[] };
+export type Quiz = { id: string; title: string; subject: Subject; topic: string; difficulty: string; questions: Question[] };
+export type Attempt = { id: string; quizId: string; title: string; topic: string; subject: Subject; correct: number; graded: number; date: string; quiz: Quiz; responses: Record<string, string> };
+export type Message = { id: string; role: "student" | "tutor"; text: string };
+export type PlanId = "free" | "mathematics" | "english" | "all";
+export type Plan = { id: PlanId; title: string; tutor: number; uploads: number; generation: number };
+export type Subscription = { plan: PlanId; status: "active" | "cancelled"; start: string; end?: string };
+export type Workspace = {
+  profile: Profile; enrollments: string[]; completed: Record<string, string>; notes: StudyNote[]; sets: StudySet[]; attempts: Attempt[];
+  messages: Record<string, Message[]>; subscription: Subscription; subscriptionHistory?: Subscription[]; usage: Record<string, number>; dismissed: string[];
+};
+export const plans: Plan[] = [
+  { id: "free", title: "Free", tutor: 15, uploads: 5, generation: 10 },
+  { id: "mathematics", title: "Mathematics Premium", tutor: 60, uploads: 20, generation: 40 },
+  { id: "english", title: "English Premium", tutor: 60, uploads: 20, generation: 40 },
+  { id: "all", title: "All Courses Premium", tutor: 100, uploads: 30, generation: 60 },
+];
+
+const lessons: Record<Subject, Record<Grade, [string, string, string][]>> = {
+  Mathematics: {
+    "Class 9": [
+      ["Number systems", "Real numbers", "Rational numbers can be expressed as a fraction of integers with a nonzero denominator. For example, 0.75 = 3/4. A number such as √2 is irrational because it cannot be written as such a fraction."],
+      ["Algebra", "Like terms", "Combine terms only when their variables have the same powers. For example, 3x + 2x = 5x, while 3x + 2x² cannot be combined."],
+      ["Linear equations", "Equations", "Keep an equation balanced by applying the same operation to both sides. In 3x + 4 = 19, subtract 4 to get 3x = 15. Divide both sides by 3 to get x = 5."],
+      ["Geometry", "Triangles", "The interior angles of a triangle add to 180°. If two angles measure 55° and 65°, the third measures 180° − 120° = 60°."],
+    ],
+    "Class 10": [
+      ["Quadratic equations", "Equations", "A quadratic equation has the form ax² + bx + c = 0 with a ≠ 0. To solve x² − 5x + 6 = 0, factor it as (x − 2)(x − 3) = 0. The solutions are x = 2 and x = 3."],
+      ["Sequences", "Arithmetic sequences", "An arithmetic sequence has a constant difference. The nth term is a₁ + (n − 1)d. For 3, 7, 11, … the sixth term is 3 + 5 × 4 = 23."],
+      ["Trigonometry", "Right triangles", "For a right triangle and an acute angle θ, sin θ is the opposite side divided by the hypotenuse. Label the sides relative to θ before choosing a ratio."],
+      ["Statistics", "Mean and median", "Find the mean by dividing the sum by the number of values. Find the median by sorting the values and locating the middle. For 2, 3, 10, the mean is 5 and the median is 3."],
+    ],
+  },
+  English: {
+    "Class 9": [
+      ["Grammar essentials", "Grammar", "A noun names a person, place, thing, or idea. A verb shows an action or state. In “The teacher explains,” teacher is a noun and explains is the verb."],
+      ["Vocabulary in context", "Vocabulary", "Use clues in a sentence to infer unfamiliar meanings. In “The path was narrow, so we walked in single file,” the action suggests the path was not very wide."],
+      ["Reading for meaning", "Reading", "The main idea is what the writer wants you to understand about the topic. Look for repeated ideas, then check which idea the details support."],
+      ["Paragraph writing", "Writing", "Open with a topic sentence. Develop that idea with evidence or examples. Use a final sentence to connect the details back to the main idea."],
+    ],
+    "Class 10": [
+      ["Tenses and agreement", "Grammar", "Match the verb to its subject. In “The list of books is long,” list is singular, so the verb is is. The phrase of books does not change the subject."],
+      ["Word choice and tone", "Vocabulary", "Tone reflects a writer’s attitude. Compare “The rain ruined the afternoon” with “The rain cooled the afternoon.” Each verb frames the same event differently."],
+      ["Reading and inference", "Reading", "An inference combines clues from a text with careful reasoning. Support your inference by citing a detail and explaining how that detail points to your conclusion."],
+      ["Guided essay writing", "Writing", "An essay makes a central claim in its thesis. Each body paragraph develops one reason, supports it with an example, and connects the example to the claim."],
+    ],
+  },
+
+  Physics: {
+    "Class 9": [["Motion", "Motion", "Average speed is distance divided by elapsed time. For example, 60 m in 12 s gives 5 m/s."]],
+    "Class 10": [["Electric circuits", "Electric circuits", "Ohm’s law relates potential difference, current, and resistance: V = IR. A 6 V potential difference across a 3 Ω resistor gives a current of 2 A."]],
+  },
+  Chemistry: {
+    "Class 9": [["Atomic structure", "Atomic structure", "The atomic number equals the number of protons. Isotopes of an element differ in their neutron counts."]],
+    "Class 10": [["Acids and bases", "Acids and bases", "At room temperature, acidic aqueous solutions have pH below 7, neutral solutions have pH 7, and basic solutions have pH above 7."]],
+  },
+  Biology: {
+    "Class 9": [["Cell structure", "Cell structure", "The cell membrane controls movement into and out of the cell. In plant cells, the cell wall provides structural support."]],
+    "Class 10": [["Inheritance", "Inheritance", "An allele is a version of a gene. A heterozygous organism carries two different alleles at a particular locus."]],
+  },
+};
+
+export const initialCourses: Course[] = grades.flatMap((grade) => subjects.map((subject) => ({
+  id: subject.toLowerCase() + "-" + grade.slice(6), subject, grade, status: "published",
+  description: "Explore " + subject.toLowerCase() + " through examples and practice.",
+  chapters: lessons[subject][grade].map(([title, topic, lesson], index) => ({
+    id: String(index + 1), title, topic, objective: "Explain and apply " + topic.toLowerCase() + " in an example.", lesson,
+  })),
+})));
+
+export function emptyWorkspace(name = "Student", start = ""): Workspace {
+  return {
+    profile: { name, grade: "Class 9", language: "English", goal: "", retainTutor: true },
+    enrollments: [], completed: {}, notes: [], sets: [], attempts: [], messages: {},
+    subscription: { plan: "free", status: "active", start }, usage: {}, dismissed: [],
+  };
+}
+
+export function coursePath(course: Course) {
+  return "/courses/" + course.subject.toLowerCase() + "?grade=" + course.grade.slice(6);
+}
+
+export function percent(correct: number, total: number) {
+  return total ? Math.round(correct / total * 100) : 0;
+}
+
+export function dateLabel(date: string) {
+  return new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric" }).format(new Date(date));
+}
+
+export function recommendations(workspace: Workspace) {
+  const results = new Map<string, { subject: Subject; topic: string; sessions: number; correct: number; graded: number }>();
+  for (const attempt of workspace.attempts) {
+    if (!attempt.graded) continue;
+    const key = attempt.subject + "/" + attempt.topic;
+    const result = results.get(key) ?? { subject: attempt.subject, topic: attempt.topic, sessions: 0, correct: 0, graded: 0 };
+    if (result.sessions >= 3) continue;
+    result.sessions++;
+    result.correct += attempt.correct;
+    result.graded += attempt.graded;
+    results.set(key, result);
+  }
+  return [...results.values()].filter((result) => result.sessions >= 2 && result.graded >= 4 && percent(result.correct, result.graded) < 60);
+}
+
+export type UsageFeature = "tutor" | "uploads" | "generation";
+
+export function usageAllowance(workspace: Workspace, available: Plan[], feature: UsageFeature, subject: Subject) {
+  const subjectId = subject.toLowerCase();
+  const active = workspace.subscription.plan;
+  const scoped = active === "all" || active === subjectId ? active : "free";
+  const plan = available.find((item) => item.id === scoped) ?? plans[0];
+  const prefix = new Date().toISOString().slice(0, 7) + "/" + feature;
+  const key = prefix + "/" + subjectId;
+  const used = scoped === "all"
+    ? Object.entries(workspace.usage).filter(([entry]) => entry.startsWith(prefix + "/")).reduce((total, [, value]) => total + value, 0)
+    : workspace.usage[key] ?? 0;
+  return { used, key, limit: plan[feature] };
+}
+
+export function incrementUsage(workspace: Workspace, key: string): Workspace {
+  return { ...workspace, usage: { ...workspace.usage, [key]: (workspace.usage[key] ?? 0) + 1 } };
+}
+
+

@@ -1,0 +1,83 @@
+﻿import type { Format, Question, StudyNote } from "./study";
+
+export const unavailable = "This information is not available in your uploaded notes.";
+export const maxNotePages = 8;
+export const maxPageBytes = 5 * 1024 * 1024;
+
+export async function validImage(file: File) {
+  if (!file.size || file.size > maxPageBytes) return false;
+  const header = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+  if (file.type === "image/png") return header.join(",") === "137,80,78,71,13,10,26,10";
+  return file.type === "image/jpeg" && header[0] === 255 && header[1] === 216 && header[2] === 255;
+}
+
+function openFiles() {
+  return new Promise<IDBDatabase>((resolve, reject) => {
+    const request = indexedDB.open("mindraze-note-images", 1);
+    request.onupgradeneeded = () => request.result.createObjectStore("pages");
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function fileTransaction<T>(mode: IDBTransactionMode, operation: (pages: IDBObjectStore) => T) {
+  const database = await openFiles();
+  try {
+    return await new Promise<T>((resolve, reject) => {
+      const transaction = database.transaction("pages", mode);
+      const value = operation(transaction.objectStore("pages"));
+      transaction.oncomplete = () => resolve(value);
+      transaction.onabort = () => reject(transaction.error ?? new Error("Image storage could not complete the operation."));
+      transaction.onerror = () => reject(transaction.error);
+    });
+  } finally { database.close(); }
+}
+
+export function saveImages(owner: string, pages: { id: string; file: File }[]) {
+  return fileTransaction("readwrite", (store) => { for (const page of pages) store.put(page.file, owner + "/" + page.id); });
+}
+
+export async function getImage(owner: string, id: string) {
+  const request = await fileTransaction("readonly", (store) => store.get(owner + "/" + id));
+  return request.result as File | undefined;
+}
+
+export function deleteImages(owner: string, ids: string[]) {
+  return fileTransaction("readwrite", (store) => { for (const id of ids) store.delete(owner + "/" + id); });
+}
+
+export function sourceLines(note: StudyNote, pages: number[]) {
+  return note.pages.flatMap((page, index) => pages.includes(index + 1) ? page.text.split(/(?<=[.!?])\s+(?=[\p{Lu}\p{N}])|\n+/u).map((text) => ({
+    page: index + 1, excerpt: text.trim(),
+  })).filter(({ excerpt }) => excerpt.length >= 18 && !excerpt.includes("[?]")) : []);
+}
+
+export function generateQuestions(note: StudyNote, pages: number[], format: Format, count: number, difficulty: string, revision = 0): Question[] {
+  const lines = sourceLines(note, pages);
+  const words = [...new Set(lines.flatMap(({ excerpt }) => excerpt.match(/\p{L}{4,}/gu) ?? []).map((word) => word.toLowerCase()))];
+  const sorted = [...lines].sort((a, b) => difficulty === "Challenging" ? b.excerpt.length - a.excerpt.length : a.excerpt.length - b.excerpt.length);
+  const start = sorted.length ? revision % sorted.length : 0;
+  return [...sorted.slice(start), ...sorted.slice(0, start)].flatMap(({ page, excerpt }, index): Question[] => {
+    const base = { id: String(index + 1), page, excerpt, explanation: "Check the wording against the reviewed source excerpt." };
+    if (format === "Revision notes") return [{ ...base, prompt: "Key excerpt", answer: excerpt }];
+    if (format === "True or false") {
+      const alternate = lines.find((line) => line.page !== page && !note.pages[page - 1].text.includes(line.excerpt));
+      const falseItem = index % 2 === 1 && alternate;
+      return [{ ...base, ...(falseItem ? { page: alternate.page, excerpt: alternate.excerpt } : {}), prompt: "This exact excerpt appears on page " + page + ": “" + (falseItem ? alternate.excerpt : excerpt) + "”", answer: falseItem ? "False" : "True", options: ["True", "False"] }];
+    }
+    if (format === "Short answer" || format === "Long answer") {
+      const first = excerpt.split(/\s+/).slice(0, 4).join(" ");
+      return [{ ...base, prompt: format === "Short answer" ? "What point is made in the passage beginning “" + first + "…”?" : "Explain the point in the passage beginning “" + first + "…” in your own words. Include the supporting detail from the source.", answer: excerpt, subjective: true }];
+    }
+    const target = [...(excerpt.match(/\p{L}{4,}/gu) ?? [])].sort((a, b) => b.length - a.length)[0];
+    if (!target) return [];
+    const location = excerpt.indexOf(target);
+    const prompt = excerpt.slice(0, location) + "_____" + excerpt.slice(location + target.length);
+    if (format === "Fill in the blank") return [{ ...base, prompt, answer: target }];
+    const distractors = words.filter((word) => word !== target.toLowerCase() && !excerpt.toLowerCase().includes(word)).slice(0, 3);
+    if (distractors.length < 3) return [];
+    const options = [...distractors];
+    options.splice(index % 4, 0, target);
+    return [{ ...base, prompt, answer: target, options }];
+  }).slice(0, count);
+}

@@ -1,0 +1,83 @@
+﻿export class ApiError extends Error {
+  constructor(public status: number, message: string) { super(message); }
+}
+
+const url = () => process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
+
+async function upstream(path: string, headers: Record<string, string>, init: RequestInit = {}) {
+  try {
+    return await fetch(url() + path, { ...init, cache: "no-store", headers: { ...headers, ...init.headers }, signal: AbortSignal.timeout(15000) });
+  } catch { throw new ApiError(503, "The study database is temporarily unavailable."); }
+}
+
+export async function authenticate(request: Request) {
+  const auth = request.headers.get("authorization");
+  if (!auth || !/^Bearer [\w.-]+$/i.test(auth)) throw new ApiError(401, "Sign in to use this service.");
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url() || !key || !process.env.SUPABASE_SECRET_KEY) throw new ApiError(503, "Study services need a Supabase configuration.");
+  const response = await upstream("/auth/v1/user", { apikey: key, Authorization: auth });
+  if (response.status === 401 || response.status === 403) throw new ApiError(401, "Your session has expired. Sign in again.");
+  if (!response.ok) throw new ApiError(503, "The sign-in service is temporarily unavailable.");
+  const student = await response.json() as { id?: string; email_confirmed_at?: string };
+  if (!student.id || !uuidPattern.test(student.id)) throw new ApiError(401, "Sign in to use this service.");
+  return student.id;
+}
+
+export const uuidPattern = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+
+export async function db<T>(resource: string, options: { method?: string; query?: Record<string, string>; data?: object; prefer?: string } = {}) {
+  const key = process.env.SUPABASE_SECRET_KEY!;
+  const headers: Record<string, string> = { apikey: key, "Content-Type": "application/json" };
+  // Legacy Supabase service-role keys use JWT authorization. Secret keys use the apikey header.
+  if (!key.startsWith("sb_secret_")) headers.Authorization = "Bearer " + key;
+  if (options.prefer) headers.Prefer = options.prefer;
+  const query = new URLSearchParams(options.query);
+  const response = await upstream("/rest/v1/" + resource + (query.size ? "?" + query : ""), headers, {
+    method: options.method ?? "GET", body: options.data === undefined ? undefined : JSON.stringify(options.data),
+  });
+  if (!response.ok) throw new ApiError(502, "The study database could not complete this request.");
+  const payload = await response.text();
+  return (payload ? JSON.parse(payload) : undefined) as T;
+}
+
+export function rpc<T>(name: string, data: object) { return db<T>("rpc/" + name, { method: "POST", data }); }
+
+export async function reserveUsage(student: string, feature: "tutor" | "uploads" | "generation") {
+  const defaults = { tutor: 30, uploads: 10, generation: 30 };
+  const raw = Number(process.env["MINDRAZE_MONTHLY_" + feature.toUpperCase()]);
+  const limit = Number.isInteger(raw) && raw > 0 && raw <= 10000 ? raw : defaults[feature];
+  if (!await rpc<boolean>("study_reserve_usage", { p_student: student, p_feature: feature, p_limit: limit })) throw new ApiError(429, "You have reached this month's usage allowance.");
+}
+
+export async function body(request: Request, max = 150000): Promise<Record<string, unknown>> {
+  const reader = request.body?.getReader();
+  if (!reader) throw new ApiError(400, "Provide a JSON object.");
+  const chunks: Uint8Array[] = [];
+  let length = 0;
+  try {
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      length += part.value.byteLength;
+      if (length > max) { await reader.cancel(); throw new ApiError(413, "This request is too large."); }
+      chunks.push(part.value);
+    }
+    const parsed: unknown = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error();
+    return parsed as Record<string, unknown>;
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    throw new ApiError(400, "Provide a valid JSON object.");
+  } finally { reader.releaseLock(); }
+}
+
+export function validText(value: unknown, max: number, field: string, optional = false) {
+  if (value === undefined && optional) return "";
+  if (typeof value !== "string" || value.length > max || (!optional && !value.trim())) throw new ApiError(400, "Invalid " + field + ".");
+  return value.replaceAll("\u0000", "").trim();
+}
+
+export function validId(value: unknown, field: string) {
+  if (typeof value !== "string" || !uuidPattern.test(value)) throw new ApiError(400, "Invalid " + field + ".");
+  return value;
+}
