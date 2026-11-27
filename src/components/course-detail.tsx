@@ -181,7 +181,7 @@ function ChapterLesson({ chapter, course, topic, overview, examFocus, startingPo
     <div className="actions">
       {hasOutline && (nativeBackend && token ? <button className="button primary" disabled={busy || !!lesson} onClick={() => void openLesson()}>{busy ? "Preparing lesson…" : lesson ? "Lesson ready" : "Open personalized lesson"}</button> : <Link className="button secondary" href="/login">Sign in for personalized lessons</Link>)}
       {hasOutline ? <Link className="button secondary" href={topicQuizPath(course, chapter.id, overview ? undefined : topic, undefined, examFocus)}>{overview ? "Quiz this chapter" : "Quiz this topic"}</Link> : hasPractice && <Link className="button secondary" href={practiceUrl}>Practise this topic</Link>}
-      <TutorLink subject={course.subject} topic={topic} grade={course.grade} courseId={course.id} chapterId={hasOutline ? chapter.id : undefined} />
+      <TutorLink exercise={Boolean(course.textbook)} subject={course.subject} topic={topic} grade={course.grade} courseId={course.id} chapterId={hasOutline ? chapter.id : undefined} />
     </div>
     {error && <p className="notice error" role="alert">{error}</p>}
     {lesson && <div className="lesson-text"><p className="meta-line">AI lesson{lesson.difficulty ? ` · ${lesson.difficulty}` : ""}</p><TutorMarkdown text={lesson.text} /></div>}

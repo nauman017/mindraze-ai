@@ -18,6 +18,11 @@ function write(key: string, value: unknown) {
   catch { return false; }
 }
 
+function keepSession(session: Session) {
+  if (identityFrom(session.user).admin) localStorage.removeItem(authKey);
+  else write(authKey, { refresh: session.refresh_token });
+}
+
 type Store = {
   ready: boolean;
   syncing: boolean;
@@ -129,7 +134,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   function acceptSession(currentSession: Session) {
     setReady(true);
     localStorage.removeItem(demoKey);
-    write(authKey, { refresh: currentSession.refresh_token });
+    keepSession(currentSession);
     setSessionNotice("");
     loadIdentity(identityFrom(currentSession.user), currentSession);
   }
@@ -147,7 +152,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         try {
           const restored = await authRequest<Session>("token?grant_type=refresh_token", "POST", { refresh_token: saved.refresh });
           if (!active || identityEpoch.current !== restoreEpoch) return;
-          write(authKey, { refresh: restored.refresh_token });
+          keepSession(restored);
           loadIdentity(identityFrom(restored.user), restored);
         } catch {
           if (!active || identityEpoch.current !== restoreEpoch) return;
@@ -170,8 +175,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       try {
         const refreshed = await authRequest<Session>("token?grant_type=refresh_token", "POST", { refresh_token: session.refresh_token });
         if (!active) return;
-        write(authKey, { refresh: refreshed.refresh_token });
+        keepSession(refreshed);
         setSession(refreshed);
+        setUser(identityFrom(refreshed.user));
       } catch {
         if (!active) return;
         localStorage.removeItem(authKey);

@@ -339,6 +339,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); width
 .study-math-unavailable { color: var(--subtle); font-size: .9em; }
 .chat-status { font-size: .88rem; }
 .chat-panel > .notice { margin: 0 14px 7px; }
+.tutor-study-tools { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; padding: 5px 15px; font-size: .8rem; }
+.tutor-study-tools span { color: var(--muted); }
 .composer { display: flex; align-items: flex-end; gap: 8px; border-top: 1px solid var(--line); background: var(--surface); padding: 13px max(13px, calc((100% - 820px) / 2)) max(13px, env(safe-area-inset-bottom)); }
 .composer textarea { flex: 1; min-width: 0; max-height: 8rem; resize: none; }
 .prompt-list { display: grid; gap: 7px; margin-top: 12px; }

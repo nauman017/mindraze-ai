@@ -1,0 +1,9 @@
+.env*
+!.env.example
+*.pem
+*.tsbuildinfo
+Curriculum/
+docs/curriculum/extracted/
+docs/curriculum/ocr/
+docs/curriculum/punjab-class9-computer-draft.json
+supabase/.temp/

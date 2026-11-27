@@ -1,6 +1,6 @@
 # MindRaze AI
 
-MindRaze AI is a Next.js and Supabase learning workspace for Class 9 and Class 10 Mathematics, English, Physics, Chemistry, and Biology. The repository includes starter lessons and practice items. Confirm the examination board and syllabus before treating them as a complete curriculum.
+MindRaze AI is a Next.js and Supabase learning workspace for Class 9 and Class 10 Mathematics, English, Physics, Chemistry, Biology, and Computer Science. The repository includes starter lessons and practice items. Confirm the examination board and syllabus before treating them as a complete curriculum.
 
 ## Run the web app
 
@@ -21,11 +21,68 @@ Open http://localhost:3000. **Explore demo** opens the optional browser-local wo
 
 ## Set up the admin portal
 
-Apply all files in `supabase/migrations/` in timestamp order on a fresh database, or apply only pending migrations on an existing project. The managed course catalog migration is required before using the course editor. Its table accepts requests only through the server role.
+### Apply the pending migrations
 
-1. Create and confirm a dedicated administrator account. In Supabase, use a trusted Auth Admin operation to set **app metadata** to include `"role": "admin"` for that account. Preserve the account's other app metadata. Sign out and sign back in to pick up the role in the navigation.
-2. Visit `/admin` and sign in. Open **Students** to view student account information, enrollments, chapter progress and recent curriculum quiz scores.
-3. Under **Courses**, edit a course or start a draft. Paste an outline with a blank line between chapters, one topic per line and indented subtopics. An administrator can also upload a course-outline image for transcription and review the output in the same editor. Save the course to persist changes. A class and subject can have one published course.
+1. Open [MindRaze SQL Editor](https://supabase.com/dashboard/project/tgbvjhnmubikcvzmrgey/sql/new). Confirm you are in the same project as `NEXT_PUBLIC_SUPABASE_URL`.
+2. Run this read-only check first.
+
+   ```sql
+   select to_regclass('public.study_profiles') as study_backend,
+          to_regclass('public.study_course_overrides') as managed_catalog,
+          to_regclass('public.study_admin_audit') as admin_audit;
+   ```
+
+3. On an existing MindRaze project with the study schema, if `managed_catalog` is null, open [the catalog migration](supabase/migrations/20261127132543_managed_course_catalog.sql), copy its full contents into a new SQL Editor query, and click **Run**. If `admin_audit` is null, repeat with [the audit and catalog compatibility migration](supabase/migrations/20261127160745_admin_audit_and_catalog_compatibility.sql). Run them in that order. On a fresh project, apply all migrations in timestamp order. If your team manages migration history through the Supabase CLI, apply pending migrations with the same CLI workflow.
+4. Run the check again. Both admin table names should appear. Run the project's [Security Advisor](https://supabase.com/dashboard/project/tgbvjhnmubikcvzmrgey/advisors/security) and review any findings. [Supabase Advisors](https://supabase.com/docs/guides/observability/advisors)
+
+### Create the first administrator
+
+1. In MindRaze, register a separate staff-only email address using a unique password. Open its confirmation email and confirm the account.
+2. In [Supabase Authentication → Users](https://supabase.com/dashboard/project/tgbvjhnmubikcvzmrgey/auth/users), find that exact account and copy its **User UID**.
+3. In your project's SQL Editor, replace the example UID and email in this query with that account's values. Run the query once. It should return exactly one row with `app_role` set to `admin`.
+
+   ```sql
+   update auth.users
+   set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb)
+     || '{"role":"admin"}'::jsonb
+   where id = '00000000-0000-0000-0000-000000000000'::uuid
+     and lower(email) = lower('replace-with-staff-email@example.com')
+     and email_confirmed_at is not null
+   returning id, email, raw_app_meta_data->>'role' as app_role;
+   ```
+
+   If zero rows appear, check the UID, email and confirmation status before trying again. The role belongs in application metadata, which only trusted admins can edit. The supported Auth Admin API also accepts `app_metadata` for role assignment. [Supabase Auth Admin API](https://supabase.com/docs/reference/javascript/auth-admin-updateuserbyid)
+
+4. Sign out of MindRaze and visit `/admin`. Sign in with the staff account. Choose **Set up an authenticator**, scan the QR code or enter the setup key in an authenticator app, and enter its six-digit code. On later sign-ins, enter a fresh code to unlock the portal. Open **Students** and select a test student. Under **Courses**, edit an existing course or start a draft. Use a blank line between chapters, one topic per line, and indented subtopics. An outline image can be transcribed into the same editor for review.
+5. In a separate browser session, sign in as a regular student and verify that `/admin` refuses access. In the SQL Editor, verify the staff actions are recorded.
+
+   ```sql
+   select actor_id, action, target, created_at
+   from public.study_admin_audit
+   order by created_at desc
+   limit 20;
+   ```
+
+Enable MFA separately on the [Supabase dashboard account](https://supabase.com/docs/guides/platform/multi-factor-authentication). In the project's Auth settings, make sure TOTP enrollment and verification are enabled. MindRaze verifies the current user through Supabase Auth, then requires an `aal2` session and a verified factor for every admin API request. Administrator sessions stay in memory, so use a fresh sign-in and code after reloading the tab. Keep an owner-only process for revoking a staff role and handling a lost authenticator. Remove the app metadata role and revoke existing sessions when staff leave. For a lost app factor, verify the staff member's identity and use the [trusted Auth Admin factor reset](https://supabase.com/docs/reference/javascript/auth-admin-deletefactor), then have them reenroll.
+
+## Create a protected Vercel preview
+
+1. From the repository in PowerShell, run `npx.cmd vercel login`, then `npx.cmd vercel link` to create or link the **MindRaze AI** project. Choose **Next.js** and the repository root. If the project is already linked, use that project.
+2. In Vercel project settings, open **Deployment Protection**. Enable **Vercel Authentication** with **Standard Protection** for previews. Use a preview environment and synthetic data. Add the required keys and model settings from `.env.example` under **Environment Variables → Preview**. Enter the Supabase and AI secrets directly in Vercel. Leave the Resend key in Supabase SMTP. Use a hosted provider URL.
+3. From the `launch-preview` branch, run `npx.cmd vercel deploy --environment preview`. Confirm the deployment is labeled **Preview** in Vercel before sharing it. Copy the protected preview URL. In Supabase Authentication URL Configuration, add that exact origin with `/login` and `/reset-password`. If the project is used exclusively for testing, set its Site URL to the same preview origin. Use the same preview URL throughout testing.
+4. In Vercel **Deployments**, open the preview and use **Share** to grant access. Prefer named recipients when available. Treat any shareable bypass link as private and revoke it when testing ends. Open the preview URL in a private browser to verify deployment protection is working.
+
+See [Vercel CLI deployment](https://vercel.com/docs/projects/deploy-from-cli), [Deployment Protection](https://vercel.com/docs/deployment-protection), and [preview shareable links](https://vercel.com/docs/deployment-protection/methods-to-bypass-deployment-protection/sharable-links).
+
+### Acceptance tests for the team
+
+| Tester | Flow | Expected result |
+| --- | --- | --- |
+| Student A, Class 9 | Register, confirm email, sign in, enroll, complete a chapter and take a quiz | Brand and preview links are correct. Progress and streak survive reload. |
+| Student B, Class 10 | Register independently and open Courses, Progress, Notes Studio and `/admin` | Only their own data appears. Admin access is denied. Simply opening Dashboard earns no study day. |
+| Student A | Reset password, sign in with the new password, ask the tutor a real exercise and a cross-subject question | Recovery opens the same preview. The tutor uses the supplied exercise, explains the answer and handles the educational follow-up. |
+| Student B | Upload a handwritten PDF and a document or photo, review text, generate an exam-style set | Results retain evidence from the selected pages. Unclear text is flagged for review. |
+| Staff | Sign in, verify an authenticator, check a test student, edit a draft course, sign out and sign in again | The portal stays locked until MFA. Student reads and course saves appear in the audit table. |
 
 ## Student launch checklist
 
@@ -35,6 +92,7 @@ Apply all files in `supabase/migrations/` in timestamp order on a fresh database
 - Use representative images, handwritten PDFs and DOCX notes to test extraction, review and source-grounded questions. Test provider timeouts, upload limits and quota exhaustion. Submit an enrolled curriculum quiz, reload the dashboard, and confirm a new study day requires a saved chapter completion or quiz.
 - For each Class 9 and 10 subject, have a reviewer compare the class, track, chapter and topic list, official exam exclusions, and representative generated lessons and quiz marking against the published PECTAA material. See [curriculum provenance and review](docs/curriculum/README.md).
 - Review which data the app stores for students, who can access it, retention and deletion, consent requirements, and how to respond to account or content reports. Confirm backups, restore procedures and a support contact before accepting real student data.
+- Use the Tutor's **Textbook exercise** action for published courses. Paste the exact question, numbers, and any diagram labels. For a photo, use Notes Studio to extract and review the text, then paste it into the Tutor. Compare answers with official marking guidance where available.
 - The current payment and subscription screens are demo workflows. Keep public pricing and billing claims consistent with the features actually available.
 
 ## Brand the account emails

@@ -1,7 +1,7 @@
 import { initialCourses, type CourseStartingPoint } from "./study";
 import { courseStartingPoint } from "./personalization";
 
-type AuthUser = { id: string; email?: string; email_confirmed_at?: string; user_metadata?: { display_name?: string; grade?: string; [key: string]: unknown }; app_metadata?: { role?: string } };
+export type AuthUser = { id: string; email?: string; email_confirmed_at?: string; user_metadata?: { display_name?: string; grade?: string; [key: string]: unknown }; app_metadata?: { role?: string }; factors?: { id: string; factor_type: string; status: string }[] };
 export type Identity = { id: string; name: string; email: string; admin: boolean; demo: boolean; emailVerified?: boolean; grade?: "Class 9" | "Class 10"; courseStartingPoints?: Record<string, CourseStartingPoint> };
 export type Session = { access_token: string; refresh_token: string; expires_in: number; user: AuthUser };
 
@@ -15,7 +15,7 @@ export const serviceConfigured = Boolean(serviceUrl);
 export async function authRequest<T>(path: string, method: string, data?: object, token?: string): Promise<T> {
   if (!authConfigured) throw new Error("Account services are unavailable. You can open the demo workspace.");
   const response = await fetch(authUrl + "/auth/v1/" + path, {
-    method, headers: { apikey: publicKey!, "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
+    method, cache: "no-store", headers: { apikey: publicKey!, "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
     body: data ? JSON.stringify(data) : undefined,
     signal: AbortSignal.timeout(15000),
   });

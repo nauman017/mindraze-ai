@@ -4,7 +4,10 @@ import { ApiError, db, validText } from "./database";
 export async function loadCourses(allowBundledCatalog = false) {
   const rows = await db<{ course: Course }[]>("study_course_overrides", { query: { select: "course", order: "id.asc", limit: "300" }, ...(allowBundledCatalog ? { onMissingTable: [] } : {}) });
   const courses = new Map(initialCourses.map((course) => [course.id, course]));
-  for (const { course } of rows) courses.set(course.id, course);
+  for (const { course } of rows) {
+    const superseded = course.id === "computer science-9" && courses.get(course.id)?.status === "archived";
+    courses.set(course.id, superseded ? { ...course, status: "archived" } : course);
+  }
   return [...courses.values()];
 }
 
@@ -46,7 +49,8 @@ function readChapter(value: unknown, original?: Chapter): Chapter {
 
 export async function saveCourse(admin: string, input: Record<string, unknown>) {
   const record = object(input.course, "course");
-  const id = identifier(record.id, "course ID");
+  const builtIn = initialCourses.find((course) => course.id === record.id);
+  const id = builtIn?.id ?? identifier(record.id, "course ID");
   const subject = subjects.find((item) => item === record.subject);
   const grade = grades.find((item) => item === record.grade);
   const status = record.status;

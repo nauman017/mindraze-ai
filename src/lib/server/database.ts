@@ -1,3 +1,5 @@
+import { hasMfaClaim } from "@/lib/auth-assurance";
+
 ﻿export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
@@ -18,10 +20,14 @@ export async function authenticate(request: Request, admin = false) {
   const response = await upstream("/auth/v1/user", { apikey: key, Authorization: auth });
   if (response.status === 401 || response.status === 403) throw new ApiError(401, "Your session has expired. Sign in again.");
   if (!response.ok) throw new ApiError(503, "The sign-in service is temporarily unavailable.");
-  const student = await response.json() as { id?: string; email_confirmed_at?: string; app_metadata?: { role?: string } };
+  const student = await response.json() as { id?: string; email_confirmed_at?: string; app_metadata?: { role?: string }; factors?: { status: string }[] };
   if (!student.id || !uuidPattern.test(student.id)) throw new ApiError(401, "Sign in to use this service.");
   if (admin && (!student.email_confirmed_at || student.app_metadata?.role !== "admin")) {
     throw new ApiError(403, "Verified administrator access is required.");
+  }
+  // Auth has verified this exact bearer token and returned the current account.
+  if (admin && (!hasMfaClaim(auth.slice(7), student.id) || !student.factors?.some((factor) => factor.status === "verified"))) {
+    throw new ApiError(403, "Verify your authenticator before opening administration.");
   }
   return student.id;
 }
@@ -92,8 +98,10 @@ export async function body(request: Request, max = 150000): Promise<Record<strin
 
 export function validText(value: unknown, max: number, field: string, optional = false) {
   if (value === undefined && optional) return "";
-  if (typeof value !== "string" || value.length > max || (!optional && !value.trim())) throw new ApiError(400, "Invalid " + field + ".");
-  return value.replaceAll("\u0000", "").trim();
+  if (typeof value !== "string" || value.length > max) throw new ApiError(400, "Invalid " + field + ".");
+  const text = value.replaceAll("\u0000", "").trim();
+  if (!optional && !text) throw new ApiError(400, "Invalid " + field + ".");
+  return text;
 }
 
 export function validId(value: unknown, field: string) {

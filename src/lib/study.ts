@@ -93,7 +93,7 @@ export const legacyCourses: Course[] = grades.flatMap((grade) => subjects.map((s
   })),
 })));
 
-type BookOutline = { subject: string; grade: string; track?: string; source: string; chapters: { number: string; title: string; page: string | null; topics: string[]; source?: string }[] };
+type BookOutline = { subject: string; grade: string; track?: string; edition?: string; source: string; chapters: { number: string; title: string; page: string | null; topics: string[]; source?: string }[] };
 const textbookOutlines: BookOutline[] = punjabOutline;
 
 export const initialCourses: Course[] = legacyCourses.flatMap((course) => {
@@ -101,8 +101,8 @@ export const initialCourses: Course[] = legacyCourses.flatMap((course) => {
   if (!outlines.length) return [course];
   return outlines.map((outline) => ({
     ...course,
-    id: outline.track === "Matric" ? course.id + "-matric" : course.id,
-    status: outline.track !== "Matric" && outlines.some((book) => book.track === "Matric") ? "archived" : "published",
+    id: outline.edition ? course.id.replaceAll(" ", "-") + "-" + outline.edition : outline.track === "Matric" ? course.id + "-matric" : course.id,
+    status: !outline.edition && outlines.some((book) => book.edition || (outline.track !== "Matric" && book.track === "Matric")) ? "archived" : "published",
     ...(outline.track === "Matric" ? { curriculumTrack: "Matric" as const } : {}),
     description: "Punjab Board, Pakistan",
     textbook: outline.source,

@@ -38,3 +38,15 @@ The active Class 10 Biology, Chemistry and Physics courses use regular Matric ed
 For scanned books on Windows, run `node scripts/curriculum/scan-numbered-headings.mjs <book.pdf> <candidates.jsonl> [first-page] [last-page]`. This uses the installed Windows OCR engine and writes numbered heading candidates with PDF page references. Review candidates on the rendered page before moving them into `topics`. Keep proposed supplementary labels in `studyTopics`. Numbered exercises and measurements can resemble headings, and OCR can miss real headings.
 
 Keep published topic/exercise scope specific to the exam year and track. The 2027 rules in `src/lib/punjab-exams.ts` cover confirmed exclusions only. Absence of an exclusion label does not establish that a topic or exercise is examinable.
+
+### 2027 exam review
+
+Use the regular Matric notice for the active Punjab courses. The Class 10 PDF filename contains 1257, but the notice on PDF page 1 is the revised notification 1266 dated 20 November 2026.
+
+| Official notice | Checked against the app |
+| --- | --- |
+| [Class 9, notification 1238](https://pectaa.edu.pk/wp-content/uploads/2026/11/ALP-9-Notification-06.11.2026-F.pdf) | Pages 10–11 for Chemistry, 18–20 for Mathematics, 29–31 for Biology, and 47 for English. Added matching full chapters and topic headings for Chemistry, Mathematics, and English. |
+| [Class 9 Computer Science, notification 1255](https://pectaa.edu.pk/wp-content/uploads/2026/11/ALP-Notification-14.11.2026-1255-1.pdf) | Page 2 applies to the nine-unit 2026–27 Computer Science & Entrepreneurship book. The app now uses that edition with its own chapter IDs and exclusions. Existing progress remains attached to the archived 12-unit edition. |
+| [Revised Class 10, notification 1266](https://pectaa.edu.pk/wp-content/uploads/2026/11/Revised-ALP-Notification-Grade-10-1257.pdf) | Page 2 for English, pages 14–16 for Mathematics, page 48 for Computer Science, and pages 56–61 for Chemistry. Added matching whole-unit and named topic rules. |
+
+The app displays confirmed mappings where a whole named heading can be matched. Individual textbook questions, partial-page deletions, diagrams, exercises, and AI-generated marking still require educator review. During preview, compare representative produced answers against the official pairing schemes and model papers before treating the app as a complete exam-preparation reference.

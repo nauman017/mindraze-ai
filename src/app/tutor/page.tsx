@@ -20,11 +20,12 @@ function TutorEntry() {
   const topic = query.get("topic") ?? "";
   const chapterId = query.get("chapter") ?? "";
   const courseId = query.get("course") ?? "";
+  const exercise = query.get("mode") === "exercise";
   const grade = query.get("grade") === "10" ? "Class 10" : query.get("grade") === "9" ? "Class 9" : workspace.profile.grade;
-  return <Tutor key={grade + "/" + subject + "/" + courseId + "/" + chapterId + "/" + topic} grade={grade} initialSubject={subject} initialTopic={topic} initialChapterId={chapterId} initialCourseId={courseId} />;
+  return <Tutor key={grade + "/" + subject + "/" + courseId + "/" + chapterId + "/" + topic + "/" + exercise} initialExercise={exercise} grade={grade} initialSubject={subject} initialTopic={topic} initialChapterId={chapterId} initialCourseId={courseId} />;
 }
 
-function Tutor({ grade, initialSubject, initialTopic, initialChapterId, initialCourseId }: { grade: Grade; initialSubject: Subject; initialTopic: string; initialChapterId: string; initialCourseId: string }) {
+function Tutor({ grade, initialSubject, initialTopic, initialChapterId, initialCourseId, initialExercise }: { initialExercise: boolean; grade: Grade; initialSubject: Subject; initialTopic: string; initialChapterId: string; initialCourseId: string }) {
   const { workspace, update, catalog, token, planOptions, user } = useWorkspace();
   const [subject, setSubject] = useState(initialSubject);
   const [topic, setTopic] = useState(initialTopic);
@@ -32,6 +33,7 @@ function Tutor({ grade, initialSubject, initialTopic, initialChapterId, initialC
   const [courseId, setCourseId] = useState(initialCourseId);
   const [difficulty, setDifficulty] = useState("Standard");
   const [showControls, setShowControls] = useState(false);
+  const [exercise, setExercise] = useState(initialExercise);
   const [draft, setDraft] = useState("");
   const [chatId, setChatId] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
@@ -39,6 +41,7 @@ function Tutor({ grade, initialSubject, initialTopic, initialChapterId, initialC
   const [error, setError] = useState("");
   const [personalization, setPersonalization] = useState("");
   const pending = useRef(false);
+  const input = useRef<HTMLTextAreaElement>(null);
   const conversation = useRef<HTMLDivElement>(null);
   const editions = catalog.filter((item) => item.grade === grade && item.subject === subject && item.status === "published");
   const course = editions.find((item) => item.id === courseId) ?? editions[0];
@@ -74,7 +77,7 @@ function Tutor({ grade, initialSubject, initialTopic, initialChapterId, initialC
       let result: string;
       if (connected) {
         const response = await studyRequest<{ text: string; personalization?: { difficulty: string; reason: string } }>("tutor", {
-          subject, topic: selectedTopic || undefined, chapterId: chapterId || undefined, courseId: course?.id, grade, language: workspace.profile.language, difficulty, startingPoint,
+          mode: exercise ? "exercise" : undefined, subject, topic: selectedTopic || undefined, chapterId: chapterId || undefined, courseId: course?.id, grade, language: workspace.profile.language, difficulty, startingPoint,
           messages: beforeReply.slice(-5).map(({ role, text: content }, index, turns) => ({ role, text: index === turns.length - 1 ? content : content.slice(0, 750) })),
         }, token);
         if (typeof response.text !== "string" || !response.text.trim()) throw new Error("The tutor returned an empty response. Try again.");
@@ -85,6 +88,7 @@ function Tutor({ grade, initialSubject, initialTopic, initialChapterId, initialC
       const id = chatId || crypto.randomUUID();
       setChatId(id);
       setMessages(completed);
+      setExercise(false);
       update((current) => ({
         ...incrementUsage(current, allowance.key),
         messages: {},
@@ -103,14 +107,22 @@ function Tutor({ grade, initialSubject, initialTopic, initialChapterId, initialC
   return <div className="tutor-layout"><section className="chat-panel" aria-label="AI tutor">
       <div className="chat-heading"><span className="feature-icon"><Bot size={23} /></span><div><h1>MindRaze tutor</h1><p>{subject} · {grade}</p></div><button type="button" className="button secondary tutor-controls-toggle" aria-expanded={showControls} aria-controls="tutor-controls" onClick={() => setShowControls(!showControls)}>{showControls ? "Close" : "Chats & settings"}</button></div>
       <div ref={conversation} className="messages" role="log" aria-label="Tutor conversation" aria-live="polite">
-        <div className="message tutor"><span className="message-icon"><Bot size={18} /></span><p>What are you working on? Choose a topic or send a problem to get started.{!connected && <> <Link href="/login?next=%2Ftutor">Sign in to ask the tutor.</Link></>}</p></div>
+        <div className="message tutor"><span className="message-icon"><Bot size={18} /></span><p>Ask a study question from any subject or level, or paste a textbook exercise.{!connected && <> <Link href="/login?next=%2Ftutor">Sign in to ask the tutor.</Link></>}</p></div>
         {messages.map((message) => <div key={message.id} className={"message " + message.role}><span className="message-icon">{message.role === "tutor" ? <Bot size={18} /> : <UserRound size={18} />}</span>{message.role === "tutor" ? <TutorMarkdown text={message.text} /> : <p>{message.text}</p>}</div>)}
         {busy && <p className="chat-status">Preparing a reply…</p>}
       </div>
       {error && <p className="notice error" role="alert">{error}</p>}
+      <div className="tutor-study-tools">
+        <button type="button" className="text-link" aria-pressed={exercise} disabled={busy} onClick={() => {
+          setExercise(!exercise);
+          input.current?.focus();
+        }}>Textbook exercise</button>
+        {exercise && <span id="tutor-exercise-help">Paste the full question with values and units. <Link href="/notes">Extract text from a photo</Link></span>}
+      </div>
       <form className="composer" onSubmit={send}>
         <label className="sr-only" htmlFor="tutor-message">Your message</label>
-        <textarea id="tutor-message" rows={2} placeholder="Ask a question…" value={draft} maxLength={2500} onChange={(event) => setDraft(event.target.value)}
+        <textarea ref={input} id="tutor-message" rows={2} aria-describedby={exercise ? "tutor-exercise-help" : undefined}
+          placeholder={exercise ? "Paste the textbook exercise…" : "Ask a study question…"} value={draft} maxLength={2500} onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} />
         <button type="submit" className="button primary" aria-label="Send message" disabled={!connected || !draft.trim() || busy}><Send size={19}/></button>
       </form>
@@ -134,7 +146,7 @@ function Tutor({ grade, initialSubject, initialTopic, initialChapterId, initialC
       </section>
       <section className="panel"><h2>Try a prompt</h2><div className="prompt-list">
         {[selectedTopic ? "Explain this topic with an example." : subject === "Mathematics" ? "Solve 3x + 4 = 19" : "Explain a key idea from this subject.", "Give me a practice exercise."].map((prompt) =>
-          <button type="button" className="button secondary" key={prompt} disabled={busy} onClick={() => { setDraft(prompt); setShowControls(false); }}><Sparkles size={15} />{prompt}</button>)}
+          <button type="button" className="button secondary" key={prompt} disabled={busy} onClick={() => { setExercise(false); setDraft(prompt); setShowControls(false); }}><Sparkles size={15} />{prompt}</button>)}
       </div></section>
       {!connected && <div className="notice">{user?.demo ? "Sign in to your student account to use the AI tutor." : "The AI tutor requires an active student session and a configured study service."} {user?.demo && <Link href="/login?next=%2Ftutor">Sign in</Link>}</div>}
     </aside></div>;

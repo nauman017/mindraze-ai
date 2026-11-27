@@ -30,6 +30,11 @@ const { learningLevel, chooseQuiz } = load("src/lib/personalization.ts");
 const { curriculumQuizzes } = load("src/lib/curriculum.ts");
 const alice = "10000000-0000-4000-8000-000000000001";
 const bob = "10000000-0000-4000-8000-000000000002";
+const assuranceToken = (aal, sub = bob) => "header." + Buffer.from(JSON.stringify({ sub, aal })).toString("base64url") + ".signature";
+const admin = assuranceToken("aal2");
+const removedMfaAdmin = admin + "removed";
+const wrongUserAdmin = assuranceToken("aal2", alice);
+
 const noteId = "20000000-0000-4000-8000-000000000001";
 const page = { id: "page1", name: "Page 1", text: "A cell membrane controls movement into and out of the cell." };
 const note = { id: noteId, subject: "Biology", title: "Cell structure", pages: [page], reviewed: true, revision: 1 };
@@ -98,8 +103,15 @@ function mockServices(t, respond, courseOverrides = () => Response.json([])) {
     const url = new URL(address);
     const payload = options.body ? JSON.parse(options.body) : undefined;
     if (url.pathname === "/auth/v1/user") {
-      const owner = { "Bearer alice": alice, "Bearer bob": bob, "Bearer admin": bob }[options.headers.Authorization];
-      return owner ? Response.json({ id: owner, email_confirmed_at: "2026-11-25", ...(options.headers.Authorization === "Bearer admin" ? { app_metadata: { role: "admin" } } : { user_metadata: { role: "admin" } }) }) : new Response(null, { status: 401 });
+      const token = options.headers.Authorization.slice(7);
+      const staff = [admin, removedMfaAdmin, wrongUserAdmin, assuranceToken("aal1")].includes(token);
+      const owner = staff ? bob : { alice, bob }[token];
+      return owner ? Response.json({
+        id: owner,
+        email_confirmed_at: "2026-11-25",
+        ...(staff ? { app_metadata: { role: "admin" }, factors: token === removedMfaAdmin ? [] : [{ status: "verified" }] }
+          : { user_metadata: { role: "admin" } }),
+      }) : new Response(null, { status: 401 });
     }
     if (url.pathname.endsWith("/study_course_overrides") && options.method === "GET") return courseOverrides();
     return respond(url, options, payload);
@@ -631,29 +643,115 @@ test("an administrator can manage drafts while student and anonymous requests ar
   assert.equal((await call("admin/overview")).status, 403);
   assert.equal((await call("admin/students")).status, 403);
   assert.equal((await call("admin/extract-outline")).status, 403);
+  assert.equal((await call("admin/overview", {}, assuranceToken("aal1"))).status, 403);
+  assert.equal((await call("admin/students", {}, removedMfaAdmin)).status, 403);
+  assert.equal((await call("admin/student", { id: alice }, wrongUserAdmin)).status, 403);
+  assert.equal((await call("admin/overview", {}, admin)).status, 200);
   const draft = { id, grade: "Class 9", subject: "Physics", status: "draft", description: "A new draft", chapters: [{
     id: "motion", title: "Motion", topic: "Motion", topics: ["Speed"], subtopics: { Speed: ["Average speed"] },
   }] };
-  assert.equal((await call("admin/courses", { course: { ...draft, status: "published" } }, "admin")).status, 409);
-  const saved = await call("admin/courses", { course: draft }, "admin");
+  assert.equal((await call("admin/courses", { course: { ...draft, status: "published" } }, admin)).status, 409);
+  const saved = await call("admin/courses", { course: draft }, admin);
   assert.equal(saved.status, 200);
   assert.deepEqual(saved.data.courses.find((course) => course.id === id).chapters[0].subtopics, { Speed: ["Average speed"] });
   assert.equal((await call("courses/catalog")).data.courses.some((course) => course.id === id), false);
 });
 
-test("student analytics selects only the requested student's aggregate study data", async (t) => {
-  mockServices(t, (url, options) => {
+test("student analytics selects only the requested student's aggregate study data and logs access", async (t) => {
+  let audited = false;
+  mockServices(t, (url, options, payload) => {
     if (url.pathname === "/auth/v1/admin/users/" + alice) {
       assert.equal(options.headers.apikey, "sb_secret_test");
       return Response.json({ id: alice, email: "test@example.test", user_metadata: { display_name: "Example" } });
+    }
+    if (url.pathname.endsWith("/study_admin_audit")) {
+      assert.equal(options.method, "POST");
+      assert.deepEqual(payload, { actor_id: bob, action: "students.read", target: alice });
+      audited = true;
+      return new Response(null, { status: 201 });
     }
     assert.equal(url.searchParams.get("student_id"), "eq." + alice);
     assert.doesNotMatch(url.searchParams.get("select"), /responses|attempt,|notes/);
     if (url.pathname.endsWith("/study_attempts")) return Response.json([{ subject: "Physics", graded: 5, correct: 3, created_at: "2026-11-27" }]);
     return Response.json([]);
   });
-  const result = await call("admin/student", { id: alice }, "admin");
+  const result = await call("admin/student", { id: alice }, admin);
   assert.equal(result.status, 200);
   assert.equal(result.data.student.name, "Example");
   assert.equal(result.data.scores[0].correct, 3);
+  assert.equal(audited, true);
+});
+
+test("an administrator can save the existing Computer Science curriculum using its original ID", async (t) => {
+  const { initialCourses } = load("src/lib/study.ts");
+  const course = initialCourses.find((item) => item.id === "computer science-9");
+  assert.ok(course);
+  let saved = false;
+  mockServices(t, (url, _options, payload) => {
+    assert.equal(url.pathname, "/rest/v1/study_course_overrides");
+    assert.equal(payload.course.id, course.id);
+    assert.equal(payload.course.status, "archived");
+    saved = true;
+    return new Response(null, { status: 201 });
+  });
+  assert.equal((await call("admin/courses", { course }, admin)).status, 200);
+  assert.equal(saved, true);
+});
+
+test("exercise help passes the exact problem and supports education beyond the selected class and subject", async (t) => {
+  mockServices(t, (url, _options, payload) => {
+    if (/study_(attempts|profiles|completions)$/.test(url.pathname)) return Response.json([]);
+    if (url.pathname.endsWith("study_reserve_usage")) return Response.json(true);
+    assert.equal(url.hostname, "ai.invalid");
+    assert.match(payload.messages[0].content, /including subjects outside the app and university or PhD-level questions/);
+    const question = payload.messages.at(-1).content;
+    let reply;
+    assert.notEqual(question, "Solve Exercise 2.3 question 4.", "A bare reference should not require an AI request");
+    if (question === "A cyclist goes 30 m in 5 s. Find the average speed.") {
+      assert.match(payload.messages[0].content, /Kinematics/);
+      assert.match(payload.messages[0].content, /latest message is in textbook exercise mode/);
+      reply = "EDUCATIONAL\nThe average speed is 6 m/s.";
+    } else if (question === "Explain the Yoneda lemma at graduate level.") {
+      reply = "EDUCATIONAL\nThe Yoneda lemma relates natural transformations to evaluation.";
+    } else reply = "Unmarked response.";
+    return Response.json({ choices: [{ finish_reason: "stop", message: { content: reply } }] });
+  });
+  const request = (text, mode) => call("tutor", { ...context, topic: "Acceleration", courseId: "physics-9", chapterId: "punjab-2", mode, messages: [{ role: "student", text }] });
+  assert.match((await request("Solve Exercise 2.3 question 4.", "exercise")).data.text, /paste the full exercise/);
+  assert.match((await request("A cyclist goes 30 m in 5 s. Find the average speed.", "exercise")).data.text, /6 m\/s/);
+  assert.match((await request("Explain the Yoneda lemma at graduate level.")).data.text, /natural transformations/);
+  assert.equal((await request("Explain a ratio.")).status, 502);
+});
+
+test("the current Class 9 Computer Science course uses the PECTAA 2026 edition and its own exam scope", () => {
+  const { initialCourses } = load("src/lib/study.ts");
+  const { isExcludedFromPunjabExam, punjabExamResources } = load("src/lib/punjab-exams.ts");
+  const courses = initialCourses.filter((course) => course.grade === "Class 9" && course.subject === "Computer Science");
+  const [current] = courses.filter((course) => course.status === "published");
+  assert.equal(courses.filter((course) => course.status === "published").length, 1);
+  assert.equal(current.id, "computer-science-9-2026");
+  assert.equal(current.chapters.length, 9);
+  assert.equal(courses.find((course) => course.id === "computer science-9").status, "archived");
+  assert.equal(isExcludedFromPunjabExam(current, current.chapters[1]), true);
+  assert.equal(isExcludedFromPunjabExam(current, current.chapters[4], "Styling with CSS"), true);
+  assert.equal(isExcludedFromPunjabExam(current, current.chapters[4], "Creating Content with HTML"), false);
+  assert.match(punjabExamResources(current).textbookLink, /drive.google.com/);
+});
+
+test("official 2027 updates cover additional English, Chemistry and Mathematics exclusions", () => {
+  const { initialCourses } = load("src/lib/study.ts");
+  const { isExcludedFromPunjabExam } = load("src/lib/punjab-exams.ts");
+  const checked = [
+    ["english-9", "punjab-8"], ["english-10", "punjab-7"], ["chemistry-9", "punjab-13"],
+    ["chemistry-9", "punjab-10", "Global Warming (Greenhouse Effect)"],
+    ["chemistry-10-matric", "punjab-16", "Corrosion"],
+    ["mathematics-9", "punjab-8"],
+    ["mathematics-10", "punjab-12", "Addition Law for Non-Mutually Exclusive Events"],
+  ];
+  for (const [id, chapterId, topic] of checked) {
+    const course = initialCourses.find((candidate) => candidate.id === id);
+    const chapter = course.chapters.find((candidate) => candidate.id === chapterId);
+    if (topic) assert.ok(chapter.topics.includes(topic));
+    assert.equal(isExcludedFromPunjabExam(course, chapter, topic), true);
+  }
 });

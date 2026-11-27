@@ -2,7 +2,8 @@ import type { Chapter, Course, Subject } from "./study";
 
 export const punjabExamYear = 2027;
 export const pectaaCatalog = "https://pectaa.edu.pk/curriculum-compliance/";
-const grade9 = "https://pectaa.edu.pk/wp-content/uploads/2026/11/ALP-9-Notification-06.11.2026-F_Redacted.pdf";
+const grade9 = "https://pectaa.edu.pk/wp-content/uploads/2026/11/ALP-9-Notification-06.11.2026-F.pdf";
+const computer9Textbook = "https://drive.google.com/file/d/1C8pGmjCU0swY_N4fhpeVcx_-0oRrEss3/view";
 const grade9Computer = "https://pectaa.edu.pk/wp-content/uploads/2026/11/ALP-Notification-14.11.2026-1255-1.pdf";
 const grade10 = "https://pectaa.edu.pk/wp-content/uploads/2026/11/Revised-ALP-Notification-Grade-10-1257.pdf";
 const grade10Tech = "https://pectaa.edu.pk/wp-content/uploads/2026/11/Revised-ALP-Notification-Matric-Tech-Grade-10-1254.pdf";
@@ -28,13 +29,29 @@ export function punjabExamResources(course: Pick<Course, "grade" | "subject" | "
   return {
     track: tech ? "Matric-Tech" : "Matric",
     syllabus: tech ? grade10Tech : course.grade === "Class 10" ? grade10 : course.subject === "Computer Science" ? grade9Computer : grade9,
-    textbookLink: course.curriculumTrack === "Matric" ? techBooks[course.subject]?.regularTextbook : undefined,
+    textbookLink: course.grade === "Class 9" && course.subject === "Computer Science" ? computer9Textbook : course.curriculumTrack === "Matric" ? techBooks[course.subject]?.regularTextbook : undefined,
     regular: tech ? { ...tech, syllabus: grade10 } : undefined,
   };
 }
 
 // Only explicit matches from the 2027 notices. Missing entries carry no exam status.
 const exclusions: Record<string, Record<string, true | string[]>> = {
+  // PECTAA notices 1238 (PDF pp. 10–11, 47) and 1266 (PDF p. 2).
+  "english-9": { "punjab-5": true, "punjab-8": true, "punjab-10": true },
+  "english-10": { "punjab-4": true, "punjab-7": true, "punjab-10": true },
+  "chemistry-9": {
+    "punjab-1": ["States of Matter", "Allotropic Forms of Substances", "Effect of Temperature on the Solubility of Solutes"],
+    "punjab-2": ["Isotopes and their Masses"],
+    "punjab-3": ["Properties of Ionic and Covalent Compounds", "Nature of Bonding and Properties"],
+    "punjab-6": ["Changing the Physical Conditions of a Chemical Reaction"],
+    "punjab-7": ["Acid Rain and its Effects"],
+    "punjab-8": ["Metallic Character and Reactivity"],
+    "punjab-9": ["Physical Properties of Metals and Non-metals"],
+    "punjab-10": ["Global Warming (Greenhouse Effect)", "Strategies to Reduce Environmental Issues"],
+    "punjab-11": ["Important Reactions"],
+    "punjab-12": true,
+    "punjab-13": true,
+  },
   "biology-9": {
     "punjab-1": ["Relation of Biology with Other Sciences", "Careers in Biology", "Science as a Collaborative Field", "Malaria - An Example of Biological Method"],
     "punjab-2": ["Advantages of Classification", "History of Classification"],
@@ -84,19 +101,51 @@ const exclusions: Record<string, Record<string, true | string[]>> = {
   "chemistry-10-matric": {
     "punjab-14": ["Heating and Cooling Curves", "Rates of Diffusion of Medicines in the Human Body"],
     "punjab-15": ["Limiting Reactant", "Yield"],
-    "punjab-16": ["Oxidation–Reduction Reactions", "Electrolysis of Molten Lead(II) Chloride"],
+    "punjab-16": ["Oxidation–Reduction Reactions", "Electrolysis of Dilute and Concentrated Metal Halide Solutions", "Electrolysis of Concentrated Metal Halide Solutions", "Electrolysis of Molten Lead(II) Chloride", "Electrolysis of Dilute Sulphuric Acid", "Electrolysis of Dilute Copper Sulphate Solution", "Corrosion", "Metal Reactivity from Voltage Data"],
     "punjab-17": ["Change in Mass During a Chemical Reaction", "Change in Temperature During a Chemical Reaction", "Factors Affecting Rates of Reactions", "Importance of Chemical Kinetics in Food Industries"],
     "punjab-19": ["Sulphuric Acid", "Reactivity Series of Metals", "Role of Oxides of Nitrogen in Spreading Air Pollutants"],
+    "punjab-20": ["Treatment of Domestic Water Supply", "Water Scarcity in Pakistan", "Elements Essential for Plant Growth"],
     "punjab-21": ["Isomerism", "Functional Groups"],
+    "punjab-22": ["Sources of Organic Compounds", "Refining of Petroleum"],
+    "punjab-23": ["Applications of Alcohols as Fuels", "Role of Ethanol in Industries", "Impact of Alcohols on Daily Life"],
+    "punjab-24": ["Industrial Applications of Carboxylic Acids and Esters", "Carboxylic Acids and Esters in Daily Life"],
+    "punjab-25": ["Vitamins", "Applications of Biochemistry"],
+    "punjab-26": ["Plastics", "Importance of Polymers in the Textile Industry", "Adverse Effects of Plastics"],
   },
   "mathematics-9": {
     "punjab-1": ["Introduction to Real Numbers", "Applications of Real Numbers in Daily Life"],
-    "punjab-3": ["Mathematics as the Study of Patterns, Structures and Relationships", "Relations as Tables, Ordered Pairs and Graphs", "Function Notation"],
+    "punjab-2": ["Laws of Logarithms"],
+    "punjab-3": ["Mathematics as the Study of Patterns, Structures and Relationships", "Binary Relations", "Relations as Tables, Ordered Pairs and Graphs", "Functions, Domain and Range", "Function Notation", "Linear and Quadratic Functions"],
+    "punjab-4": ["Square Root of an Algebraic Expression"],
+    "punjab-5": ["Feasible Solution"],
+    "punjab-6": ["Angles of Elevation and Depression"],
+    "punjab-7": ["Applications of Coordinate Geometry in Real-Life Situations"],
+    "punjab-8": true,
+    "punjab-9": ["Geometrical Properties of Polygons and their Applications"],
+    "punjab-10": ["Exponential Growth or Decay of a Practical Phenomenon through its Graph"],
+    "punjab-11": ["Intersection of Loci", "Real-Life Applications of Loci"],
+    "punjab-13": ["Expected Frequency", "Real-Life Applications of Expected Frequency"],
   },
   "mathematics-10": {
-    "punjab-1": ["Properties of Complex Conjugate", "Properties of the Modulus of a Complex Number"],
-    "punjab-11": ["Cumulative Frequency Polygon or Ogive", "Construction of an Ogive"],
-    "punjab-12": ["Multiplication Law of Probability", "Independent Events", "Dependent Events", "Conditional Probability"],
+    "punjab-1": ["Properties of Complex Conjugate", "Properties of the Modulus of a Complex Number", "Simultaneous Linear Equations with Complex Coefficients"],
+    "punjab-2": ["Solving Quadratic Equations by Graphs", "Graphical Intersection of Linear and Quadratic Functions", "Solving Quadratic Inequalities in One Unknown", "Applications of Quadratic Equations"],
+    "punjab-3": ["Applications of Matrices"],
+    "punjab-4": ["Real-Life Problems Involving Functions"],
+    "punjab-5": ["Real-World Problems"],
+    "punjab-6": ["Geometric Problems Involving Vectors"],
+    "punjab-7": ["Trigonometric Problems in Three Dimensions"],
+    "punjab-8": ["Theorems on Congruent Arcs, Chords and Central Angles"],
+    "punjab-10": ["Completing a Circle from a Given Arc Without Finding its Centre"],
+    "punjab-11": ["Cumulative Frequency Polygon or Ogive", "Construction of an Ogive", "Variance and Standard Deviation for Grouped Data"],
+    "punjab-12": ["Addition Law for Non-Mutually Exclusive Events", "Multiplication Law of Probability", "Independent Events", "Dependent Events", "Conditional Probability"],
+  },
+  // PECTAA notice 1255, PDF p. 2. These rules apply to the 2026–27 edition.
+  "computer-science-9-2026": {
+    "punjab-1": ["Number Systems and Conversions", "Data Representation in Computing Systems", "Binary Arithmetic Operations"],
+    "punjab-2": true,
+    "punjab-4": ["Introduction to LARP", "Error Identification and Debugging"],
+    "punjab-5": ["Styling with CSS", "Introduction to JavaScript"],
+    "punjab-8": ["Intellectual Property Rights"],
   },
   "computer science-10": {
     "punjab-1": ["Process Scheduling Concepts"],

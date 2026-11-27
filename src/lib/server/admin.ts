@@ -19,19 +19,24 @@ function studentSummary(account: Account) {
   };
 }
 
-export async function listStudents(input: Record<string, unknown>) {
+async function auditStudentAccess(admin: string, action: "students.list" | "students.read", target?: string) {
+  await db("study_admin_audit", { method: "POST", data: { actor_id: admin, action, target } });
+}
+
+export async function listStudents(admin: string, input: Record<string, unknown>) {
   const page = input.page ?? 1;
   if (typeof page !== "number" || !Number.isSafeInteger(page) || page < 1 || page > 100000) {
     throw new ApiError(400, "Invalid student list page.");
   }
   const perPage = 25;
   const { users } = await adminAuth<{ users: Account[] }>("users?page=" + page + "&per_page=" + perPage);
+  await auditStudentAccess(admin, "students.list");
   return { students: users.filter((account) => account.app_metadata?.role !== "admin").map(studentSummary), hasMore: users.length === perPage };
 }
 
 type Score = { subject: Subject; correct: number; graded: number; created_at: string };
 
-export async function studentDetails(input: Record<string, unknown>) {
+export async function studentDetails(admin: string, input: Record<string, unknown>) {
   const student = validId(input.id, "student ID");
   const result = await adminAuth<Account | { user: Account }>("users/" + student);
   const account = "user" in result ? result.user : result;
@@ -49,6 +54,7 @@ export async function studentDetails(input: Record<string, unknown>) {
       graded: items.reduce((sum, item) => sum + item.graded, 0),
     }] : [];
   });
+  await auditStudentAccess(admin, "students.read", student);
   const summary = studentSummary(account);
   const profile = profiles[0];
   return { student: { ...summary, name: profile?.name ?? summary.name, grade: profile?.grade ?? summary.grade }, progress, scores, recent: attempts.slice(0, 15) };

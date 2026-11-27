@@ -16,11 +16,12 @@ export function SubjectIcon({ subject }: { subject: Subject }) {
   return <span className={"feature-icon " + (subject === "English" ? "blue" : "")}><Icon size={22} aria-hidden /></span>;
 }
 
-export function TutorLink({ subject, topic, grade, chapterId, courseId }: { subject: Subject; topic?: string; grade?: Grade; chapterId?: string; courseId?: string }) {
+export function TutorLink({ subject, topic, grade, chapterId, courseId, exercise }: { exercise?: boolean; subject: Subject; topic?: string; grade?: Grade; chapterId?: string; courseId?: string }) {
   const params = new URLSearchParams({ subject });
   if (topic) params.set("topic", topic);
   if (chapterId) params.set("chapter", chapterId);
   if (courseId) params.set("course", courseId);
   if (grade) params.set("grade", grade.slice(6));
-  return <Link className="button secondary" href={"/tutor?" + params.toString()}>Ask the tutor</Link>;
+  if (exercise) params.set("mode", "exercise");
+  return <Link className="button secondary" href={"/tutor?" + params.toString()}>{exercise ? "Get help with a book exercise" : "Ask the tutor"}</Link>;
 }

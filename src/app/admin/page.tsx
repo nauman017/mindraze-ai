@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { AdminMfa } from "@/components/admin-mfa";
+import { hasMfaClaim } from "@/lib/auth-assurance";
 import { AdminStudents } from "@/components/admin-students";
 import { Empty, PageHeading } from "@/components/ui";
 import { useWorkspace } from "@/components/workspace";
@@ -17,7 +19,7 @@ function outlineTopics(text: string) {
   const topics: string[] = [];
   const subtopics: Record<string, string[]> = Object.create(null);
   for (const line of text.split(/\r?\n/)) {
-    const title = line.trim().replace(/^[-*?]\s+/, "");
+    const title = line.trim().replace(/^[-*•]\s+/, "");
     if (!title) continue;
     const current = topics.at(-1);
     if (/^\s/.test(line) && current) subtopics[current].push(title);
@@ -30,6 +32,14 @@ function outlineTopics(text: string) {
 }
 
 export default function AdminPage() {
+  const { user, token } = useWorkspace();
+  if (user?.demo) return <AdminWorkspace key="demo" />;
+  if (!user?.admin || !user.emailVerified || !token) return <Empty title="Administrator access required" action={<Link className="button primary" href="/dashboard">Back to dashboard</Link>}>Sign in with a verified administrator account.</Empty>;
+  if (!hasMfaClaim(token, user.id)) return <AdminMfa key={user.id} token={token} userId={user.id} />;
+  return <AdminWorkspace key={user.id} />;
+}
+
+function AdminWorkspace() {
   const { user, token, catalog, saveCatalog, planOptions, savePlans } = useWorkspace();
   const [remote, setRemote] = useState<AdminData | null>(null);
   const [outline, setOutline] = useState("");

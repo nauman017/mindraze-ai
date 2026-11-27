@@ -2861,5 +2861,136 @@
         ]
       }
     ]
+  },
+  {
+    "subject": "Computer Science",
+    "grade": "Class 9",
+    "edition": "2026",
+    "source": "Computer Science & Entrepreneurship 9, 2026–27 English medium (PECTAA)",
+    "chapters": [
+      {
+        "number": "1",
+        "title": "Introduction to Computational Systems",
+        "page": "1",
+        "topics": [
+          "Theory of Systems",
+          "Software",
+          "Von Neumann Architecture",
+          "Number Systems and Conversions",
+          "Data Representation in Computing Systems",
+          "Binary Arithmetic Operations",
+          "Common Text Encoding Schemes"
+        ]
+      },
+      {
+        "number": "2",
+        "title": "System Design and Troubleshooting",
+        "page": "25",
+        "topics": [
+          "Basic Concepts of Digital Systems",
+          "Boolean Algebra and Logic Gates",
+          "Simplifying Boolean Expressions",
+          "Creating Logic Diagrams",
+          "System Troubleshooting"
+        ]
+      },
+      {
+        "number": "3",
+        "title": "Introduction to Computer Networks",
+        "page": "47",
+        "topics": [
+          "Network as a System",
+          "Components of Data Communication",
+          "Networking Devices",
+          "Network Topologies",
+          "Transmission Modes",
+          "OSI Networking Model",
+          "IPv4 and IPv6",
+          "Network Protocols",
+          "Network Security",
+          "Network Security Measures",
+          "Types of Networks",
+          "Real-World Network Applications"
+        ]
+      },
+      {
+        "number": "4",
+        "title": "Computational Thinking",
+        "page": "68",
+        "topics": [
+          "Computational Thinking",
+          "Principles of Computational Thinking",
+          "Algorithm Design Methods",
+          "Algorithm Evaluation Techniques",
+          "Dry Runs",
+          "Introduction to LARP",
+          "Error Identification and Debugging"
+        ]
+      },
+      {
+        "number": "5",
+        "title": "Web Development with HTML, CSS and JavaScript",
+        "page": "91",
+        "topics": [
+          "Web Development",
+          "Components of Web Development",
+          "Getting Started with HTML",
+          "HTML Basic Structure",
+          "Creating Content with HTML",
+          "Styling with CSS",
+          "Introduction to JavaScript"
+        ]
+      },
+      {
+        "number": "6",
+        "title": "Data Science and Data Gathering",
+        "page": "114",
+        "topics": [
+          "Data",
+          "Data Types",
+          "Organising and Analysing Data",
+          "Methods and Tools for Data Collection",
+          "Structured and Unstructured Data",
+          "Data Visualization",
+          "Data Pre-processing",
+          "Cloud Storage and Data Backups",
+          "Introduction to Data Science"
+        ]
+      },
+      {
+        "number": "7",
+        "title": "Emerging Technologies in Computer Science",
+        "page": "128",
+        "topics": [
+          "Introduction to Artificial Intelligence",
+          "AI Algorithms and Techniques",
+          "Introduction to the Internet of Things",
+          "Applications and Security of the Internet of Things"
+        ]
+      },
+      {
+        "number": "8",
+        "title": "Ethical, Social, and Legal Concerns in Computer Usage",
+        "page": "139",
+        "topics": [
+          "Secure Computer Usage",
+          "Responsible Computer Usage",
+          "Best Practices in Online Behavior",
+          "Intellectual Property Rights"
+        ]
+      },
+      {
+        "number": "9",
+        "title": "Entrepreneurship in Digital Age",
+        "page": "148",
+        "topics": [
+          "Entrepreneurship",
+          "Digital Transformation and Entrepreneurship",
+          "Business Idea Generation",
+          "Developing Business Plans",
+          "Ethical and Sustainable Entrepreneurship"
+        ]
+      }
+    ]
   }
 ]
