@@ -52,10 +52,18 @@ const challenges: Record<string, Item> = {
   Equations: ["A quadratic has roots −3 and 5 and leading coefficient 1. Enter the constant term.", "-15", "The product of the roots is the constant term when the leading coefficient is 1."],
   Grammar: ["Choose has or have: The quality of the answers, including the examples, ___ improved.", "has", "The subject is the singular noun quality."],
   "Like terms": ["Simplify 4x + 3y − 7x − y. Write the x term first with no spaces.", "-3x+2y", "Group terms by their variable and combine the coefficients."],
+  Algorithms: ["How many times does a loop run if it visits each value in the list [2, 4, 6, 8] exactly once?", "4", "The list has four values."],
+  "Programming fundamentals": ["In Python, what does 2 + 3 * 4 evaluate to?", "14", "Multiplication is evaluated before addition."],
 };
 
 const allTopics: Topic[] = [
   ...topics,
+  ["Computer Science", "Class 9", "Algorithms",
+    [["How many steps are in this sequence: read a number, double it, print the result?", "3", "The sequence has three instructions."], ["Which comes first when finding the larger of two values: compare or print?", "compare", "Compare the values before reporting the larger one."]],
+    [["What value is printed by: set x to 3, add 2 to x, print x?", "5", "The value changes from 3 to 5."], ["How many comparisons are needed to find the larger of two distinct numbers?", "1", "One comparison determines which number is larger."]]],
+  ["Computer Science", "Class 10", "Programming fundamentals",
+    [["What does the Python expression 3 + 4 evaluate to?", "7", "Adding three and four gives seven."], ["In Python, what value does 10 // 3 produce?", "3", "Integer division returns the whole-number quotient."]],
+    [["What does Python print for print(2 ** 3)?", "8", "Two raised to the third power is eight."], ["In Python, what value does 7 % 3 produce?", "1", "The remainder after dividing seven by three is one."]]],
   ["Mathematics", "Class 9", "Like terms",
     [["Simplify 6x − 2x. Use no spaces.", "4x", "Subtract the coefficients of x."], ["Simplify 2y + 5y. Use no spaces.", "7y", "Add the coefficients of y."]],
     [["Simplify 5a − 2b − 8a + 6b. Write the a term first with no spaces.", "-3a+4b", "Combine the a terms and the b terms separately."], ["How many distinct terms remain in 2x + y − x + y after simplification?", "2", "The simplified expression is x + 2y."]]],
@@ -64,7 +72,49 @@ const allTopics: Topic[] = [
     [["Choose was or were: The dogs ___ resting.", "were", "The plural subject dogs takes were."], ["Choose goes or go: Every student ___ to class.", "goes", "Every student is singular."]]],
 ];
 
-export const curriculumQuizzes: CurriculumQuiz[] = [...original, ...allTopics.flatMap(([subject, grade, topic, basic, standard]) =>
+// Original questions keyed to topics shown on the Punjab course pages.
+const punjabPractice: { grade: Grade; subject: Subject; topic: string; levels: [Item[], Item[], Item[]] }[] = [
+  { grade: "Class 9", subject: "Physics", topic: "Acceleration", levels: [
+    [["A cart speeds up from 2 m/s to 8 m/s in 3 s. Give its acceleration in m/s?.", "2", "Divide the velocity change of 6 m/s by 3 s."], ["A car maintains a constant velocity for 5 seconds. Give its acceleration in m/s?.", "0", "Velocity does not change."]],
+    [["Velocity falls from 20 m/s to 8 m/s in 4 s. Give acceleration in m/s?, including the sign.", "-3", "The change is ?12 m/s, over 4 s."], ["Starting at 5 m/s, an object accelerates at 2 m/s? for 4 s. Give its final velocity in m/s.", "13", "Add 2 ? 4 to the initial velocity."]],
+    [["Object A changes velocity from 0 to 12 m/s in 3 s. Object B changes from 4 to 20 m/s in 8 s. Give the difference between their accelerations in m/s?.", "2", "A accelerates at 4 m/s? and B at 2 m/s?."], ["A cyclist changes velocity from 2 to 8 m/s in 2 s, then from 8 to 4 m/s in 3 s. Give average acceleration over all 5 s in m/s?.", "0.4", "Use the overall change, 4 ? 2, divided by 5."]],
+  ]},
+  { grade: "Class 9", subject: "Mathematics", topic: "Laws of logarithms", levels: [
+    [["Find log??(100).", "2", "10? equals 100."], ["Find log?(8).", "3", "2? equals 8."]],
+    [["Evaluate log?(8) + log?(4).", "5", "The product rule gives log?(32), which is 5."], ["Evaluate log?(81) ? log?(9).", "2", "The quotient rule gives log?(9)."]],
+    [["Find x if log?(x) + log?(x ? 2) = 3.", "4", "The product is 8, and only x = 4 makes both arguments positive."], ["Evaluate log?(25?).", "6", "Apply the power rule to get 3 ? log?(25)."]],
+  ]},
+  { grade: "Class 10", subject: "Mathematics", topic: "Determinants", levels: [
+    [["Find the determinant of the 2 ? 2 matrix with rows (2, 0) and (0, 3).", "6", "The product along the main diagonal is 6 and the other product is 0."], ["Find the determinant of a 2 ? 2 identity matrix.", "1", "The main diagonal has two ones."]],
+    [["Find the determinant of the matrix with rows (4, 1) and (2, 3).", "10", "Apply ad ? bc = 12 ? 2."], ["Find the determinant of the matrix with rows (2, 4) and (1, 2).", "0", "The rows are proportional."]],
+    [["Find x if the matrix with rows (x, 2) and (3, 4) has determinant 14.", "5", "Solve 4x ? 6 = 14."], ["A matrix has determinant ?7. Give the new determinant after swapping its two rows.", "7", "One row swap reverses the determinant's sign."]],
+  ]},
+  { grade: "Class 9", subject: "Computer Science", topic: "Binary System", levels: [
+    [["Convert binary 101 to decimal.", "5", "Use 4 + 0 + 1."], ["Convert decimal 6 to binary.", "110", "6 is 4 + 2."]],
+    [["Convert binary 10110 to decimal.", "22", "Add the place values 16, 4 and 2."], ["Convert decimal 19 to binary.", "10011", "19 is 16 + 2 + 1."]],
+    [["What is the largest unsigned decimal value represented by five binary digits?", "31", "All five bits are 1, so add 16 + 8 + 4 + 2 + 1."], ["How many different values can an unsigned six-bit pattern represent?", "64", "Each of the six positions has two choices."]],
+  ]},
+  { grade: "Class 10", subject: "Computer Science", topic: "Loops", levels: [
+    [["How many values does range(4) produce in Python?", "4", "It produces 0, 1, 2 and 3."], ["What is the first value of Python's range(2, 5)?", "2", "The start is included."]],
+    [["Give the sum of the values produced by range(2, 6).", "14", "The stop value is excluded, so add 2 + 3 + 4 + 5."], ["How many times does a Python loop over range(1, 8, 2) run?", "4", "The values are 1, 3, 5 and 7."]],
+    [["An outer loop runs three times. Its inner loop runs four times per outer iteration. How many times does the inner body execute?", "12", "Multiply the number of outer and inner iterations."], ["Starting with n = 1, a while n < 9 loop doubles n each time. Give n when the loop finishes.", "16", "The values after doubling are 2, 4, 8, and 16."]],
+  ]},
+  { grade: "Class 9", subject: "Chemistry", topic: "Isotopes", levels: [
+    [["Carbon-12 and carbon-13 each have six protons. How many neutrons does carbon-13 have?", "7", "Subtract the proton count from the mass number."], ["How many protons does carbon-12 have if carbon's atomic number is 6?", "6", "Atomic number counts protons."]],
+    [["Two isotopes have mass numbers 35 and 37 and the same number of protons. By how many neutrons do they differ?", "2", "The proton count cancels, so subtract the mass numbers."], ["An isotope has mass number 24 and 12 neutrons. What is its atomic number?", "12", "Subtract the neutrons to find the number of protons."]],
+    [["In a sample, half the atoms have mass number 10 and half have mass number 11. Using mass numbers, what is the weighted mean?", "10.5", "Both groups have equal weight, so average 10 and 11."], ["Three quarters of a sample has mass number 35 and one quarter has 37. Using mass numbers, give the weighted mean.", "35.5", "Calculate 0.75 ? 35 + 0.25 ? 37."]],
+  ]},
+];
+
+const punjabQuizzes: CurriculumQuiz[] = punjabPractice.flatMap(({ grade, subject, topic, levels }) =>
+  (["Basic", "Standard", "Challenging"] as const).map((difficulty, index) => ({
+    id: ["punjab", grade.slice(6), subject, topic, difficulty].join("-").toLowerCase().replaceAll(" ", "-"),
+    title: topic + " ? " + difficulty, grade, subject, topic, difficulty,
+    questions: levels[index].map(([prompt, answer, explanation], question) => ({ id: String(question + 1), prompt, answer, explanation })),
+  })),
+);
+
+export const curriculumQuizzes: CurriculumQuiz[] = [...original, ...punjabQuizzes, ...allTopics.flatMap(([subject, grade, topic, basic, standard]) =>
   ([["Basic", basic], ["Standard", standard], ["Challenging", [challenges[topic]]]] as const).map(([difficulty, items]) => ({
     id: [grade.slice(6), subject.toLowerCase(), topic.toLowerCase().replaceAll(" ", "-"), difficulty.toLowerCase()].join("-"),
     title: topic + " · " + difficulty, grade, subject, topic, difficulty,

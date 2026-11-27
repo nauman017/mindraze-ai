@@ -5,6 +5,7 @@ import { useState } from "react";
 import { BookOpen, CheckCircle2 } from "lucide-react";
 import { Empty, PageHeading, SubjectIcon } from "@/components/ui";
 import { useWorkspace } from "@/components/workspace";
+import { punjabExamResources } from "@/lib/punjab-exams";
 import { coursePath, grades, type Grade } from "@/lib/study";
 
 export default function CoursesPage() {
@@ -12,9 +13,10 @@ export default function CoursesPage() {
   const [grade, setGrade] = useState<Grade>(workspace.profile.grade);
   const courses = catalog.filter((course) => course.grade === grade && course.status === "published");
 
-  return <><PageHeading title="My courses" description="Find lessons in five subjects for your class." />
+  return <><PageHeading title="My courses" description="Browse Punjab courses by class and textbook track." />
     <div className="filter-bar"><label>Class<select value={grade} onChange={(event) => setGrade(event.target.value as Grade)}>{grades.map((value) => <option key={value}>{value}</option>)}</select></label></div>
     {courses.length ? <div className="grid two">{courses.map((course) => {
+      const exam = punjabExamResources(course);
       const enrolled = workspace.enrollments.includes(course.id);
       const completed = course.chapters.filter((chapter) => workspace.completed[course.id + "/" + chapter.id]).length;
       return <article className="panel catalog-card" key={course.id}>

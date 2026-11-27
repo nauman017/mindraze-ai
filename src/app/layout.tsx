@@ -6,7 +6,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "MindRaze AI", template: "%s | MindRaze AI" },
-  description: "A Mathematics and English study workspace for Class 9 and Class 10 students.",
+  description: "A Punjab Board study workspace for Classes 9 and 10 with personalized AI tutoring, curriculum quizzes, and source-linked practice from your notes.",
 };
 
 const themeScript = 'try{var mode=localStorage.getItem("mindraze.theme");if(mode==="light"||mode==="dark"||mode==="system")document.documentElement.dataset.theme=mode}catch{}';

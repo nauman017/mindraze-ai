@@ -5,12 +5,14 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { FileImage, FileText, Plus, Upload } from "lucide-react";
 import { Empty, PageHeading } from "@/components/ui";
 import { useWorkspace } from "@/components/workspace";
-import { deleteImages, generateQuestions, getImage, maxNotePages, sourceLines, unavailable, validImage, saveImages } from "@/lib/notes";
+import { StudyInline } from "@/components/tutor-markdown";
+import { deleteImages, generateQuestions, getImage, maxNotePages, maxNoteUploadBytes, prepareImage, sourceLines, unavailable, validImage, saveImages } from "@/lib/notes";
 import { nativeBackend, serviceConfigured, studyRequest } from "@/lib/services";
 import { formats, incrementUsage, subjects, usageAllowance, type Format, type NotePage, type StudyNote, type StudySet, type Subject } from "@/lib/study";
 
 function NoteImage({ owner, page, remote }: { owner: string; page: NotePage; remote?: { token: string; noteId: string; pageNumber: number } }) {
   const [url, setUrl] = useState("");
+  const [mime, setMime] = useState("");
   const token = remote?.token;
   const noteId = remote?.noteId;
   const pageNumber = remote?.pageNumber;
@@ -20,13 +22,13 @@ function NoteImage({ owner, page, remote }: { owner: string; page: NotePage; rem
     const source = token && noteId ? studyRequest<{ mime: string; base64: string }>("notes/image", { noteId, page: pageNumber }, token).then(({ mime, base64 }) =>
       new Blob([Uint8Array.from(atob(base64), (character) => character.charCodeAt(0))], { type: mime })) : getImage(owner, page.id);
     void source.then((image) => {
-      if (active && image) { objectUrl = URL.createObjectURL(image); setUrl(objectUrl); }
+      if (active && image) { objectUrl = URL.createObjectURL(image); setMime(image.type); setUrl(objectUrl); }
     }).catch(() => {});
     return () => { active = false; if (objectUrl) URL.revokeObjectURL(objectUrl); };
   }, [owner, page.id, token, noteId, pageNumber]);
   // These URLs are generated from browser-local files.
   // eslint-disable-next-line @next/next/no-img-element
-  return url ? <a href={url} target="_blank" rel="noreferrer" className="note-image"><img src={url} alt={"Open " + page.name} /></a> : <span className="note-image image-unavailable"><FileImage size={24}/></span>;
+  return url ? <a href={url} target="_blank" rel="noreferrer" className="note-image">{mime.startsWith("image/") ? <img src={url} alt={"Open " + page.name} /> : <span>Open document</span>}</a> : <span className="note-image image-unavailable"><FileImage size={24}/></span>;
 }
 
 export default function NotesPage() {
@@ -44,7 +46,7 @@ export default function NotesPage() {
   const [deleteId, setDeleteId] = useState("");
   const [setId, setSetId] = useState("");
   const selected = workspace.notes.find((item) => item.id === selectedId);
-  const currentSet = workspace.sets.find((item) => item.id === setId);
+  const currentSet = workspace.sets.find((item) => item.id === setId && item.noteId === selectedId);
 
   function saveNote(note: StudyNote) {
     update((previous) => ({ ...previous, notes: previous.notes.map((item) => item.id === note.id ? note : item) }));
@@ -52,7 +54,7 @@ export default function NotesPage() {
 
   async function processNote(note: StudyNote, pages: File[]) {
     if (!serviceConfigured || !token) {
-      saveNote({ ...note, status: "Review required", pages: note.pages.map((page) => ({ ...page, warning: "Automatic extraction is unavailable. Type or paste this page’s text." })) });
+      saveNote({ ...note, status: "Review required", pages: note.pages.map((page) => ({ ...page, warning: "Sign in with your student account and upload this image again to use automatic transcription." })) });
       return;
     }
     const processId = crypto.randomUUID();
@@ -86,6 +88,7 @@ export default function NotesPage() {
     const values = new FormData(event.currentTarget);
     const title = String(values.get("title") ?? "").trim();
     if (!title || !files.length) { setNotice("Enter a document name and choose at least one page."); return; }
+    if (user?.demo) { setNotice("Sign in with your student account to upload notes and use automatic transcription."); return; }
     if (files.length > maxNotePages) { setNotice("Choose up to " + maxNotePages + " pages."); return; }
     const usage = usageAllowance(workspace, planOptions, "uploads", subject);
     if (!connected && usage.used >= usage.limit) { setNotice("This subject has reached its monthly upload allowance."); return; }
@@ -93,12 +96,21 @@ export default function NotesPage() {
     setBusy(true);
     setNotice("");
     try {
-      if (!(await Promise.all(files.map(validImage))).every(Boolean)) { setNotice("Choose JPEG or PNG images up to 5 MB each."); return; }
+      const isDocument = files.length === 1 && /\.(pdf|docx)$/i.test(files[0].name);
+      if (isDocument && !connected) { setNotice("Sign in to upload PDF and Word documents."); return; }
+      if (!isDocument && files.some((file) => file.type !== "image/jpeg" && file.type !== "image/png")) { setNotice("Choose JPEG or PNG images, or one PDF or DOCX document."); return; }
+      const prepared = isDocument ? files : await Promise.all(files.map(prepareImage));
+      if (!isDocument && !(await Promise.all(prepared.map(validImage))).every(Boolean)) { setNotice("Choose JPEG or PNG images, or one PDF or DOCX document."); return; }
       if (connected) {
+        if (prepared.reduce((total, file) => total + file.size, 0) > maxNoteUploadBytes) {
+          setNotice("Uploads are limited to 3.5 MiB total. Split the PDF or choose fewer images.");
+          return;
+        }
         const body = new FormData();
         body.append("title", title);
         body.append("subject", subject);
-        files.forEach((file) => body.append("pages", file));
+        if (values.get("scanPdf") === "on") body.append("scanPdf", "on");
+        prepared.forEach((file) => body.append("pages", file));
         const { note } = await studyRequest<{ note: StudyNote }>("notes/extract", body, token);
         update((previous) => ({ ...previous, notes: [note, ...previous.notes] }));
         setSelectedId(note.id);
@@ -109,15 +121,15 @@ export default function NotesPage() {
       }
       const note: StudyNote = {
         id: crypto.randomUUID(), subject, title, status: "Queued",
-        pages: files.map((file) => ({ id: crypto.randomUUID(), name: file.name, text: "" })),
+        pages: prepared.map((file) => ({ id: crypto.randomUUID(), name: file.name, text: "" })),
       };
-      await saveImages(owner, note.pages.map((page, index) => ({ id: page.id, file: files[index] })));
+      await saveImages(owner, note.pages.map((page, index) => ({ id: page.id, file: prepared[index] })));
       update((previous) => ({ ...incrementUsage(previous, usage.key), notes: [note, ...previous.notes] }));
       setSelectedId(note.id);
       setFiles([]);
       setUploading(false);
       setSetId("");
-      await processNote(note, files);
+      await processNote(note, prepared);
     } catch (error) { setNotice(connected && error instanceof Error ? error.message : "The browser could not save these images. Check available storage and retry."); }
     finally { operation.current = false; setBusy(false); }
   }
@@ -131,7 +143,7 @@ export default function NotesPage() {
       if (connected && note.revision !== undefined) {
         const { note: updated } = await studyRequest<{ note: StudyNote }>("notes/retry", { noteId: note.id, revision: note.revision }, token);
         saveNote(updated);
-        setNotice("Transcription completed. Please review the extracted text.");
+        setNotice(updated.pages.some((page) => page.warning) ? "Some pages need attention. Review the page warnings and text." : "Transcription completed. Please review the extracted text.");
         return;
       }
       const pages = await Promise.all(note.pages.map((page) => getImage(owner, page.id)));
@@ -160,14 +172,16 @@ export default function NotesPage() {
   }
 
   return <><PageHeading title="Notes studio" description="Turn reviewed pages into revision material and source-linked practice." action={<button className="button primary" onClick={() => { setUploading(!uploading); setNotice(""); }}><Plus size={19}/> {uploading ? "Close upload" : "Upload notes"}</button>} />
+    {user?.demo && <p className="notice warning">Automatic transcription and AI question generation require a student account. <Link href="/login?next=%2Fnotes">Sign in</Link> to upload your notes.</p>}
     {notice && <p className="notice" role="status">{notice}</p>}
     {uploading && <section className="panel spaced"><h2>New study document</h2><form className="form-stack" onSubmit={upload}>
       <div className="grid two"><label>Document name<input name="title" required maxLength={90} /></label><label>Subject<select value={subject} onChange={(event) => setSubject(event.target.value as Subject)}>{subjects.map((item) => <option key={item}>{item}</option>)}</select></label></div>
       <div className="upload-zone" onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); setFiles(Array.from(event.dataTransfer.files)); }}>
-        <Upload size={24}/><strong>Choose or drop page images in order</strong><p>JPEG or PNG · up to {maxNotePages} pages · {connected ? "3.5 MiB total" : "5 MB each"}</p><input ref={input} type="file" accept="image/png,image/jpeg" multiple className="sr-only" tabIndex={-1} aria-label="Page images" onChange={(event) => setFiles(Array.from(event.target.files ?? []))} />
-        <button className="button secondary" type="button" onClick={() => input.current?.click()}>Choose images</button>
+        <Upload size={24}/><strong>Choose images or a document</strong><p>JPEG, PNG, PDF or DOCX · up to {maxNotePages} pages · {connected ? "3.5 MiB total" : "5 MB per image"}</p><input ref={input} type="file" accept="image/png,image/jpeg,application/pdf,.pdf,.docx" multiple className="sr-only" tabIndex={-1} aria-label="Study files" onChange={(event) => setFiles(Array.from(event.target.files ?? []))} />
+        <button className="button secondary" type="button" onClick={() => input.current?.click()}>Choose files</button>
       </div>
       {files.length > 0 && <ol className="clean-list">{files.map((file, index) => <li key={index}>{index + 1}. {file.name}</li>)}</ol>}
+      {files.length === 1 && /\.pdf$/i.test(files[0].name) && <label className="check"><input type="checkbox" name="scanPdf" />Use OCR on every page (handwriting or mixed text)</label>}
       <div><button className="button primary" disabled={busy || !files.length}>{busy ? "Saving…" : "Save and review pages"}</button></div>
     </form></section>}
     <div className="notes-layout">
@@ -180,7 +194,7 @@ export default function NotesPage() {
           {deleteId === selected.id ? <div className="notice warning"><p>Delete this document, its images, and its linked practice history?</p><div className="actions"><button className="button danger" disabled={busy} onClick={() => void remove(selected)}>Delete document</button><button className="button secondary" onClick={() => setDeleteId("")}>Keep document</button></div></div> :
             <button className="text-link danger-text" disabled={busy} onClick={() => setDeleteId(selected.id)}>Delete document</button>}
           {["Failed", "Queued", "Processing"].includes(selected.status) && !busy && <div className="actions"><button className="button secondary" onClick={() => void retry(selected)}>Retry processing</button><button className="button secondary" onClick={() => saveNote({ ...selected, status: "Review required", processId: undefined })}>Enter text manually</button></div>}
-          {selected.status === "Review required" && selected.pages.some((page) => !page.text.trim() || page.warning) && !busy && <button className="button secondary" onClick={() => void retry(selected)}>Retry transcription</button>}
+          {selected.status === "Review required" && selected.pages.some((page) => (!page.text.trim() || page.warning) && !page.name.startsWith("Word section ") && page.name !== "Word document") && !busy && <button className="button secondary" onClick={() => void retry(selected)}>Retry transcription</button>}
         </section>
         <Extraction key={selected.id + "/" + selected.status + "/" + selected.revision} owner={owner} note={selected} busy={busy} remoteToken={connected && selected.revision !== undefined ? token : undefined} onSave={async (pages, status) => {
           if (connected && selected.revision !== undefined) {
@@ -206,19 +220,25 @@ export default function NotesPage() {
           });
           setNotice(status === "Completed" ? "Reviewed source saved." : "Draft text saved.");
         }} />
-        {selected.status === "Completed" && <Generator key={selected.id + "/" + selected.revision} note={selected} onGenerate={async (set) => {
-          if (connected && selected.revision !== undefined) {
-            const { set: saved } = await studyRequest<{ set: StudySet }>("notes/generate", { noteId: selected.id, format: set.format, pages: set.pages, count: set.count, difficulty: set.difficulty }, token);
-            update((previous) => ({ ...previous, sets: [saved, ...previous.sets] }));
-            setSetId(saved.id);
-            return { count: saved.questions.length };
-          }
-          const usage = usageAllowance(workspace, planOptions, "generation", selected.subject);
-          if (usage.used >= usage.limit) throw new Error("This subject has reached its monthly generation allowance.");
-          if (!set.questions.length) throw new Error(unavailable);
-          update((previous) => ({ ...incrementUsage(previous, usage.key), sets: [set, ...previous.sets] }));
-          setSetId(set.id);
-          return { count: set.questions.length };
+        {selected.status === "Completed" && <Generator key={selected.id + "/" + selected.revision} note={selected} blocked={busy} onGenerate={async (set) => {
+          if (operation.current) throw new Error("Wait for the current Notes Studio operation to finish.");
+          operation.current = true;
+          setBusy(true);
+          try {
+            if (selected.revision !== undefined) {
+              if (!connected) throw new Error("Sign in again to generate a study set from this document.");
+              const { set: saved } = await studyRequest<{ set: StudySet }>("notes/generate", { noteId: selected.id, revision: selected.revision, format: set.format, pages: set.pages, count: set.count, difficulty: set.difficulty }, token);
+              update((previous) => ({ ...previous, sets: [saved, ...previous.sets] }));
+              setSetId(saved.id);
+              return { count: saved.questions.length };
+            }
+            const usage = usageAllowance(workspace, planOptions, "generation", selected.subject);
+            if (usage.used >= usage.limit) throw new Error("This subject has reached its monthly generation allowance.");
+            if (!set.questions.length) throw new Error(unavailable);
+            update((previous) => ({ ...incrementUsage(previous, usage.key), sets: [set, ...previous.sets] }));
+            setSetId(set.id);
+            return { count: set.questions.length };
+          } finally { operation.current = false; setBusy(false); }
         }} />}
         {workspace.sets.some((set) => set.noteId === selected.id) && <section className="panel"><h2>Saved study sets</h2><div className="actions">{workspace.sets.filter((set) => set.noteId === selected.id).map((set) => <button key={set.id} className="button secondary" aria-pressed={set.id === setId} onClick={() => setSetId(set.id)}>{set.format} · {set.questions.length}</button>)}</div></section>}
         {currentSet && <section className="panel"><div className="section-heading"><h2>{currentSet.format}</h2><span className="status-pill">{currentSet.questions.length} items</span></div>
@@ -235,7 +255,11 @@ export default function NotesPage() {
               setSetId("");
               setNotice("Study set and any linked quiz attempts removed.");
             }}>Discard set</button></div>
-          <ol className="review-list">{currentSet.questions.map((question) => <li key={question.id}>{currentSet.format !== "Revision notes" && <strong>{question.prompt}</strong>}<p>{question.answer}</p><details><summary>Source · page {question.page}</summary><blockquote>{question.excerpt}</blockquote></details></li>)}</ol>
+          <ol className="review-list">{currentSet.questions.map((question) => <li key={question.id}><strong><StudyInline text={question.prompt} /></strong>
+            {question.options && <ul>{question.options.map((option) => <li key={option}><StudyInline text={option} /></li>)}</ul>}
+            <p>{currentSet.format !== "Revision notes" && <strong>Answer </strong>}<StudyInline text={question.answer} /></p>
+            {question.explanation && <p><StudyInline text={question.explanation} /></p>}
+            <details><summary>Source · page {question.page}</summary><blockquote>{question.excerpt}</blockquote></details></li>)}</ol>
         </section>}
       </> : <Empty title="Start with your own notes">Upload readable pages, or select a document to review its text and generate a study set.</Empty>}</div>
     </div>
@@ -246,10 +270,10 @@ function Extraction({ owner, note, busy, remoteToken, onSave }: { owner: string;
   const [pages, setPages] = useState(note.pages);
   const pending = note.status === "Queued" || note.status === "Processing";
   const isEdited = pages.some((page, index) => page.text !== note.pages[index].text);
-  return <section className="panel"><h2>Extraction review</h2><p>Compare each page with the image. Leave unreadable pages blank or mark uncertain text with [?]. Changing reviewed text removes its generated sets and linked attempts.</p>
+  return <section className="panel"><h2>Extraction review</h2><p>Compare extracted text with your source. Word files are divided into text sections. Leave unreadable passages blank or mark uncertain text with [?]. Changing reviewed text removes its generated sets and linked attempts.</p>
     {pages.map((page, index) => <div className="extraction-row" key={page.id}>
       <NoteImage owner={owner} page={page} remote={remoteToken ? { token: remoteToken, noteId: note.id, pageNumber: index + 1 } : undefined} /><div className="form-stack"><label>Page {index + 1} · {page.name}<textarea value={page.text} rows={4} maxLength={16000} disabled={pending || busy} onChange={(event) => setPages((current) => current.map((item) => item.id === page.id ? { ...item, text: event.target.value } : item))} /></label>
-      {page.warning && <p className="notice warning">{page.warning}</p>}</div>
+      {page.warning && <p className="notice warning">{page.warning.startsWith("Automatic extraction is unavailable.") ? "Sign in with your student account and upload this image again to use automatic transcription." : page.warning}</p>}</div>
     </div>)}
     <div className="actions">
       <button className="button primary" disabled={pending || busy || !pages.some((page) => page.text.trim()) || (note.status === "Completed" && !isEdited)} onClick={() => onSave(pages.map((page) => ({ ...page, warning: !page.text.trim() || page.text.includes("[?]") ? "Unreadable or uncertain text will be skipped during generation." : undefined })), "Completed")}>Confirm reviewed text</button>
@@ -258,33 +282,38 @@ function Extraction({ owner, note, busy, remoteToken, onSave }: { owner: string;
   </section>;
 }
 
-function Generator({ note, onGenerate }: { note: StudyNote; onGenerate: (set: StudySet) => Promise<{ count: number }> }) {
-  const [pages, setPages] = useState(note.pages.flatMap((page, index) => page.text.trim() ? [index + 1] : []));
+function Generator({ note, blocked, onGenerate }: { note: StudyNote; blocked: boolean; onGenerate: (set: StudySet) => Promise<{ count: number }> }) {
+  const sourcePages = [...new Set(sourceLines(note, note.pages.map((_, index) => index + 1)).map(({ page }) => page))];
+  const [pages, setPages] = useState(sourcePages);
   const [format, setFormat] = useState<Format>("MCQ");
   const [count, setCount] = useState(5);
   const [difficulty, setDifficulty] = useState("Standard");
   const [notice, setNotice] = useState("");
+  const [failed, setFailed] = useState(false);
   const [revision, setRevision] = useState(0);
   const [busy, setBusy] = useState(false);
   const [match, setMatch] = useState<{ page: number; excerpt: string }[] | null>(null);
   async function generate(event: FormEvent) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || blocked || !pages.length) return;
     setBusy(true);
+    setNotice("");
+    setFailed(false);
     const questions = note.revision === undefined ? generateQuestions(note, pages, format, count, difficulty, revision) : [];
     try {
       const result = await onGenerate({ id: crypto.randomUUID(), noteId: note.id, title: note.title + " · " + format, subject: note.subject, format, count, difficulty, pages, questions });
       setRevision(revision + 1);
       setNotice(result.count < count ? "Created " + result.count + " supported items from the selected pages." : "Study set generated.");
-    } catch (error) { setNotice(error instanceof Error ? error.message : "Could not generate a study set."); }
+    } catch (error) { setFailed(true); setNotice(error instanceof Error ? error.message : "Could not generate a study set."); }
     finally { setBusy(false); }
   }
-  return <section className="panel"><h2>Question generator</h2><p>Practice items use excerpts from the selected, reviewed pages.</p>
+  return <section className="panel note-generator" aria-busy={busy}><h2>Build a study set</h2><p>Choose reviewed pages and a question format. Each item links to the passage that supports its answer.</p>
     <form className="form-stack" onSubmit={generate}>
-      <fieldset><legend>Source pages</legend><div className="choice-row">{note.pages.map((page, index) => <label className="check" key={page.id}><input type="checkbox" checked={pages.includes(index + 1)} disabled={!page.text.trim()} onChange={(event) => { setPages(event.target.checked ? [...pages, index + 1] : pages.filter((item) => item !== index + 1)); setMatch(null); }} />Page {index + 1}</label>)}</div></fieldset>
-      <div className="grid three"><label>Format<select value={format} onChange={(event) => setFormat(event.target.value as Format)}>{formats.map((item) => <option key={item}>{item}</option>)}</select></label><label>Count<input type="number" min={1} max={15} value={count || ""} required onChange={(event) => setCount(Number(event.target.value))} /></label><label>Difficulty<select value={difficulty} onChange={(event) => setDifficulty(event.target.value)}><option>Basic</option><option>Standard</option><option>Challenging</option></select></label></div>
-      <div><button className="button primary" disabled={busy || !pages.length}>{busy ? "Generating…" : revision ? "Generate another set" : "Generate study set"}</button></div>
-      {notice && <p className="notice" role="status">{notice}</p>}
+      <fieldset className="note-source-picker" disabled={busy || blocked}><legend>Source pages</legend><p>{pages.length} of {note.pages.length} selected</p><div className="choice-row">{note.pages.map((page, index) => <label className="check" key={page.id}><input type="checkbox" checked={pages.includes(index + 1)} disabled={!sourcePages.includes(index + 1)} onChange={(event) => { setPages(event.target.checked ? [...pages, index + 1] : pages.filter((item) => item !== index + 1)); setMatch(null); }} />Page {index + 1}</label>)}</div></fieldset>
+      <div className="grid three"><label>Format<select disabled={busy || blocked} value={format} onChange={(event) => setFormat(event.target.value as Format)}>{formats.map((item) => <option key={item}>{item}</option>)}</select></label><label>{format === "Revision notes" ? "Item count" : "Question count"}<input disabled={busy || blocked} type="number" min={1} max={15} value={count || ""} required onChange={(event) => setCount(Number(event.target.value))} /></label><label>Difficulty<select disabled={busy || blocked} value={difficulty} onChange={(event) => setDifficulty(event.target.value)}><option>Basic</option><option>Standard</option><option>Challenging</option></select></label></div>
+      <div><button className="button primary" disabled={busy || blocked || !pages.length}>{busy ? "Generating…" : revision ? "Generate another set" : "Generate study set"}</button></div>
+      {!sourcePages.length && <p className="notice warning">Add a readable sentence in Extraction review and confirm it to generate a study set.</p>}
+      {notice && <p className={"notice" + (failed ? " error" : "")} role={failed ? "alert" : "status"}>{notice}</p>}
     </form>
     <form className="form-stack lookup" onSubmit={(event) => {
       event.preventDefault();

@@ -1,9 +1,10 @@
 ﻿"use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { BookOpen, BrainCircuit, ChartNoAxesCombined, ChevronDown, FileText, GraduationCap, House, LifeBuoy, ListChecks, Menu, Moon, Settings2, Shield, Sun, UserRound, Wallet } from "lucide-react";
+import Image from "next/image";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { BookOpen, BrainCircuit, ChartNoAxesCombined, ChevronDown, FileText, GraduationCap, House, LifeBuoy, ListChecks, LogOut, Menu, Moon, Settings2, Shield, Sun, UserRound, Wallet } from "lucide-react";
 import { useWorkspace } from "./workspace";
 
 const studyLinks = [
@@ -52,20 +53,67 @@ function Navigation({ items, pathname, close }: { items: NavItem[]; pathname: st
   });
 }
 
+function Avatar({ name, source }: { name: string; source?: string }) {
+  return <span className="avatar" aria-hidden="true">{source ? <Image src={source} alt="" width={33} height={33} unoptimized /> : name.slice(0, 1).toUpperCase()}</span>;
+}
+
+function AccountMenu({ name, avatar, subtitle, links, pathname, signOut }: { name: string; avatar?: string; subtitle: string; links: NavItem[]; pathname: string; signOut: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const menuId = useId();
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function dismiss(event: PointerEvent) {
+      if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
+    }
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [open]);
+
+  return <div className="account-menu" ref={root} onBlur={(event) => {
+    if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+  }} onKeyDown={(event) => {
+    if (event.key !== "Escape" || !open) return;
+    event.stopPropagation();
+    setOpen(false);
+    trigger.current?.focus();
+  }}>
+    <button ref={trigger} type="button" className="header-profile" aria-label="Account options" aria-expanded={open} aria-controls={menuId} onClick={() => setOpen(!open)}>
+      <Avatar name={name} source={avatar} /><ChevronDown size={16} aria-hidden />
+    </button>
+    <div className="account-popover" id={menuId} hidden={!open}>
+      <div className="account-popover-identity"><strong>{name}</strong><small>{subtitle}</small></div>
+      <nav aria-label="Account options"><Navigation items={links} pathname={pathname} close={() => setOpen(false)} /></nav>
+      <div className="account-popover-footer">{signOut}</div>
+    </div>
+  </div>;
+}
+
 export function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const { user, ready, workspace, sessionNotice, storageError } = useWorkspace();
+  const router = useRouter();
+  const { user, ready, workspace, sessionNotice, storageError, signOut } = useWorkspace();
   const [menuPath, setMenuPath] = useState("");
+  const [signingOut, setSigningOut] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const mobileOpen = menuPath === pathname;
-  const admin = user?.admin && !user?.demo;
+  const admin = user?.admin || user?.demo;
   const links = admin ? [...accountLinks, { title: "Administration", href: "/admin", icon: Shield }] : accountLinks;
   const current = [...studyLinks, ...links].find((item) => pathname.startsWith(item.href))?.title ?? "Overview";
-  const isPublic = publicPaths.includes(pathname) && (pathname !== "/" || !user);
+  const isPublic = publicPaths.includes(pathname);
+  async function leaveWorkspace() {
+    if (signingOut) return;
+    setSigningOut(true);
+    try { await signOut(); router.replace("/login"); }
+    finally { setSigningOut(false); }
+  }
+  const signOutButton = <button type="button" className="nav-link sign-out-link" disabled={signingOut} onClick={() => void leaveWorkspace()}><LogOut size={19} aria-hidden />{signingOut ? "Signing out…" : user?.demo ? "Exit demo" : "Sign out"}</button>;
 
   if (isPublic) return <>
     <a className="skip" href="#main">Skip to content</a>
-    <header className="public-header"><div className="public-bar"><Wordmark /><div className="toolbar"><ThemeButton />{user ? <Link href="/dashboard" className="button primary">Dashboard</Link> : <Link href="/login" className="button secondary">Sign in</Link>}</div></div></header>
+    <header className="public-header"><div className="public-bar"><Wordmark />{(pathname === "/" || pathname === "/welcome") && <nav className="public-nav" aria-label="Home navigation"><a href="#study-tools">Study tools</a><a href="#vision">Vision</a><a href="#pricing">Plans</a></nav>}<div className="toolbar"><ThemeButton />{user ? <Link href="/dashboard" className="button primary">Dashboard</Link> : <Link href="/login" className="button secondary">Sign in</Link>}</div></div></header>
     <main id="main">{children}</main>
   </>;
 
@@ -73,19 +121,19 @@ export function Shell({ children }: { children: ReactNode }) {
 
   if (!user) return <main className="center-screen"><div className="panel gate"><Wordmark /><h1>Sign in to continue</h1><p>{sessionNotice || "Open your MindRaze AI workspace to access this page."}</p><Link className="button primary" href={"/login?next=" + encodeURIComponent(pathname)}>Sign in</Link><Link className="button secondary" href="/welcome">Back to home</Link></div></main>;
 
-  return <div className="app-shell">
+  return <div className={pathname === "/tutor" ? "app-shell tutor-shell" : "app-shell"}>
     <a className="skip" href="#main">Skip to content</a>
     <aside className="sidebar">
       <Wordmark href="/dashboard" />
       <nav aria-label="Workspace navigation"><p className="nav-label">Workspace</p><Navigation items={studyLinks} pathname={pathname} />
-      <p className="nav-label account-label">Account</p><Navigation items={links} pathname={pathname} /></nav>
-      <div className="sidebar-foot"><span className="avatar">{workspace.profile.name.slice(0, 1).toUpperCase()}</span><div><strong>{workspace.profile.name}</strong><small>{workspace.profile.grade}{user.demo && " · Demo"}</small></div></div>
+      <p className="nav-label account-label">Account</p><Navigation items={links} pathname={pathname} />{signOutButton}</nav>
+      <div className="sidebar-foot"><Avatar name={workspace.profile.name} source={workspace.profile.avatar} /><div><strong>{workspace.profile.name}</strong><small>{workspace.profile.grade}{user.demo && " · Demo"}</small></div></div>
     </aside>
     <div className="app-body">
-      <header className="topbar"><div className="toolbar"><button ref={menuButton} className="icon-button mobile-menu" type="button" aria-label="Navigation menu" aria-expanded={mobileOpen} aria-controls="mobile-nav" onClick={() => setMenuPath(mobileOpen ? "" : pathname)}><Menu size={22} /></button><span className="breadcrumb">Workspace <span>/</span> <strong>{current}</strong></span><div className="mobile-brand"><Wordmark href="/dashboard" /></div></div><div className="toolbar"><ThemeButton /><Link className="header-profile" href="/profile" aria-label="Open profile"><span className="avatar">{workspace.profile.name.slice(0, 1).toUpperCase()}</span><ChevronDown size={16} aria-hidden /></Link></div></header>
+      <header className="topbar"><div className="toolbar"><button ref={menuButton} className="icon-button mobile-menu" type="button" aria-label="Navigation menu" aria-expanded={mobileOpen} aria-controls="mobile-nav" onClick={() => setMenuPath(mobileOpen ? "" : pathname)}><Menu size={22} /></button><span className="breadcrumb">Workspace <span>/</span> <strong>{current}</strong></span><div className="mobile-brand"><Wordmark href="/dashboard" /></div></div><div className="toolbar"><ThemeButton /><AccountMenu key={pathname} name={workspace.profile.name} avatar={workspace.profile.avatar} subtitle={workspace.profile.grade + (user.demo ? " · Demo" : "")} links={links} pathname={pathname} signOut={signOutButton} /></div></header>
       <nav id="mobile-nav" className="mobile-nav" hidden={!mobileOpen} aria-label="Mobile workspace navigation" onKeyDown={(event) => {
         if (event.key === "Escape") { setMenuPath(""); menuButton.current?.focus(); }
-      }}><Navigation items={[...studyLinks, ...links]} pathname={pathname} close={() => setMenuPath("")} /></nav>
+      }}><Navigation items={[...studyLinks, ...links]} pathname={pathname} close={() => setMenuPath("")} />{signOutButton}</nav>
       <main id="main" className="page-content">
         {sessionNotice && <p className="notice warning" role="status">{sessionNotice}</p>}
         {storageError && <p className="notice warning" role="alert">This browser could not save your changes. Free storage before leaving the workspace.</p>}

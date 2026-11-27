@@ -1,16 +1,17 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { GraduationCap } from "lucide-react";
 import { authConfigured, authRequest, type Session } from "@/lib/services";
 import { useWorkspace } from "./workspace";
+import { grades, type Grade } from "@/lib/study";
 
 type Mode = "login" | "register" | "recover" | "reset";
 const details = {
   login: ["Sign in", "Open your MindRaze AI workspace."],
-  register: ["Create your account", "Get started with Mathematics and English."],
+  register: ["Create your account", "Get started with Class 9 and Class 10 courses."],
   recover: ["Reset your password", "Enter your account email to receive a reset link."],
   reset: ["Choose a new password", "Use at least 8 characters."],
 };
@@ -20,14 +21,62 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const query = useSearchParams();
   const router = useRouter();
   const [state, setState] = useState({ busy: false, error: "", success: "" });
+  const [grade, setGrade] = useState<Grade>("Class 9");
+  const resetAccess = useRef("");
+  const signupHash = mode === "login" && query.get("verify") === "signup" ? query.get("token_hash") : null;
+  const recoveryHash = mode === "reset" ? query.get("token_hash") : null;
+  const [confirmed, setConfirmed] = useState(false);
+  const [passwordUpdated, setPasswordUpdated] = useState(false);
+  const [pendingEmail, setPendingEmail] = useState("");
   const path = query.get("next") ?? "";
+  const adminLogin = mode === "login" && path === "/admin";
   const next = /^\/(?![\/\\])[\w/-]*$/.test(path) ? path : "/dashboard";
+
+  useEffect(() => {
+    if (mode !== "login") return;
+    const fragment = new URLSearchParams(window.location.hash.slice(1));
+    if (fragment.has("access_token") && ["signup", "email"].includes(fragment.get("type") ?? "")) {
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+  }, [mode]);
+
+  async function confirmSignup() {
+    if (!signupHash || state.busy) return;
+    setState({ busy: true, error: "", success: "" });
+    try {
+      const session = await authRequest<Partial<Session>>("verify", "POST", { token_hash: signupHash, type: "email" });
+      if (!session.access_token || !session.user) throw new Error("Email confirmation could not be completed.");
+      await authRequest("logout?scope=local", "POST", undefined, session.access_token).catch(() => undefined);
+      setConfirmed(true);
+      history.replaceState(null, "", "/login");
+      setState({ busy: false, error: "", success: "Your email is confirmed. You can now sign in." });
+    } catch (error) {
+      setState({ busy: false, error: error instanceof Error ? error.message : "This confirmation link could not be verified.", success: "" });
+    }
+  }
+
+  async function resendConfirmation() {
+    if (!pendingEmail || state.busy) return;
+    setState({ busy: true, error: "", success: "" });
+    try {
+      const redirect = encodeURIComponent(window.location.origin + "/login");
+      await authRequest("resend?redirect_to=" + redirect, "POST", { type: "signup", email: pendingEmail });
+      setState({ busy: false, error: "", success: "Check your inbox for the confirmation link." });
+    } catch (error) {
+      setState({ busy: false, error: error instanceof Error ? error.message : "Could not resend your confirmation.", success: "" });
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (state.busy || passwordUpdated) return;
     const values = new FormData(event.currentTarget);
     const email = String(values.get("email") ?? "").trim();
     const password = String(values.get("password") ?? "");
+    if ((mode === "register" || mode === "reset") && password !== values.get("confirmPassword")) {
+      setState({ busy: false, error: "The passwords do not match.", success: "" });
+      return;
+    }
     setState({ busy: true, error: "", success: "" });
     try {
       if (mode === "recover") {
@@ -36,21 +85,33 @@ export function AuthForm({ mode }: { mode: Mode }) {
         setState({ busy: false, error: "", success: "If this email has an account, check your inbox for the reset link." });
       } else if (mode === "reset") {
         const hash = new URLSearchParams(window.location.hash.slice(1));
-        const access = hash.get("access_token");
-        if (!access || hash.get("type") !== "recovery") throw new Error("This reset link is missing or expired. Request a new link.");
+        const legacyAccess = hash.get("type") === "recovery" ? hash.get("access_token") : null;
+        if (!resetAccess.current && recoveryHash) {
+          const verified = await authRequest<Partial<Session>>("verify", "POST", { token_hash: recoveryHash, type: "recovery" });
+          if (!verified.access_token) throw new Error("This reset link has expired. Request a new link.");
+          resetAccess.current = verified.access_token;
+          history.replaceState(null, "", "/reset-password");
+        }
+        const access = resetAccess.current || legacyAccess;
+        if (!access) throw new Error("This reset link is missing or expired. Request a new link.");
         await authRequest("user", "PUT", { password }, access);
         await authRequest("logout?scope=local", "POST", undefined, access).catch(() => undefined);
         history.replaceState(null, "", "/reset-password");
+        resetAccess.current = "";
+        setPasswordUpdated(true);
         setState({ busy: false, error: "", success: "Password updated. You can sign in with your new password." });
       } else if (mode === "register") {
         const name = String(values.get("name") ?? "").trim();
         if (!name) throw new Error("Enter your display name.");
         const redirect = encodeURIComponent(window.location.origin + "/login");
-        const result = await authRequest<Partial<Session>>("signup?redirect_to=" + redirect, "POST", { email, password, data: { display_name: name } });
+        const result = await authRequest<Partial<Session>>("signup?redirect_to=" + redirect, "POST", { email, password, data: { display_name: name, grade } });
         if (result.access_token && result.refresh_token && result.user) {
           acceptSession(result as Session);
           router.replace("/profile");
-        } else setState({ busy: false, error: "", success: "Check your inbox to confirm your email, then sign in." });
+        } else {
+          setPendingEmail(email);
+          setState({ busy: false, error: "", success: "Check your inbox to confirm your email, then sign in." });
+        }
       } else {
         const result = await authRequest<Session>("token?grant_type=password", "POST", { email, password });
         acceptSession(result);
@@ -61,18 +122,28 @@ export function AuthForm({ mode }: { mode: Mode }) {
     }
   }
 
+  const confirmEmail = Boolean(signupHash && !confirmed);
   return <div className="auth-wrapper"><section className="panel auth-card"><span className="feature-icon"><GraduationCap size={24} /></span>
-    <h1>{details[mode][0]}</h1><p>{details[mode][1]}</p>
+    <h1>{confirmEmail ? "Confirm your email" : adminLogin ? "Administrator sign in" : details[mode][0]}</h1><p>{confirmEmail ? "Confirm the email address for your MindRaze AI account." : adminLogin ? "Sign in with your verified administrator account." : details[mode][1]}</p>
     {!authConfigured && <p className="notice warning">Account services are unavailable in this environment. The demo uses browser-local data.</p>}
     {(state.error || (mode === "login" && sessionNotice)) && <p className="notice error" role="alert">{state.error || sessionNotice}</p>}
     {state.success && <p className="notice success" role="status">{state.success}</p>}
-    <form className="form-stack" onSubmit={submit}>
+    {confirmEmail ? <div className="actions"><button type="button" className="button primary" disabled={state.busy || !authConfigured} onClick={() => void confirmSignup()}>{state.busy ? "Confirming…" : "Confirm email"}</button></div> : pendingEmail ? <div className="actions">
+      <button type="button" className="button secondary" disabled={state.busy} onClick={() => void resendConfirmation()}>{state.busy ? "Sending…" : "Resend confirmation"}</button>
+      <button type="button" className="text-link" disabled={state.busy} onClick={() => {
+        setPendingEmail(""); setState({ busy: false, error: "", success: "" });
+      }}>Use a different email</button>
+    </div> : !passwordUpdated && <form className="form-stack" onSubmit={submit}>
       {mode === "register" && <label>Display name<input name="name" autoComplete="name" maxLength={60} required /></label>}
+      {mode === "register" && <label>Class<select value={grade} onChange={(event) => setGrade(event.target.value as Grade)}>{grades.map((item) => <option key={item}>{item}</option>)}</select></label>}
       {mode !== "reset" && <label>Email address<input type="email" name="email" autoComplete="email" required /></label>}
       {mode !== "recover" && <label>Password<input type="password" name="password" autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={mode === "login" ? undefined : 8} required /></label>}
+      {(mode === "register" || mode === "reset") && <label>Confirm password<input type="password" name="confirmPassword" autoComplete="new-password" minLength={8} required /></label>}
       <button type="submit" className="button primary" disabled={state.busy || !authConfigured}>{state.busy ? "Please wait…" : mode === "recover" ? "Send reset link" : mode === "reset" ? "Update password" : details[mode][0]}</button>
-    </form>
-    <div className="auth-links">{mode === "login" ? <><Link href="/recover">Forgot password?</Link><Link href="/register">Create an account</Link></> : <Link href="/login">Back to sign in</Link>}</div>
-    {(mode === "login" || mode === "register") && <button className="button secondary demo-button" onClick={() => { openDemo(); router.replace(next); }}>Continue in demo mode</button>}
+    </form>}
+    <div className="auth-links">{confirmEmail ? <Link href="/login">Back to sign in</Link> : mode === "login" ? <><Link href="/recover">Forgot password?</Link><Link href="/register">Create an account</Link></> : <>
+      <Link href="/login">Back to sign in</Link>{mode === "reset" && !passwordUpdated && <Link href="/recover">Request a new link</Link>}
+    </>}</div>
+    {!confirmEmail && !adminLogin && (mode === "login" || mode === "register") && <button className="button secondary demo-button" onClick={() => { openDemo(); router.replace(next); }}>Continue in demo mode</button>}
   </section></div>;
 }

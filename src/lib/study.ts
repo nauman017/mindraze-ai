@@ -1,26 +1,34 @@
-﻿export type Subject = (typeof subjects)[number];
+import type { QuizFormat, QuizTarget } from "./quiz-builder";
+import punjabOutline from "./punjab-outline.json";
+
+export type Subject = (typeof subjects)[number];
 export type Grade = "Class 9" | "Class 10";
 export type Format = "MCQ" | "Short answer" | "Long answer" | "Fill in the blank" | "True or false" | "Revision notes";
-export const subjects = ["Mathematics", "English", "Physics", "Chemistry", "Biology"] as const;
+export const subjects = ["Mathematics", "English", "Physics", "Chemistry", "Biology", "Computer Science"] as const;
 export const grades: Grade[] = ["Class 9", "Class 10"];
+export const courseConfidence = { new: "I’m new to this subject or need help with the basics", some: "I understand some of it but need more practice", confident: "I can use the basics and want more challenging examples" } as const;
+export const courseGoals = { understand: "Understand the concepts", practice: "Get better at applying what I learn", exam: "Prepare for exams" } as const;
+export type CourseStartingPoint = { confidence: keyof typeof courseConfidence; goal: keyof typeof courseGoals };
 export const formats: Format[] = ["MCQ", "Short answer", "Long answer", "Fill in the blank", "True or false", "Revision notes"];
 
-export type Chapter = { id: string; title: string; topic: string; objective: string; lesson: string };
-export type Course = { id: string; subject: Subject; grade: Grade; description: string; status: "draft" | "published" | "archived"; chapters: Chapter[] };
-export type Profile = { name: string; grade: Grade; language: string; goal: string; retainTutor: boolean };
+export type Chapter = { id: string; title: string; topic: string; objective: string; lesson: string; images?: string[]; topics?: string[]; subtopics?: Record<string, string[]>; suggestedTopics?: string[]; textbookPage?: string | null; textbookSource?: string };
+export type Course = { id: string; subject: Subject; grade: Grade; description: string; status: "draft" | "published" | "archived"; chapters: Chapter[]; textbook?: string; curriculumTrack?: "Matric" | "Matric-Tech" };
+export type Profile = { name: string; grade: Grade; language: string; goal: string; retainTutor: boolean; curriculumId?: string; boardId?: string; avatar?: string };
 export type NotePage = { id: string; name: string; text: string; warning?: string };
 export type StudyNote = { id: string; title: string; subject: Subject; pages: NotePage[]; status: "Queued" | "Processing" | "Review required" | "Completed" | "Failed"; processId?: string; revision?: number };
 export type Question = { id: string; prompt: string; options?: string[]; answer: string; explanation: string; subjective?: boolean; page?: number; excerpt?: string };
 export type StudySet = { id: string; title: string; noteId: string; subject: Subject; format: Format; count: number; difficulty: string; pages: number[]; questions: Question[] };
-export type Quiz = { id: string; title: string; subject: Subject; topic: string; difficulty: string; questions: Question[] };
-export type Attempt = { id: string; quizId: string; title: string; topic: string; subject: Subject; correct: number; graded: number; date: string; quiz: Quiz; responses: Record<string, string> };
+export type Quiz = { format?: QuizFormat; examYear?: number; selection?: QuizTarget[]; grade?: Grade; chapterId?: string; courseId?: string; id: string; title: string; subject: Subject; topic: string; difficulty: string; questions: Question[] };
+export type Attempt = { id: string; quizId: string; title: string; topic: string; subject: Subject; correct: number; graded: number; correctQuestionIds?: string[]; date: string; quiz: Quiz; responses: Record<string, string> };
 export type Message = { id: string; role: "student" | "tutor"; text: string };
+export type TutorChat = { id: string; subject: Subject; grade: Grade; topic: string; chapterId?: string; courseId?: string; messages: Message[] };
 export type PlanId = "free" | "mathematics" | "english" | "all";
 export type Plan = { id: PlanId; title: string; tutor: number; uploads: number; generation: number };
 export type Subscription = { plan: PlanId; status: "active" | "cancelled"; start: string; end?: string };
 export type Workspace = {
-  profile: Profile; enrollments: string[]; completed: Record<string, string>; notes: StudyNote[]; sets: StudySet[]; attempts: Attempt[];
-  messages: Record<string, Message[]>; subscription: Subscription; subscriptionHistory?: Subscription[]; usage: Record<string, number>; dismissed: string[];
+  profile: Profile; enrollments: string[]; completed: Record<string, string>; courseStartingPoints?: Record<string, CourseStartingPoint>; notes: StudyNote[]; sets: StudySet[]; attempts: Attempt[];
+  messages: Record<string, Message[]>; tutorChats?: TutorChat[]; subscription: Subscription; subscriptionHistory?: Subscription[]; usage: Record<string, number>; dismissed: string[];
+  revisionSchedule?: Record<string, { dueAt: number; reviewedAt: number }>;
 };
 export const plans: Plan[] = [
   { id: "free", title: "Free", tutor: 15, uploads: 5, generation: 10 },
@@ -71,15 +79,45 @@ const lessons: Record<Subject, Record<Grade, [string, string, string][]>> = {
     "Class 9": [["Cell structure", "Cell structure", "The cell membrane controls movement into and out of the cell. In plant cells, the cell wall provides structural support."]],
     "Class 10": [["Inheritance", "Inheritance", "An allele is a version of a gene. A heterozygous organism carries two different alleles at a particular locus."]],
   },
+  "Computer Science": {
+    "Class 9": [["Algorithms", "Algorithms", "An algorithm is an ordered sequence of unambiguous steps for solving a problem. For example, find the larger of two values by comparing them and returning the greater value."]],
+    "Class 10": [["Programming fundamentals", "Programming fundamentals", "A variable stores a value that a program can use or update. A condition chooses which instructions run based on whether an expression is true."]],
+  },
 };
 
-export const initialCourses: Course[] = grades.flatMap((grade) => subjects.map((subject) => ({
+export const legacyCourses: Course[] = grades.flatMap((grade) => subjects.map((subject) => ({
   id: subject.toLowerCase() + "-" + grade.slice(6), subject, grade, status: "published",
   description: "Explore " + subject.toLowerCase() + " through examples and practice.",
   chapters: lessons[subject][grade].map(([title, topic, lesson], index) => ({
     id: String(index + 1), title, topic, objective: "Explain and apply " + topic.toLowerCase() + " in an example.", lesson,
   })),
 })));
+
+type BookOutline = { subject: string; grade: string; track?: string; source: string; chapters: { number: string; title: string; page: string | null; topics: string[]; source?: string }[] };
+const textbookOutlines: BookOutline[] = punjabOutline;
+
+export const initialCourses: Course[] = legacyCourses.flatMap((course) => {
+  const outlines = textbookOutlines.filter((item) => item.subject === course.subject && item.grade === course.grade);
+  if (!outlines.length) return [course];
+  return outlines.map((outline) => ({
+    ...course,
+    id: outline.track === "Matric" ? course.id + "-matric" : course.id,
+    status: outline.track !== "Matric" && outlines.some((book) => book.track === "Matric") ? "archived" : "published",
+    ...(outline.track === "Matric" ? { curriculumTrack: "Matric" as const } : {}),
+    description: "Punjab Board, Pakistan",
+    textbook: outline.source,
+    chapters: outline.chapters.map((chapter) => ({
+      id: "punjab-" + chapter.number,
+      title: chapter.title,
+      topic: chapter.title,
+      topics: [...new Set(chapter.topics)],
+      textbookPage: chapter.page,
+      textbookSource: chapter.source ?? outline.source,
+      objective: "Study the chapter or choose a topic below.",
+      lesson: "",
+    })),
+  }));
+});
 
 export function emptyWorkspace(name = "Student", start = ""): Workspace {
   return {
@@ -90,7 +128,7 @@ export function emptyWorkspace(name = "Student", start = ""): Workspace {
 }
 
 export function coursePath(course: Course) {
-  return "/courses/" + course.subject.toLowerCase() + "?grade=" + course.grade.slice(6);
+  return "/courses/" + course.subject.toLowerCase().replaceAll(" ", "-") + "?grade=" + course.grade.slice(6) + "&course=" + encodeURIComponent(course.id);
 }
 
 export function percent(correct: number, total: number) {
@@ -134,5 +172,3 @@ export function usageAllowance(workspace: Workspace, available: Plan[], feature:
 export function incrementUsage(workspace: Workspace, key: string): Workspace {
   return { ...workspace, usage: { ...workspace.usage, [key]: (workspace.usage[key] ?? 0) + 1 } };
 }
-
-

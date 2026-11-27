@@ -10,7 +10,7 @@ async function upstream(path: string, headers: Record<string, string>, init: Req
   } catch { throw new ApiError(503, "The study database is temporarily unavailable."); }
 }
 
-export async function authenticate(request: Request) {
+export async function authenticate(request: Request, admin = false) {
   const auth = request.headers.get("authorization");
   if (!auth || !/^Bearer [\w.-]+$/i.test(auth)) throw new ApiError(401, "Sign in to use this service.");
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -18,14 +18,27 @@ export async function authenticate(request: Request) {
   const response = await upstream("/auth/v1/user", { apikey: key, Authorization: auth });
   if (response.status === 401 || response.status === 403) throw new ApiError(401, "Your session has expired. Sign in again.");
   if (!response.ok) throw new ApiError(503, "The sign-in service is temporarily unavailable.");
-  const student = await response.json() as { id?: string; email_confirmed_at?: string };
+  const student = await response.json() as { id?: string; email_confirmed_at?: string; app_metadata?: { role?: string } };
   if (!student.id || !uuidPattern.test(student.id)) throw new ApiError(401, "Sign in to use this service.");
+  if (admin && (!student.email_confirmed_at || student.app_metadata?.role !== "admin")) {
+    throw new ApiError(403, "Verified administrator access is required.");
+  }
   return student.id;
+}
+
+export async function adminAuth<T>(path: string): Promise<T> {
+  const key = process.env.SUPABASE_SECRET_KEY!;
+  const headers: Record<string, string> = { apikey: key };
+  if (!key.startsWith("sb_secret_")) headers.Authorization = "Bearer " + key;
+  const response = await upstream("/auth/v1/admin/" + path, headers);
+  if (response.status === 404) throw new ApiError(404, "Student account not found.");
+  if (!response.ok) throw new ApiError(502, "The account directory is temporarily unavailable.");
+  return response.json() as Promise<T>;
 }
 
 export const uuidPattern = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 
-export async function db<T>(resource: string, options: { method?: string; query?: Record<string, string>; data?: object; prefer?: string } = {}) {
+export async function db<T>(resource: string, options: { method?: string; query?: Record<string, string>; data?: object; prefer?: string; onMissingTable?: T } = {}) {
   const key = process.env.SUPABASE_SECRET_KEY!;
   const headers: Record<string, string> = { apikey: key, "Content-Type": "application/json" };
   // Legacy Supabase service-role keys use JWT authorization. Secret keys use the apikey header.
@@ -35,7 +48,13 @@ export async function db<T>(resource: string, options: { method?: string; query?
   const response = await upstream("/rest/v1/" + resource + (query.size ? "?" + query : ""), headers, {
     method: options.method ?? "GET", body: options.data === undefined ? undefined : JSON.stringify(options.data),
   });
-  if (!response.ok) throw new ApiError(502, "The study database could not complete this request.");
+  if (!response.ok) {
+    if (response.status === 404 && options.onMissingTable !== undefined) {
+      const error = await response.json().catch(() => null) as { code?: string } | null;
+      if (error?.code === "PGRST205") return options.onMissingTable;
+    }
+    throw new ApiError(502, "The study database could not complete this request.");
+  }
   const payload = await response.text();
   return (payload ? JSON.parse(payload) : undefined) as T;
 }

@@ -36,8 +36,14 @@ yarn-error.log*
 # vercel
 .vercel
 
-# typescript
-*.tsbuildinfo
+# Curriculum OCR cache
+/Curriculum/.ocr/
+/docs/curriculum/ocr/
 next-env.d.ts
 node_modules
 !.env.example
+
+# Local textbook material and generated build metadata
+/Curriculum/
+*.tsbuildinfo
+/supabase/.temp/

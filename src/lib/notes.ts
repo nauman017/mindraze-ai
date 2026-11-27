@@ -2,7 +2,37 @@
 
 export const unavailable = "This information is not available in your uploaded notes.";
 export const maxNotePages = 8;
+export const maxNoteUploadBytes = 3.5 * 1024 * 1024;
 export const maxPageBytes = 5 * 1024 * 1024;
+export const maxStoredBytes = 3_670_016;
+
+export async function prepareImage(file: File) {
+  if (file.type === "image/jpeg" && file.size <= maxStoredBytes) return file;
+  if (typeof createImageBitmap !== "function") {
+    if (file.size <= maxStoredBytes) return file;
+    throw new Error("This image is too large. Compress it below 3.5 MB and try again.");
+  }
+  const bitmap = await createImageBitmap(file);
+  try {
+    let scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("The browser could not prepare this image.");
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.86 - attempt * 0.1));
+      if (blob && blob.size <= maxStoredBytes) {
+        return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
+      }
+      scale *= 0.8;
+    }
+  } finally { bitmap.close(); }
+  throw new Error("This image could not be compressed below 3.5 MB. Reduce its size and try again.");
+}
 
 export async function validImage(file: File) {
   if (!file.size || file.size > maxPageBytes) return false;
@@ -46,8 +76,11 @@ export function deleteImages(owner: string, ids: string[]) {
   return fileTransaction("readwrite", (store) => { for (const id of ids) store.delete(owner + "/" + id); });
 }
 
-export function sourceLines(note: StudyNote, pages: number[]) {
-  return note.pages.flatMap((page, index) => pages.includes(index + 1) ? page.text.split(/(?<=[.!?])\s+(?=[\p{Lu}\p{N}])|\n+/u).map((text) => ({
+export function sourceLines(note: StudyNote, pages: number[], fullPassages = false) {
+  const sentenceBreak = /(?<=[.!?])\s+(?=[\p{Lu}\p{N}])|\n+/u;
+  return note.pages.flatMap((page, index) => pages.includes(index + 1) ? (fullPassages
+    ? page.text.split(/\n\s*\n/u).flatMap((paragraph) => paragraph.includes("[?]") ? paragraph.split(sentenceBreak) : [paragraph])
+    : page.text.split(sentenceBreak)).map((text) => ({
     page: index + 1, excerpt: text.trim(),
   })).filter(({ excerpt }) => excerpt.length >= 18 && !excerpt.includes("[?]")) : []);
 }

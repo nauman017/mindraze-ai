@@ -1,6 +1,6 @@
 ﻿import Link from "next/link";
 import type { ReactNode } from "react";
-import { Atom, BookOpen, Calculator, FlaskConical, Languages, Leaf } from "lucide-react";
+import { Atom, BookOpen, Calculator, Code2, FlaskConical, Languages, Leaf } from "lucide-react";
 import type { Grade, Subject } from "@/lib/study";
 
 export function PageHeading({ title, description, action }: { title: string; description: string; action?: ReactNode }) {
@@ -12,13 +12,15 @@ export function Empty({ title, children, action }: { title: string; children: Re
 }
 
 export function SubjectIcon({ subject }: { subject: Subject }) {
-  const Icon = { Mathematics: Calculator, English: Languages, Physics: Atom, Chemistry: FlaskConical, Biology: Leaf }[subject];
+  const Icon = { Mathematics: Calculator, English: Languages, Physics: Atom, Chemistry: FlaskConical, Biology: Leaf, "Computer Science": Code2 }[subject];
   return <span className={"feature-icon " + (subject === "English" ? "blue" : "")}><Icon size={22} aria-hidden /></span>;
 }
 
-export function TutorLink({ subject, topic, grade }: { subject: Subject; topic?: string; grade?: Grade }) {
+export function TutorLink({ subject, topic, grade, chapterId, courseId }: { subject: Subject; topic?: string; grade?: Grade; chapterId?: string; courseId?: string }) {
   const params = new URLSearchParams({ subject });
   if (topic) params.set("topic", topic);
+  if (chapterId) params.set("chapter", chapterId);
+  if (courseId) params.set("course", courseId);
   if (grade) params.set("grade", grade.slice(6));
   return <Link className="button secondary" href={"/tutor?" + params.toString()}>Ask the tutor</Link>;
 }

@@ -1,0 +1,2865 @@
+[
+  {
+    "subject": "Chemistry",
+    "grade": "Class 10",
+    "track": "Matric",
+    "source": "Chemistry 10 English Medium, 2026?27 (PECTAA regular Matric)",
+    "chapters": [
+      {
+        "number": "14",
+        "title": "States of Matter and Phase Changes",
+        "page": "1",
+        "topics": [
+          "Internal Energy",
+          "Interconversion of Physical States",
+          "Heating and Cooling Curves",
+          "Evaporation and Boiling",
+          "Sublimation",
+          "Applications of Sublimation",
+          "Kinetic Theory and the Gas Laws",
+          "Boyle's Law",
+          "Charles's Law",
+          "Diffusion",
+          "Rates of Diffusion of Medicines in the Human Body"
+        ]
+      },
+      {
+        "number": "15",
+        "title": "Stoichiometry",
+        "page": "16",
+        "topics": [
+          "Molar Volume",
+          "Concentration of a Solution",
+          "Finding Concentration by Titration",
+          "Percentage Composition by Mass",
+          "Empirical Formula",
+          "Molecular Formula",
+          "Limiting Reactant",
+          "Yield"
+        ]
+      },
+      {
+        "number": "16",
+        "title": "Electrochemistry",
+        "page": "31",
+        "topics": [
+          "Oxidation Numbers in Compounds and Ions",
+          "Ionic Formulae from Oxidation Numbers",
+          "Ionic Formulae from Ionic Charges",
+          "Oxidation and Reduction",
+          "Oxidation?Reduction Reactions",
+          "Electrolysis",
+          "Electrolysis of Concentrated Sodium Chloride Solution",
+          "Electrolysis of Dilute and Concentrated Metal Halide Solutions",
+          "Electrolysis of Concentrated Metal Halide Solutions",
+          "Electrolysis of Molten Lead(II) Chloride",
+          "Electrolysis of Dilute Sulphuric Acid",
+          "Electrolysis of Dilute Copper Sulphate Solution",
+          "Fuel Cells",
+          "Corrosion",
+          "Electroplating",
+          "Galvanic Cells",
+          "Metal Reactivity from Voltage Data"
+        ]
+      },
+      {
+        "number": "17",
+        "title": "Reaction Kinetics",
+        "page": "55",
+        "topics": [
+          "Collision Theory of Reaction Rate",
+          "Change in Mass During a Chemical Reaction",
+          "Change in Temperature During a Chemical Reaction",
+          "Factors Affecting Rates of Reactions",
+          "Importance of Chemical Kinetics in Food Industries"
+        ]
+      },
+      {
+        "number": "18",
+        "title": "Salts",
+        "page": "67",
+        "topics": [
+          "Arrangement of Ions in Salts",
+          "Melting Points of Ionic Compounds",
+          "Conduction of Electricity by Ionic Compounds",
+          "Soluble and Insoluble Salts",
+          "Preparation of Soluble Salts"
+        ]
+      },
+      {
+        "number": "19",
+        "title": "Nitrogen and Sulphur",
+        "page": "74",
+        "topics": [
+          "Ammonia",
+          "Sulphuric Acid",
+          "Oxides",
+          "Metals",
+          "Reactivity Series of Metals",
+          "Role of Oxides of Nitrogen in Spreading Air Pollutants"
+        ]
+      },
+      {
+        "number": "20",
+        "title": "Water",
+        "page": "87",
+        "topics": [
+          "Water",
+          "Purity of Water",
+          "Distilled Water and Tap Water",
+          "Substances Present in Water",
+          "Treatment of Domestic Water Supply",
+          "Effects of Pollutants in Water",
+          "Water Scarcity in Pakistan",
+          "Elements Essential for Plant Growth",
+          "Fertilizers",
+          "Classification of Fertilizers"
+        ]
+      },
+      {
+        "number": "21",
+        "title": "Organic Chemistry",
+        "page": "99",
+        "topics": [
+          "Classification of Organic Compounds",
+          "Structural Formula",
+          "Homologous Series",
+          "Isomerism",
+          "Functional Groups",
+          "Naming Organic Compounds"
+        ]
+      },
+      {
+        "number": "22",
+        "title": "Hydrocarbons",
+        "page": "116",
+        "topics": [
+          "Alkenes",
+          "Important Reactions of Alkenes",
+          "Alkynes",
+          "Sources of Organic Compounds",
+          "Refining of Petroleum"
+        ]
+      },
+      {
+        "number": "23",
+        "title": "Monohydroxy Alkanes or Alcohols",
+        "page": "126",
+        "topics": [
+          "Manufacture of Ethyl Alcohol",
+          "Combustion of Alcohols",
+          "Applications of Alcohols as Fuels",
+          "Role of Ethanol in Industries",
+          "Impact of Alcohols on Daily Life"
+        ]
+      },
+      {
+        "number": "24",
+        "title": "Carboxylic Acids",
+        "page": "134",
+        "topics": [
+          "Preparation of Ethanoic Acid",
+          "Reactions of Carboxylic Acids as Acids",
+          "Esterification",
+          "Industrial Applications of Carboxylic Acids and Esters",
+          "Carboxylic Acids and Esters in Daily Life"
+        ]
+      },
+      {
+        "number": "25",
+        "title": "Biochemistry",
+        "page": "142",
+        "topics": [
+          "The Importance of Nutrition",
+          "Basics of Healthy Eating",
+          "Carbohydrates",
+          "Proteins",
+          "Lipids",
+          "Vitamins",
+          "Nucleic Acids",
+          "Applications of Biochemistry"
+        ]
+      },
+      {
+        "number": "26",
+        "title": "Polymers",
+        "page": "153",
+        "topics": [
+          "Types of Polymers",
+          "Addition Polymerization",
+          "Condensation Polymerization",
+          "Structure of a Monomer from a Polymer",
+          "Plastics",
+          "Importance of Polymers in the Textile Industry",
+          "Adverse Effects of Plastics"
+        ]
+      }
+    ]
+  },
+  {
+    "subject": "Physics",
+    "grade": "Class 10",
+    "track": "Matric",
+    "source": "Physics 10 EM 2026?27 (PECTAA)",
+    "chapters": [
+      {
+        "number": "10",
+        "title": "Thermal Physics",
+        "page": "1",
+        "topics": [
+          "Thermal Expansion",
+          "Specific Heat Capacity",
+          "Change in State",
+          "Evaporation",
+          "Latent Heat",
+          "Superconductivity"
+        ]
+      },
+      {
+        "number": "11",
+        "title": "Transfer of Thermal Energy",
+        "page": "19",
+        "topics": [
+          "Conduction",
+          "Convection in Liquids and Gases",
+          "Heat Transfer through Radiation",
+          "Greenhouse Effect"
+        ]
+      },
+      {
+        "number": "12",
+        "title": "Waves",
+        "page": "32",
+        "topics": [
+          "Waves and Nature of Waves",
+          "Types of Waves",
+          "Terms and Parameters of Waves",
+          "Properties of Waves",
+          "Seismic and Tsunami Waves"
+        ]
+      },
+      {
+        "number": "13",
+        "title": "Sound",
+        "page": "46",
+        "topics": [
+          "Production and Propagation of Sound",
+          "Speed of Sound",
+          "Characteristics of Sound",
+          "Reflection of Sound (Echo)",
+          "Refraction and Diffraction of Sound",
+          "Audible Frequency",
+          "Acoustic Protection of Buildings"
+        ]
+      },
+      {
+        "number": "14",
+        "title": "Light",
+        "page": "62",
+        "topics": [
+          "Reflection of Light",
+          "Refraction of Light",
+          "Optical Fibre",
+          "Thin Lenses",
+          "Optical Devices",
+          "Image Formation in a Normal Eye",
+          "Gravitational Lens and Acoustic Lens",
+          "Dispersion of Light by Prism"
+        ]
+      },
+      {
+        "number": "15",
+        "title": "Electrostatics",
+        "page": "88",
+        "topics": [
+          "Electric Charge",
+          "Electrostatic Induction",
+          "Applications of Electrostatics",
+          "Coulomb's Law",
+          "Electric Field",
+          "Conduction of Electric Charges",
+          "Accumulation of Charges"
+        ]
+      },
+      {
+        "number": "16",
+        "title": "Electricity",
+        "page": "104",
+        "topics": [
+          "Electric Current",
+          "Electromotive Force and Potential Difference",
+          "Ohm's Law",
+          "Combination of Resistances",
+          "Electrical Resistivity",
+          "Potential Divider Circuit",
+          "Resistor Colour Codes",
+          "Common Use of Electricity",
+          "Electric Power",
+          "Household Circuits and Safety Measures"
+        ]
+      },
+      {
+        "number": "17",
+        "title": "Electromagnetism",
+        "page": "126",
+        "topics": [
+          "Magnetic Effects of Steady Current",
+          "Force on a Current-Carrying Conductor in a Magnetic Field",
+          "Turning Effect on a Current-Carrying Coil in a Magnetic Field",
+          "Electric Motor",
+          "Use of Magnetic Effects of Current",
+          "Earth's Magnetic Field"
+        ]
+      },
+      {
+        "number": "18",
+        "title": "Electromagnetic Induction and Electromagnetic Waves",
+        "page": "138",
+        "topics": [
+          "Electromagnetic Induction",
+          "A.C. Generator",
+          "Transformer",
+          "Deflection of Electron Beam in Electric and Magnetic Fields",
+          "Waveform on Oscilloscope",
+          "Scattering of Light in the Atmosphere",
+          "Particle Nature of Light"
+        ]
+      },
+      {
+        "number": "19",
+        "title": "Electronics",
+        "page": "153",
+        "topics": [
+          "Semiconductors",
+          "Analog and Digital Electronics",
+          "Boolean Logic",
+          "Logic Gates",
+          "Applications of Logic Gates"
+        ]
+      },
+      {
+        "number": "20",
+        "title": "Atomic and Nuclear Physics",
+        "page": "166",
+        "topics": [
+          "Atomic Structure",
+          "Atomic Nucleus",
+          "Isotopes",
+          "Radioactivity",
+          "Radioactive Decay",
+          "Nuclear Reactions",
+          "Interconversion of Matter and Energy",
+          "Half-Life",
+          "Effects and Uses of Nuclear Radiation"
+        ]
+      },
+      {
+        "number": "21",
+        "title": "Space and Environment",
+        "page": "186",
+        "topics": [
+          "Sun and Planetary Data",
+          "Global Warming and Geothermal Activity",
+          "Radiation Exposure"
+        ]
+      }
+    ]
+  },
+  {
+    "subject": "Biology",
+    "grade": "Class 10",
+    "track": "Matric",
+    "source": "Biology 10 EM 2026 (PECTAA)",
+    "chapters": [
+      {
+        "number": "1",
+        "title": "Human Digestive System",
+        "page": "1",
+        "topics": [
+          "Nutrition and its Importance",
+          "Human Digestive System",
+          "Disorders of the Digestive System"
+        ]
+      },
+      {
+        "number": "2",
+        "title": "Human Respiratory System",
+        "page": "12",
+        "topics": [
+          "Human Respiratory System",
+          "The Mechanism of Breathing",
+          "Respiratory Disorders"
+        ]
+      },
+      {
+        "number": "3",
+        "title": "Human Blood Circulatory System",
+        "page": "24",
+        "topics": [
+          "Blood and its Components",
+          "Human Heart",
+          "Blood Vessels",
+          "Arterial & Venous Systems",
+          "Cardiovascular Disorders"
+        ]
+      },
+      {
+        "number": "4",
+        "title": "Human Urinary System",
+        "page": "38",
+        "topics": [
+          "Human Urinary System",
+          "Functioning of the Kidney",
+          "Disorders of Kidney"
+        ]
+      },
+      {
+        "number": "5",
+        "title": "Coordination",
+        "page": "48",
+        "topics": [
+          "Neurons ? The Units of Nervous System",
+          "Divisions of the Nervous System",
+          "Endocrine System"
+        ]
+      },
+      {
+        "number": "6",
+        "title": "Reproduction",
+        "page": "64",
+        "topics": [
+          "Formation of Gametes and Fertilization",
+          "Role of Hormones in Sexual Development",
+          "Reproductive Systems",
+          "Sexually Transmitted Diseases"
+        ]
+      },
+      {
+        "number": "7",
+        "title": "Inheritance",
+        "page": "73",
+        "topics": [
+          "Structure of Chromosome",
+          "DNA and RNA",
+          "Mendel?s Laws of Inheritance"
+        ]
+      },
+      {
+        "number": "8",
+        "title": "Biotechnology",
+        "page": "86",
+        "topics": [
+          "Introduction of Biotechnology",
+          "Genetic Engineering",
+          "Applications of Biotechnology",
+          "Potential Risks of Biotechnology"
+        ]
+      },
+      {
+        "number": "9",
+        "title": "Diseases and Immunity",
+        "page": "96",
+        "topics": [
+          "Disease",
+          "Pathogens",
+          "Immunity"
+        ]
+      },
+      {
+        "number": "10",
+        "title": "Evolution",
+        "page": "106",
+        "topics": [
+          "Darwin?s Observations",
+          "Theory of Evolution by Natural Selection",
+          "Species and Speciation",
+          "Sources of Variation",
+          "Evidences of Evolution"
+        ]
+      }
+    ]
+  },
+  {
+    "subject": "Biology",
+    "grade": "Class 10",
+    "source": "Bio tech 10 EM web version.pdf",
+    "chapters": [
+      {
+        "number": "1",
+        "title": "Human Digestive System",
+        "page": "1",
+        "topics": [
+          "Nutrition and its importance",
+          "Human digestive system"
+        ]
+      },
+      {
+        "number": "2",
+        "title": "Human Respiratory System",
+        "page": "11",
+        "topics": [
+          "Human respiratory system",
+          "The mechanism of breathing"
+        ]
+      },
+      {
+        "number": "3",
+        "title": "Human Blood Circulatory System",
+        "page": "18",
+        "topics": [
+          "Blood and its components",
+          "Human heart",
+          "Blood vessels",
+          "Arterial and venous systems"
+        ]
+      },
+      {
+        "number": "4",
+        "title": "Human Urinary System",
+        "page": "29",
+        "topics": [
+          "Human urinary system",
+          "Functioning of the kidney"
+        ]
+      },
+      {
+        "number": "5",
+        "title": "Coordination",
+        "page": "36",
+        "topics": [
+          "Neurons – the units of nervous system",
+          "Divisions of the nervous system",
+          "Endocrine system"
+        ]
+      },
+      {
+        "number": "6",
+        "title": "Reproduction",
+        "page": "52",
+        "topics": [
+          "Formation of gametes and fertilization",
+          "Reproductive systems"
+        ]
+      },
+      {
+        "number": "7",
+        "title": "Inheritance",
+        "page": "58",
+        "topics": [
+          "Structure of chromosome",
+          "DNA and RNA",
+          "Mendel's laws of inheritance"
+        ]
+      },
+      {
+        "number": "8",
+        "title": "Biotechnology",
+        "page": "68",
+        "topics": [
+          "Introduction of biotechnology",
+          "Genetic engineering",
+          "Applications of biotechnology",
+          "Potential risks of biotechnology"
+        ]
+      }
+    ]
+  },
+  {
+    "subject": "Biology",
+    "grade": "Class 9",
+    "source": "biology 9_2025-26.pdf",
+    "chapters": [
+      {
+        "number": "1",
+        "title": "THE SCIENCE OF BIOLOGY",
+        "page": "1",
+        "topics": [
+          "Biology and its Branches",
+          "Relation of Biology with Other Sciences",
+          "Careers in Biology",
+          "Quranic Instructions to Reveal the Study of Life",
+          "Science as a Collaborative Field",
+          "Scientific Method",
+          "Theory and Law/Principle",
+          "Malaria -An Example of Biological Method"
+        ]
+      },
+      {
+        "number": "2",
+        "title": "BIODIVERSITY",
+        "page": "21",
+        "topics": [
+          "Biodiversity",
+          "Classification",
+          "Taxonomic Ranks",
+          "History of Classification",
+          "Domains of Living Organisms",
+          "Classification of Domain Eukarya",
+          "Status of Virus in Classification",
+          "Binomial Nomenclature"
+        ]
+      },
+      {
+        "number": "3",
+        "title": "THE CELL",
+        "page": "37",
+        "topics": [
+          "Cell",
+          "Structure of Cell",
+          "Structural Advantages of Plant and Animal Cells",
+          "Cell Specialization",
+          "Stem Cells"
+        ]
+      },
+      {
+        "number": "4",
+        "title": "CELL CYCLE",
+        "page": "59",
+        "topics": [
+          "Cell Cycle",
+          "Mitosis",
+          "Meiosis",
+          "Comparison between Meiosis and Mitosis"
+        ]
+      },
+      {
+        "number": "5",
+        "title": "TISSUES, ORGANS, AND ORGAN SYSTEMS",
+        "page": "75",
+        "topics": [
+          "Levels of Organization",
+          "Organs and Organ Systems in Plants",
+          "Organs and Organ Systems in Humans",
+          "Homeostasis"
+        ]
+      },
+      {
+        "number": "6",
+        "title": "Biomolecules",
+        "page": "89",
+        "topics": [
+          "Biomolecules",
+          "Carbohydrates",
+          "Proteins",
+          "Lipids",
+          "Nucleic Acids",
+          "The Working of DNA and RNA"
+        ]
+      },
+      {
+        "number": "7",
+        "title": "Enzymes",
+        "page": "105",
+        "topics": [
+          "Metabolism",
+          "Enzymes",
+          "Mechanism of Enzyme Action",
+          "Factors that Affect the Activity of Enzymes",
+          "Enzyme Inhibition"
+        ]
+      },
+      {
+        "number": "8",
+        "title": "Bioenergetics",
+        "page": "115",
+        "topics": [
+          "ATP: The Cell's Energy Currency",
+          "Photosynthesis",
+          "Cellular Respiration"
+        ]
+      },
+      {
+        "number": "9",
+        "title": "Plant Physiology",
+        "page": "129",
+        "topics": [
+          "Nutrition In Plants",
+          "Transport in Plants",
+          "Transpiration",
+          "Transport of Water and Salts in Plants",
+          "Translocation of Food in Plants",
+          "Gaseous Exchange in Plants",
+          "Mechanisms for Excretion in Plants",
+          "Osmotic Adjustments in Plants"
+        ]
+      },
+      {
+        "number": "10",
+        "title": "Reproduction In Plants",
+        "page": "147",
+        "topics": [
+          "Types of Asexual Reproduction",
+          "Artificial Propagation",
+          "Sexual Reproduction in Plants"
+        ]
+      },
+      {
+        "number": "11",
+        "title": "Biostatistics",
+        "page": "163",
+        "topics": [
+          "Introduction of Biostatistics",
+          "Mean, Median, and Mode",
+          "Bar Chart"
+        ]
+      }
+    ]
+  },
+  {
+    "subject": "Chemistry",
+    "grade": "Class 9",
+    "source": "Chemistry-9 complete-2025-26.pdf",
+    "chapters": [
+      {
+        "number": "1",
+        "title": "States of Matter and Phase Changes",
+        "page": "1",
+        "topics": [
+          "What Is Chemistry?",
+          "States of Matter",
+          "Element, Compound and Mixture",
+          "Allotropic Forms of Substances",
+          "Differences between Elements, Compounds and Mixtures",
+          "Solution, Colloidal Solution and Suspension",
+          "Formation of Unsaturated and Saturated Solutions",
+          "Effect of Temperature on the Solubility of Solutes"
+        ]
+      },
+      {
+        "number": "2",
+        "title": "Atomic Structure",
+        "page": "17",
+        "topics": [
+          "Structure of Atom",
+          "Atomic Number and Mass Number",
+          "Isotopes and their Masses",
+          "Relative Atomic Mass"
+        ]
+      },
+      {
+        "number": "3",
+        "title": "Chemical Bonding",
+        "page": "32",
+        "topics": [
+          "Why Do Atoms Form Chemical Bonds?",
+          "Chemical Bond",
+          "Metallic Bond",
+          "Electropositive Character of Metals",
+          "Electronegative Character of Non-metals",
+          "Properties of Ionic and Covalent Compounds",
+          "Intermolecular Forces of Attraction",
+          "Nature of Bonding and Properties"
+        ]
+      },
+      {
+        "number": "4",
+        "title": "Stoichiometry",
+        "page": "52",
+        "topics": [
+          "Chemical Formula",
+          "Empirical Formula",
+          "Chemical Formulas of Binary Ionic Compounds",
+          "Chemical Formulas of Compounds",
+          "Deducing Molecular Formula from Structural Formula",
+          "Avogadro's Number",
+          "The Mole and Molar Mass",
+          "Chemical Equations and Chemical Reactions",
+          "Calculations Based on a Chemical Equation"
+        ]
+      },
+      {
+        "number": "5",
+        "title": "Energetics",
+        "page": "67",
+        "topics": [
+          "System and Surroundings",
+          "Enthalpy",
+          "Exothermic and Endothermic Reactions",
+          "How Does a Reaction Take Place?",
+          "Aerobic and Anaerobic Respiration"
+        ]
+      },
+      {
+        "number": "6",
+        "title": "Equilibria",
+        "page": "83",
+        "topics": [
+          "Reversible and Irreversible Changes",
+          "Dynamic Equilibrium",
+          "Changing the Physical Conditions of a Chemical Reaction"
+        ]
+      },
+      {
+        "number": "7",
+        "title": "Acid Base Chemistry",
+        "page": "93",
+        "topics": [
+          "Acids and Bases",
+          "Different Concepts of Acids and Bases",
+          "Br?nsted?Lowry Concepts of Acids and Bases",
+          "Properties of Acids and Bases",
+          "Acid Rain and its Effects"
+        ]
+      },
+      {
+        "number": "8",
+        "title": "Periodic Table and Periodicity",
+        "page": "105",
+        "topics": [
+          "Modern Periodic Table",
+          "Salient Features of the Modern Periodic Table",
+          "Similarities in the Chemical Properties of Elements in the Same Group",
+          "Variation of Periodic Properties in Periods and Groups",
+          "Metallic Character and Reactivity"
+        ]
+      },
+      {
+        "number": "9",
+        "title": "Group Properties and Elements",
+        "page": "119",
+        "topics": [
+          "Properties of Group 1 Elements",
+          "Properties of Group 17 Elements",
+          "Group Properties of Transition Elements",
+          "Properties of Noble Gases",
+          "Physical Properties of Metals and Non-metals"
+        ]
+      },
+      {
+        "number": "10",
+        "title": "Environmental Chemistry",
+        "page": "129",
+        "topics": [
+          "Composition of Atmosphere",
+          "Air Pollutants",
+          "Acid Rain",
+          "Global Warming (Greenhouse Effect)",
+          "Strategies to Reduce Environmental Issues"
+        ]
+      },
+      {
+        "number": "11",
+        "title": "Hydrocarbons",
+        "page": "145",
+        "topics": [
+          "Hydrocarbons",
+          "Alkanes",
+          "Preparation of Alkanes",
+          "Important Reactions"
+        ]
+      },
+      {
+        "number": "12",
+        "title": "Empirical Data Collection and Analysis",
+        "page": "157",
+        "topics": [
+          "SI Units in Chemistry",
+          "Tools and Techniques to Manage Accuracy and Precision",
+          "Accuracy and Precision"
+        ]
+      },
+      {
+        "number": "13",
+        "title": "Laboratory and Practical Skills",
+        "page": "166",
+        "topics": [
+          "Chemical Hazards in the Laboratory",
+          "Hazard Signs",
+          "Personal Protective Equipment (PPE) in the Laboratory",
+          "Location of Fire Extinguisher",
+          "Emergency Situation in the Laboratory"
+        ]
+      }
+    ]
+  },
+  {
+    "subject": "Chemistry",
+    "grade": "Class 10",
+    "source": "Chemistry 10 TECH EM W_Compressed.pdf",
+    "chapters": [
+      {
+        "number": "13",
+        "title": "States of Matter and Phase Changes",
+        "page": "1",
+        "topics": [
+          "Internal Energy",
+          "Interconversion of Physical States",
+          "Evaporation and Boiling",
+          "Sublimation",
+          "Kinetic Theory and the Gas Laws",
+          "Diffusion"
+        ]
+      },
+      {
+        "number": "14",
+        "title": "Stoichiometry",
+        "page": "12",
+        "topics": [
+          "Molar Volume",
+          "Concentration of a Solution",
+          "Percentage Composition by Mass, Empirical Formula and Molecular Formula",
+          "Limiting Reactant",
+          "Yield"
+        ],
+        "studyTopics": [
+          "Mole ratios",
+          "Reacting quantities",
+          "Percentage yield"
+        ]
+      },
+      {
+        "number": "15",
+        "title": "Electrochemistry",
+        "page": "25",
+        "topics": [
+          "Oxidation Number of Atoms in Compounds and Ions",
+          "Writing Chemical Formulae Using Oxidation Numbers",
+          "Writing Chemical Formulae Using Ionic Charges",
+          "Oxidation and Reduction",
+          "Electrolysis",
+          "Electrolysis of Aqueous Solutions of Metal Halides",
+          "Electrolysis of Molten Lead(II) Chloride",
+          "Corrosion",
+          "Electroplating"
+        ],
+        "studyTopics": [
+          "Oxidation and reduction",
+          "Electrochemical cells",
+          "Electrolysis"
+        ]
+      },
+      {
+        "number": "16",
+        "title": "Reaction Kinetics",
+        "page": "44",
+        "topics": [
+          "Collision Theory of Reaction Rate",
+          "Change in Mass During a Chemical Reaction",
+          "Change in Temperature During a Chemical Reaction",
+          "Factors Affecting the Rates of Reactions"
+        ]
+      },
+      {
+        "number": "17",
+        "title": "Salts",
+        "page": "53",
+        "topics": [
+          "Arrangement of Ions in Salts",
+          "Melting Points of Ionic Compounds",
+          "Conduction of Electricity by Ionic Compounds",
+          "Soluble and Insoluble Salts"
+        ]
+      },
+      {
+        "number": "18",
+        "title": "Nitrogen and Sulphur",
+        "page": "57",
+        "topics": [
+          "Ammonia",
+          "Sulphuric Acid",
+          "Oxides",
+          "Metals",
+          "Role of Oxides of Nitrogen in Air Pollution"
+        ]
+      },
+      {
+        "number": "19",
+        "title": "Water",
+        "page": "69",
+        "topics": [
+          "Water",
+          "Purity of Water",
+          "Difference Between Distilled Water and Tap Water",
+          "Substances Present in Water from Natural Sources",
+          "Treatment of Domestic Water Supply",
+          "Elements Essential for Plant Growth",
+          "Fertilizers",
+          "Classification of Fertilizers"
+        ],
+        "studyTopics": [
+          "Properties of water",
+          "Hard and soft water",
+          "Water treatment"
+        ]
+      },
+      {
+        "number": "20",
+        "title": "Organic Chemistry",
+        "page": "80",
+        "topics": [
+          "Classification of Organic Compounds",
+          "Structural Formula",
+          "Homologous Series",
+          "Isomerism",
+          "Functional Group",
+          "Naming Organic Compounds"
+        ]
+      },
+      {
+        "number": "21",
+        "title": "Hydrocarbons",
+        "page": "97",
+        "topics": [
+          "Alkenes",
+          "Important Reactions of Alkenes",
+          "Alkynes",
+          "Refining of Petroleum"
+        ]
+      },
+      {
+        "number": "22",
+        "title": "Monohydroxy Alkanes or Alcohols",
+        "page": "104",
+        "topics": [
+          "Manufacture of Ethyl Alcohol",
+          "Combustion of Alcohols",
+          "Role of Ethanol in Industries",
+          "Impact of Alcohols on Daily Life"
+        ]
+      },
+      {
+        "number": "23",
+        "title": "Carboxylic Acids",
+        "page": "110",
+        "topics": [
+          "Preparation of Acetic Acid or Ethanoic Acid",
+          "Reactions of Carboxylic Acids as Acids",
+          "Reaction of Carboxylic Acids with Alcohols (Esterification)",
+          "Industrial Applications of Carboxylic Acids and Esters",
+          "Carboxylic Acids and Esters in Daily Life"
+        ]
+      },
+      {
+        "number": "24",
+        "title": "Biochemistry",
+        "page": "118",
+        "topics": [
+          "The Importance of Nutrition",
+          "Carbohydrates",
+          "Proteins",
+          "Lipids",
+          "Vitamins",
+          "Nucleic Acids"
+        ],
+        "studyTopics": [
+          "Carbohydrates",
+          "Proteins and lipids",
+          "Biological roles"
+        ]
+      },
+      {
+        "number": "25",
+        "title": "Polymers",
+        "page": "127",
+        "topics": [
+          "Types of Polymers",
+          "Structure of Monomer from Polymer",
+          "Plastics",
+          "Adverse Effects of Plastics"
+        ]
+      }
+    ]
+  },
+  {
+    "subject": "Computer Science",
+    "grade": "Class 9",
+    "source": "Computer-9 complete_compressed.pdf",
+    "chapters": [
+      {
+        "number": "1",
+        "title": "Introduction to Systems",
+        "page": "1",
+        "topics": [
+          "Theory of Systems",
+          "Basic Concepts of Systems",
+          "System Objectives",
+          "System Components",
+          "System Environment",
+          "Communication within Systems",
+          "Types of Systems",
+          "Natural Systems",
+          "Physical Systems",
+          "Chemical Systems",
+          "Biological Systems",
+          "Psychological Systems",
+          "Artificial Systems",
+          "Knowledge Systems",
+          "Engineering Systems",
+          "Social Systems",
+          "System and Science",
+          "Natural Science",
+          "Design Science",
+          "Computer Science",
+          "Natural Science of Computer Science",
+          "Design Science of Computer Science",
+          "Computer as a System",
+          "Objectives of a Computer",
+          "Computer Components",
+          "Interactions among Components",
+          "Computer System Environment",
+          "Interaction with the Environment",
+          "The Architecture of von Neumann Computers",
+          "Components of the von Neumann Architecture",
+          "How the von Neumann Architecture Works",
+          "Characteristics of the von Neumann Architecture",
+          "Advantages and Disadvantages of the von Neumann Architecture",
+          "Computing Systems",
+          "Types of Computing Systems",
+          "Computer Network as Systems",
+          "Computer Network Objectives",
+          "Computer Network Components",
+          "Computer Network Environment",
+          "Types of Computer Networks",
+          "Internet as a System",
+          "Internet Protocols",
+          "Interaction among Internet Components",
+          "Internet Environment"
+        ]
+      },
+      {
+        "number": "2",
+        "title": "Number Systems",
+        "page": "24",
+        "topics": [
+          "Numbering Systems",
+          "Decimal System",
+          "Binary System",
+          "Octal System",
+          "Hexadecimal System",
+          "Data Representation in Computing Systems",
+          "Binary Encoding of Integers (Z) and Real Numbers (R)",
+          "Whole Numbers (W) and Integers (Z)",
+          "Storing Real Values in Computer Memory",
+          "Understanding Floating-Point Representation",
+          "Binary Arithmetic Operations",
+          "Addition",
+          "Subtraction",
+          "Multiplication",
+          "Division",
+          "Common Text Encoding Schemes",
+          "ASCII",
+          "Extended ASCII",
+          "Unicode",
+          "Storing Images, Audio, and Video in Computers",
+          "Storing Images",
+          "Storing Audio",
+          "Storing Video",
+          "How Computers Store These Files"
+        ]
+      },
+      {
+        "number": "3",
+        "title": "Digital Systems and Logic Design",
+        "page": "49",
+        "topics": [
+          "Basics of Digital Systems",
+          "What is an Analog Signal",
+          "Fundamentals of Digital Logic",
+          "Boolean Algebra and Logic Gates",
+          "Boolean Functions and Expressions",
+          "Logic Gates and their Functions",
+          "Simplification of Boolean Functions",
+          "Half-adder and Full-adder Circuits",
+          "Karnaugh Map( K-Map)"
+        ]
+      },
+      {
+        "number": "4",
+        "title": "System Troubleshooting",
+        "page": "69",
+        "topics": [
+          "System Troubleshooting",
+          "Systematic Process of Troubleshooting",
+          "Importance of Troubleshooting in Computing Systems",
+          "Troubleshooting Strategies",
+          "Basic Software-Related Issues",
+          "Basic Hardware-Related Issues",
+          "Hardware Diagnosis and Maintenance",
+          "Security and Maintenance",
+          "Data Management and Backups",
+          "Using Resources for Troubleshooting",
+          "Assisting Others"
+        ]
+      },
+      {
+        "number": "5",
+        "title": "Software System",
+        "page": "87",
+        "topics": [
+          "1.4375 x 2 2 0 10000001 1011100000000000000000",
+          "Software",
+          "Types of Software",
+          "Introduction to System Software",
+          "Operating System",
+          "Utility Programs",
+          "Device Drivers",
+          "Application Software",
+          "Commonly used application software"
+        ]
+      },
+      {
+        "number": "6",
+        "title": "Introduction to Computer Networks",
+        "page": "99",
+        "topics": [
+          "Network as a System",
+          "Objectives of Computer Networks",
+          "Fundamental Concepts in Data Communication",
+          "Components of Data Communication",
+          "Networking Devices",
+          "Switch",
+          "Router",
+          "Access Point",
+          "Network Topologies",
+          "Bus Topology",
+          "Star Topology",
+          "Mesh Topology",
+          "Ring Topology",
+          "Transmission Modes",
+          "Simplex Communication",
+          "Half-Duplex Communication",
+          "Full-Duplex Communication",
+          "The OSI Networking Model",
+          "Ipv4 and Ipv6",
+          "Internet Protocol version 4 (IPv4)",
+          "Internet Protocol version 6 (IPv6)",
+          "Protocols and Network Services",
+          "Introduction to Protocols",
+          "DNS and DHCP",
+          "Network Security",
+          "Importance of Network Security",
+          "Key Concepts in Network Security",
+          "Common Threats to Network Security",
+          "Types of Networks",
+          "P e r s o n a l A r e a",
+          "Metropolitan Area Network (MAN)",
+          "Wide Area Network (WAN)",
+          "Campus Area Network (CAN)",
+          "Real-World Applications of Computer Networks",
+          "Business",
+          "Education",
+          "Healthcare",
+          "Standard Protocols in TCP/IP Communications",
+          "Introduction to TCP/IP",
+          "Key Protocols",
+          "Network Security Methods",
+          "Firewalls",
+          "Encryption",
+          "Antivirus Software"
+        ]
+      },
+      {
+        "number": "7",
+        "title": "Computational Thinking",
+        "page": "123",
+        "topics": [
+          "Definition of Computational Thinking",
+          "Decomposition",
+          "Pattern Recognition",
+          "Abstraction",
+          "Algorithms",
+          "Principles of Computational Thinking",
+          "Problem Understanding",
+          "Problem Simplification",
+          "Solution Selection and Design",
+          "Algorithm Design Methods",
+          "Flowcharts",
+          "Pseudocode",
+          "Differentiating Flowcharts and Pseudocode",
+          "Algorithmic Activities",
+          "Design and Evaluation Techniques",
+          "Dry Run",
+          "Dry Run of a Flowchart",
+          "Dry Run of Pseudocode",
+          "Simulation",
+          "Introduction to LARP (Logic of Algorithms for Resolution of",
+          "Why is LARP Important?",
+          "Writing Algorithms",
+          "Error Identification and Debugging",
+          "Types of Errors",
+          "Debugging Techniques",
+          "Common Error Messages in LARP"
+        ]
+      },
+      {
+        "number": "8",
+        "title": "Web Development with HTML, CSS and JavaScript",
+        "page": "151",
+        "topics": [
+          "Web Development",
+          "Why Learn Web Development?",
+          "Basic Components of Web Development",
+          "Getting Started with HTML",
+          "History of HTML",
+          "Setting up a Development Environment",
+          "HTML Basic Structure",
+          "HTML Tags",
+          "Creating Content with HTML",
+          "Headings",
+          "Paragraphs",
+          "Links",
+          "Images",
+          "Lists",
+          "Creating Tables in HTML",
+          "HTML Comments",
+          "Styling with CSS",
+          "Styling HTML Elements with Fonts, Colors, Backgrounds Styling Fonts",
+          "Adding Animations and Transitions Using CSS",
+          "Introduction to JavaScript",
+          "Basic Syntax and Examples",
+          "Variables and Data Types",
+          "Functions in JavaScript",
+          "Handling Events and User Input",
+          "Creating Interactive Elements",
+          "Developing and Debugging",
+          "Debugging Techniques",
+          "Identifying and Fixing Common Issues",
+          "Deploying and Testing"
+        ]
+      },
+      {
+        "number": "9",
+        "title": "Data Science and Data Gathering",
+        "page": "179",
+        "topics": [
+          "Data",
+          "Data Types",
+          "Qualitative Data",
+          "Quantitative Data",
+          "Organising and Analysing Data",
+          "Data Collection",
+          "Structured Data",
+          "Unstructured Data",
+          "Data Storage Techniques",
+          "Spreadsheets",
+          "Databases",
+          "Data Warehouses",
+          "NoSQL",
+          "Data Visualization",
+          "Importance and Benefits of Data Visualization",
+          "Visualizing Different Data Types",
+          "Data Pre-Processing and Analysis",
+          "Data Pre-processing",
+          "Implementing Data Validation and Cleaning Processes",
+          "Data Analysis Techniques",
+          "Collaborative Tools and Cloud Storage",
+          "Cloud Storage for Data Management",
+          "Remote Access",
+          "Data Backups",
+          "Collaborative Authoring",
+          "Benefits of Collaborative Tools",
+          "Introduction to Data Science",
+          "Understanding Data Science",
+          "Interdisciplinary Nature of Data Science:",
+          "Data Science Workflow",
+          "Big Data and its Applications",
+          "Introduction to Big Data",
+          "Practical Applications of Big Data",
+          "Tools and Techniques in Data Science"
+        ]
+      },
+      {
+        "number": "10",
+        "title": "Emerging Technologies in Computer Science",
+        "page": "211",
+        "topics": [
+          "Introduction to Artificial Intelligence (Al)",
+          "Understanding Al",
+          "Historical Context of Artificial Intelligence:",
+          "Applications and Subfields",
+          "Al Algorithms and Techniques",
+          "Types of Al Algorithms:",
+          "Introduction to Internet of Things (loT)",
+          "Understanding loT",
+          "loT Applications",
+          "Security and Privacy Considerations in loT Deployments:",
+          "Implications and Future of Emerging Technologies",
+          "Implications of Al and loT"
+        ]
+      },
+      {
+        "number": "11",
+        "title": "Ethical, Social, and Legal Concerns in Computer Usage",
+        "page": "225",
+        "topics": [
+          "Responsible Computer Usage",
+          "Safe and Secure Operation of Digital Platforms",
+          "Safe Operation of Digital Platforms and Devices",
+          "Secure Use of Digital Platforms",
+          "Best Practices in Online Behavior",
+          "Responsible Use of Social Media, Email, Cloud Services, and Online",
+          "Legal and Ethical Frameworks",
+          "Legal Frameworks for Privacy",
+          "Data Ethics and Responsible Use",
+          "Intellectual Property Rights",
+          "Concepts of Intellectual Property",
+          "Legal Compliance in Computing",
+          "Responsible Internet Use",
+          "Safe Data Searches and Online Research",
+          "Preventing Internet Addiction",
+          "Social Networking Safety and Online Interactions",
+          "Impact of Computing on Society",
+          "Influence on Behaviors and Practices",
+          "Assessing Computing Advancements"
+        ]
+      },
+      {
+        "number": "12",
+        "title": "Entrepreneurship in Digital Age",
+        "page": "243",
+        "topics": [
+          "Entrepreneurship",
+          "Examples of Entrepreneurship",
+          "Key Characteristics of Entrepreneurs",
+          "Why is Entrepreneurship Important?",
+          "Entrepreneurship in the Digital Landscape",
+          "Digital Transformation and Entrepreneurship",
+          "Role of Digital Technologies",
+          "Case Studies",
+          "Challenges and Opportunities",
+          "Digital Tools and Platforms",
+          "Overview of Digital Tools",
+          "Market Research Tools",
+          "Online Marketing Tools",
+          "E-commerce Platforms",
+          "Business Idea Generation",
+          "Ideation and Problem Solving",
+          "Problem Identification",
+          "Creative Problem Solving",
+          "Developing Business Plans",
+          "Creating Comprehensive Business",
+          "Components of a Business Plan",
+          "Prototyping and Iteration",
+          "Ethical Practices and Sustainable Growth",
+          "Ethical Entrepreneurship",
+          "Sustainable Development Goals (SDGs)"
+        ]
+      }
+    ]
+  },
+  {
+    "subject": "Computer Science",
+    "grade": "Class 10",
+    "source": "Computer Science & Entrepreneurship 10, English medium (PECTAA)",
+    "chapters": [
+      {
+        "number": "1",
+        "title": "Operating Systems: Structure and Services",
+        "page": "1",
+        "topics": [
+          "Introduction to Operating System (OS)",
+          "Architecture of an Operating System",
+          "Process Management in Operating System (OS)",
+          "Process Scheduling Concepts",
+          "Processes and Threads",
+          "System Calls",
+          "File System Structure and Management",
+          "Types of Operating Systems"
+        ]
+      },
+      {
+        "number": "2",
+        "title": "System Recovery and Advanced Maintenance",
+        "page": "20",
+        "topics": [
+          "Introduction to Post-Troubleshooting",
+          "System Health Monitoring",
+          "Task Manager",
+          "Resource Monitor",
+          "Windows Event Logs",
+          "System Recovery Options",
+          "BIOS/UEFI and Boot Process Awareness",
+          "Data Recovery Techniques",
+          "Preventive Maintenance Best Practices",
+          "System Documentation and Logs"
+        ]
+      },
+      {
+        "number": "3",
+        "title": "Introduction to Python Programming",
+        "page": "40",
+        "topics": [
+          "Introduction to Python Programming",
+          "Basic Programming Concepts",
+          "Setting Up the Python Development Environment",
+          "Python Syntax and Structure",
+          "Variables and Data Types",
+          "Input and Output Operations",
+          "Operators and Expressions",
+          "Arithmetic, Comparison, Assignment and Logical Operators",
+          "Operator Precedence"
+        ]
+      },
+      {
+        "number": "4",
+        "title": "Control Structures in Python",
+        "page": "55",
+        "topics": [
+          "Decision Making",
+          "Looping Constructs",
+          "Libraries in Python",
+          "Lists in Python",
+          "Testing and Debugging in Python"
+        ]
+      },
+      {
+        "number": "5",
+        "title": "Data Science",
+        "page": "69",
+        "topics": [
+          "Introduction to Data Science",
+          "Overview of the Data Science Life Cycle",
+          "Tools for Data Visualization",
+          "Databases and Storing Data"
+        ]
+      },
+      {
+        "number": "6",
+        "title": "Introduction to Artificial Intelligence (AI) and Machine Learning (ML)",
+        "page": "88",
+        "topics": [
+          "Overview of AI and ML",
+          "Machine Learning",
+          "Applications of AI/ML",
+          "Supervised and Unsupervised Algorithms",
+          "Linear Regression",
+          "Evaluating Model Performance"
+        ]
+      },
+      {
+        "number": "7",
+        "title": "Applications of AI",
+        "page": "101",
+        "topics": [
+          "Artificial Intelligence (AI)",
+          "Data and AI",
+          "Real-World Applications of AI",
+          "Benefits and Challenges of AI Applications",
+          "Ethics, Fairness, and Social Impact of AI"
+        ]
+      },
+      {
+        "number": "8",
+        "title": "Digital Entrepreneurship",
+        "page": "115",
+        "topics": [
+          "From Basics to Advanced Entrepreneurship",
+          "Problem-Solving and Adaptability",
+          "Structured Problem-Solving",
+          "Root Cause Analysis",
+          "SWOT Analysis",
+          "Ethical Business Practices & Digital Ethics",
+          "Legal Framework & Compliance",
+          "Intellectual Property Rights",
+          "Strategic Marketing",
+          "Market Research",
+          "Competitive Analysis",
+          "Marketing Automation"
+        ]
+      }
+    ]
+  },
+  {
+    "subject": "English",
+    "grade": "Class 10",
+    "source": "English 10 web version.pdf",
+    "chapters": [
+      {
+        "number": "1",
+        "title": "Hazrat Muhammad's (حضرت محمد ﷺ) Social Reforms for the Rights of Women, Orphans and Slaves",
+        "page": "1",
+        "topics": [
+          "Ethics & Values",
+          "Respecting self and others",
+          "Comprehension questions",
+          "Pronunciation, Pitch and Variation",
+          "Figurative Language",
+          "Meanings of Unknown Words",
+          "Context Clues",
+          "Exploring Idioms and Proverbs",
+          "Responding the text by Giving Arguments and Opinions",
+          "Editing & Proofreading",
+          "Hyphens & -ough Words",
+          "Writing a Paragraph Using the Process Approach"
+        ]
+      },
+      {
+        "number": "2",
+        "title": "My Beloved Pakistan (Poem)",
+        "page": "16",
+        "topics": [
+          "Patriotism",
+          "National Pride",
+          "Comprehension questions",
+          "Paragraph into Comprehensive Text",
+          "Word Family Detective",
+          "Inferred Meanings of Unfamiliar Words",
+          "Presentation on Sustainable Development Goals (SDGs)",
+          "Writing a Dialogue",
+          "Proofreading",
+          "Editing"
+        ]
+      },
+      {
+        "number": "3",
+        "title": "Digital Globalisation Transforming the English Language",
+        "page": "26",
+        "topics": [
+          "Impact of digital globalisation on the English Language",
+          "Comprehension questions",
+          "Objective Summaries of Fiction, Non-fiction",
+          "Adjectival, Prepositional, and Adverbial Phrases",
+          "Connotative and Denotative Meanings of Words",
+          "Figurative Language",
+          "Word Relationships and Nuances in Word Meanings",
+          "Partner Interview",
+          "Writing of Clear and Well-Developed Paragraph",
+          "Mechanics for Correct Writing"
+        ]
+      },
+      {
+        "number": "4",
+        "title": "The Earth: Act Now for Tomorrow",
+        "page": "38",
+        "topics": [
+          "SDG-Millennium Development Goals",
+          "Climate action",
+          "Comprehension questions",
+          "Linking new information with prior knowledge",
+          "Figures of speech",
+          "A Dialogue",
+          "Technique to Sequence Events"
+        ]
+      },
+      {
+        "number": "5",
+        "title": "The Happy Prince",
+        "page": "48",
+        "topics": [
+          "Innovation, Creativity and Success",
+          "Comprehension questions",
+          "Cause and Effect",
+          "Skimming",
+          "Scanning",
+          "develops and contrasts the points of view of different characters",
+          "Matter of Understanding Precisely",
+          "Compound Prepositions",
+          "Rhetorical Question",
+          "Group Discussion",
+          "Precise words and phrases",
+          "narrative conclusion",
+          "Clear and coherent writing"
+        ]
+      },
+      {
+        "number": "6",
+        "title": "Drug Abuse",
+        "page": "63",
+        "topics": [
+          "Prevention of Drugs",
+          "Comprehension questions",
+          "Critique the Plot Development",
+          "Examine Elements of an Essay, Drama",
+          "Use of Conjunctions and Transitional Devices",
+          "A Conversation on SDGs",
+          "Role-Play",
+          "Write Informative",
+          "Explanatory Texts",
+          "Introduce a Topic and Organize Complex Ideas for Clarity"
+        ]
+      },
+      {
+        "number": "7",
+        "title": "Time (Poem)",
+        "page": "72",
+        "topics": [
+          "Soft Skills",
+          "Time Management",
+          "Comprehension questions",
+          "Using summary skills",
+          "Mechanics of Precis Writing",
+          "Capitalization",
+          "Punctuation",
+          "Spelling",
+          "Speaking Confidently and Fluently in Various Contexts",
+          "Transitions",
+          "Syntax",
+          "Precise language",
+          "formal style"
+        ]
+      },
+      {
+        "number": "8",
+        "title": "Pollution-Free Pakistan with Greenery All Around",
+        "page": "80",
+        "topics": [
+          "Nature and Natural Resources",
+          "Environment Matters",
+          "Comprehension questions",
+          "analytical response to descriptive, informative texts",
+          "punctuation and capitalization",
+          "Unification and Tenses",
+          "Engage effectively in a range of collaborative discussions",
+          "analysis of substantive topics or texts"
+        ]
+      },
+      {
+        "number": "9",
+        "title": "The Road Not Taken (Poem)",
+        "page": "91",
+        "topics": [
+          "Literature & Poetry",
+          "Bravery",
+          "Comprehension questions",
+          "Explain with reference to the context",
+          "Summarizing complex concepts",
+          "Making inferences",
+          "Interpreting and integrating information",
+          "Constructing sentences using sentence patterns and structures",
+          "Constructing complex sentences and paragraphs",
+          "Asking and answering questions about choices",
+          "Developing book review",
+          "Precis writing",
+          "Paraphrasing",
+          "Summary skills"
+        ]
+      },
+      {
+        "number": "10",
+        "title": "The Three Questions",
+        "page": "103",
+        "topics": [
+          "Literature & Poetry",
+          "Spiritualism",
+          "Comprehension questions",
+          "analyzing a variety of readings",
+          "Practice Direct and Indirect Narration",
+          "Discussion",
+          "Presentation",
+          "Free Writing",
+          "Proofreading and Editing"
+        ]
+      },
+      {
+        "number": "grammar-verb-forms",
+        "title": "Forms of Verbs",
+        "source": "English Grammar and Composition 9?10 (PECTAA supplementary textbook, grade scope on PDF page 6)",
+        "page": null,
+        "topics": [
+          "Base Form, Past Tense and Past Participle",
+          "Regular and Irregular Verbs"
+        ]
+      },
+      {
+        "number": "grammar-tenses",
+        "title": "Tenses and Translation",
+        "source": "English Grammar and Composition 9?10 (PECTAA supplementary textbook, grade scope on PDF page 6)",
+        "page": null,
+        "topics": [
+          "Present Tenses",
+          "Past Tenses",
+          "Future Tenses",
+          "Urdu-to-English Translation"
+        ]
+      },
+      {
+        "number": "grammar-parts-of-speech",
+        "title": "Parts of Speech",
+        "source": "English Grammar and Composition 9?10 (PECTAA supplementary textbook, grade scope on PDF page 6)",
+        "page": null,
+        "topics": [
+          "Nouns",
+          "Pronouns",
+          "Adjectives",
+          "Articles",
+          "Prepositions",
+          "Verbs",
+          "Conjunctions",
+          "Interjections"
+        ]
+      },
+      {
+        "number": "grammar-reported-speech",
+        "title": "Direct and Indirect Speech",
+        "source": "English Grammar and Composition 9?10 (PECTAA supplementary textbook, grade scope on PDF page 6)",
+        "page": null,
+        "topics": [
+          "Direct Speech",
+          "Indirect Speech",
+          "Changing Direct to Indirect Speech"
+        ]
+      },
+      {
+        "number": "grammar-pair-of-words",
+        "title": "Pairs of Words",
+        "source": "English Grammar and Composition 9?10 (PECTAA supplementary textbook, grade scope on PDF page 6)",
+        "page": null,
+        "topics": [
+          "Distinguishing Commonly Confused Words"
+        ]
+      },
+      {
+        "number": "grammar-composition",
+        "title": "Paragraph and Essay Writing",
+        "source": "English Grammar and Composition 9?10 (PECTAA supplementary textbook, grade scope on PDF page 6)",
+        "page": null,
+        "topics": [
+          "Paragraph Writing",
+          "Essay Writing"
+        ]
+      }
+    ]
+  },
+  {
+    "subject": "English",
+    "grade": "Class 9",
+    "source": "English 9 2025-26 WATERMARK.pdf",
+    "chapters": [
+      {
+        "number": "1",
+        "title": "The Saviour of Mankind",
+        "page": "1",
+        "topics": [
+          "Ethics and Values",
+          "Justice, Handling of Trust",
+          "Self-discipline",
+          "Comprehension Questions",
+          "Summary of Text",
+          "Pronunciation",
+          "Dictionary Skills",
+          "Word Patterns",
+          "Parts of Speech",
+          "Respond to Oral Discussion & Short Stories",
+          "Attentive Listening",
+          "Paragraph Writing",
+          "Informative",
+          "Explanatory Essay Writing"
+        ]
+      },
+      {
+        "number": "2",
+        "title": "Patriotism",
+        "page": "16",
+        "topics": [
+          "Patriotism",
+          "Practising Patriotism",
+          "Comprehension Questions",
+          "Fact or Opinion",
+          "Inferred Meaning",
+          "Dictionary Usage",
+          "Tenses",
+          "Gerund",
+          "Infinitives",
+          "Participles",
+          "Respond to Oral Discussion",
+          "Debate",
+          "Paragraph Writing",
+          "Informative",
+          "Explanatory Essay Writing"
+        ]
+      },
+      {
+        "number": "3",
+        "title": "Daffodils (Poem)",
+        "page": "31",
+        "topics": [
+          "Nature and Natural Resources",
+          "Wonder Green",
+          "Comprehension Questions",
+          "Connotative, Denotative Meanings",
+          "Synonyms",
+          "Figurative Language",
+          "Compound Preposition",
+          "Respond to Oral Discussion",
+          "Group Presentation",
+          "Paragraph writing",
+          "Summary writing"
+        ]
+      },
+      {
+        "number": "4",
+        "title": "Hazrat Asma (رضی اللہ تعالیٰ عنہا)",
+        "page": "49",
+        "topics": [
+          "Handling of Trust",
+          "Self-discipline",
+          "Respecting Self and Others",
+          "Comprehension Questions",
+          "Inferred Meaning",
+          "Dictionary Usage",
+          "Sentence Usage",
+          "Verbs",
+          "Tenses",
+          "Gerund",
+          "Infinitives",
+          "Role-play",
+          "Interview",
+          "Discussion",
+          "Writing a Narrative"
+        ]
+      },
+      {
+        "number": "5",
+        "title": "Women Empowerment through Entrepreneurship",
+        "page": "58",
+        "topics": [
+          "Entrepreneurship",
+          "Success Stories of Entrepreneurs",
+          "Women Empowerment",
+          "Comprehension Questions",
+          "Cause and Effect",
+          "Connotative, Denotative Meanings",
+          "Idioms",
+          "Proverbs",
+          "Punctuation",
+          "Respond to Oral Discussion & Short Stories",
+          "Role-play",
+          "Community Meeting",
+          "Discussion",
+          "Writing Draft",
+          "Editing a Draft",
+          "Proofreading"
+        ]
+      },
+      {
+        "number": "6",
+        "title": "The Value of Time",
+        "page": "72",
+        "topics": [
+          "Soft Skills",
+          "Time Management",
+          "Comprehension Questions",
+          "Plot Development Review",
+          "Consult Thesaurus",
+          "Nouns to Adjectives",
+          "Conjunctions",
+          "Transition Words",
+          "Devices",
+          "Respond to Oral Discussion",
+          "Writing and Reviewing Story",
+          "Creative Writing"
+        ]
+      },
+      {
+        "number": "7",
+        "title": "If (Poem)",
+        "page": "86",
+        "topics": [
+          "Literature and Poetry",
+          "Bravery",
+          "Freedom",
+          "Nature",
+          "Comprehension Questions",
+          "Summary",
+          "Figurative Language",
+          "Conjunctions and Transitional Devices",
+          "Dialogues",
+          "Paraphrasing",
+          "Summary Writing"
+        ]
+      },
+      {
+        "number": "8",
+        "title": "The Impact of Globalisation on Culture and Economy",
+        "page": "93",
+        "topics": [
+          "Digital Globalisation",
+          "Impact on Culture and Economy",
+          "Comprehension Questions",
+          "Anagram",
+          "Sentence Structure",
+          "Mind map",
+          "Dialogues",
+          "Precis Writing"
+        ]
+      },
+      {
+        "number": "9",
+        "title": "Quality Education: A Key to Success",
+        "page": "106",
+        "topics": [
+          "SDG-Millennium Development Goals",
+          "Quality Education",
+          "Comprehension Questions",
+          "Paragraph Writing",
+          "Contextual Clues",
+          "Use in Sentences",
+          "Phrases",
+          "Presentation",
+          "Speech",
+          "Writing a Book Review"
+        ]
+      },
+      {
+        "number": "10",
+        "title": "The Silent Predator and the Majestic Prey— Snow Leopard and Markhor",
+        "page": "120",
+        "topics": [
+          "Nature and Natural Resources",
+          "Wildlife Vignette",
+          "Comprehension Questions",
+          "Paragraph Writing",
+          "Pronunciation",
+          "Organizational Patterns in a Text",
+          "Spelling",
+          "Pair of Words",
+          "Using Nouns in Sentences",
+          "Using Hyphens",
+          "Respond to Oral Discussion & Short Stories",
+          "Dialogues",
+          "Writing Descriptive Composition"
+        ]
+      },
+      {
+        "number": "11",
+        "title": "The Dear Departed (one-act play)",
+        "page": "132",
+        "topics": [
+          "Literature & Poetry",
+          "Human Relationships",
+          "Comprehension Questions",
+          "Characters Evaluation",
+          "Plot Diagram",
+          "Using Dictionary and Thesaurus",
+          "Root Words",
+          "Direct and Indirect Narration",
+          "Respond to Oral Discussion",
+          "Enact the Play",
+          "Discussion on play",
+          "Writing Practice with Mind map",
+          "Dialogue Writing",
+          "Elements of Story"
+        ]
+      },
+      {
+        "number": "grammar-vocabulary",
+        "title": "Vocabulary",
+        "source": "English Grammar and Composition 9?10 (PECTAA supplementary textbook, grade scope on PDF page 6)",
+        "page": null,
+        "topics": [
+          "Word Meaning and Usage",
+          "Pronunciation and Word Stress"
+        ]
+      },
+      {
+        "number": "grammar-verb-forms",
+        "title": "Forms of Verbs",
+        "source": "English Grammar and Composition 9?10 (PECTAA supplementary textbook, grade scope on PDF page 6)",
+        "page": null,
+        "topics": [
+          "Base Form, Past Tense and Past Participle",
+          "Regular and Irregular Verbs"
+        ]
+      },
+      {
+        "number": "grammar-tenses",
+        "title": "Tenses and Translation",
+        "source": "English Grammar and Composition 9?10 (PECTAA supplementary textbook, grade scope on PDF page 6)",
+        "page": null,
+        "topics": [
+          "Present Tenses",
+          "Past Tenses",
+          "Future Tenses",
+          "Urdu-to-English Translation"
+        ]
+      },
+      {
+        "number": "grammar-parts-of-speech",
+        "title": "Parts of Speech",
+        "source": "English Grammar and Composition 9?10 (PECTAA supplementary textbook, grade scope on PDF page 6)",
+        "page": null,
+        "topics": [
+          "Nouns",
+          "Pronouns",
+          "Adjectives",
+          "Articles",
+          "Prepositions",
+          "Verbs",
+          "Conjunctions",
+          "Interjections"
+        ]
+      },
+      {
+        "number": "grammar-voice",
+        "title": "Active and Passive Voice",
+        "source": "English Grammar and Composition 9?10 (PECTAA supplementary textbook, grade scope on PDF page 6)",
+        "page": null,
+        "topics": [
+          "Active Voice",
+          "Passive Voice",
+          "Changing Active to Passive"
+        ]
+      },
+      {
+        "number": "grammar-story-writing",
+        "title": "Story Writing",
+        "source": "English Grammar and Composition 9?10 (PECTAA supplementary textbook, grade scope on PDF page 6)",
+        "page": null,
+        "topics": [
+          "Planning a Story",
+          "Developing a Narrative"
+        ]
+      },
+      {
+        "number": "grammar-letters",
+        "title": "Letters, Applications and Invitations",
+        "source": "English Grammar and Composition 9?10 (PECTAA supplementary textbook, grade scope on PDF page 6)",
+        "page": null,
+        "topics": [
+          "Letter Writing",
+          "Application Writing",
+          "Invitation Writing"
+        ]
+      },
+      {
+        "number": "grammar-dialogue",
+        "title": "Dialogue Writing",
+        "source": "English Grammar and Composition 9?10 (PECTAA supplementary textbook, grade scope on PDF page 6)",
+        "page": null,
+        "topics": [
+          "Planning and Writing a Dialogue"
+        ]
+      },
+      {
+        "number": "grammar-comprehension",
+        "title": "Comprehension Passages",
+        "source": "English Grammar and Composition 9?10 (PECTAA supplementary textbook, grade scope on PDF page 6)",
+        "page": null,
+        "topics": [
+          "Reading a Passage",
+          "Answering Comprehension Questions"
+        ]
+      }
+    ]
+  },
+  {
+    "subject": "Mathematics",
+    "grade": "Class 9",
+    "source": "Math 9 EM.pdf",
+    "chapters": [
+      {
+        "number": "1",
+        "title": "Real Numbers",
+        "page": "1",
+        "topics": [
+          "Introduction to Real Numbers",
+          "Radical Expressions",
+          "Applications of Real Numbers in Daily Life"
+        ]
+      },
+      {
+        "number": "2",
+        "title": "Logarithms",
+        "page": "21",
+        "topics": [
+          "Scientific Notation",
+          "Logarithm",
+          "Common Logarithm",
+          "Laws of Logarithms"
+        ]
+      },
+      {
+        "number": "3",
+        "title": "Sets and Functions",
+        "page": "37",
+        "topics": [
+          "Mathematics as the Study of Patterns, Structures and Relationships",
+          "Basic Definitions of Sets",
+          "Sets and Venn Diagrams",
+          "Operations on Three Sets",
+          "Properties of Union and Intersection",
+          "Real-World Applications of Sets",
+          "Binary Relations",
+          "Relations as Tables, Ordered Pairs and Graphs",
+          "Functions, Domain and Range",
+          "Function Notation",
+          "Linear and Quadratic Functions"
+        ]
+      },
+      {
+        "number": "4",
+        "title": "Factorization and Algebraic Manipulation",
+        "page": "65",
+        "topics": [
+          "Identifying Common Factors and Trinomials",
+          "Factoring Trinomials",
+          "Factorizing Quadratic and Cubic Algebraic Expressions",
+          "Highest Common Factor and Least Common Multiple of Algebraic Expressions",
+          "Relationship Between HCF and LCM",
+          "Square Root of an Algebraic Expression"
+        ]
+      },
+      {
+        "number": "5",
+        "title": "Linear Equations and Inequalities",
+        "page": "82",
+        "topics": [
+          "Linear Equation",
+          "Linear Inequalities",
+          "Feasible Solution"
+        ]
+      },
+      {
+        "number": "6",
+        "title": "Trigonometry",
+        "page": "97",
+        "topics": [
+          "Identifying Angles in Standard Position",
+          "Positive and Negative Angles",
+          "Coterminal Angles",
+          "Degree Measurement",
+          "Degrees, Minutes and Seconds",
+          "Circular Measure in Radians",
+          "Trigonometric Ratios",
+          "Trigonometric Ratios of Acute Angles",
+          "Trigonometric Ratios of Complementary Angles",
+          "Trigonometric Identities",
+          "Trigonometric Ratios of Special Angles",
+          "Solution of a Triangle",
+          "Angles of Elevation and Depression"
+        ]
+      },
+      {
+        "number": "7",
+        "title": "Coordinate Geometry",
+        "page": "123",
+        "topics": [
+          "Coordinate Plane",
+          "Distance Formula",
+          "Midpoint Formula",
+          "Equation of a Straight Line",
+          "Slope or Gradient",
+          "Lines Parallel to the Coordinate Axes",
+          "Standard Forms of the Equation of a Straight Line",
+          "Linear Equations in Two Variables and Their Graphs",
+          "Converting the General Equation to Standard Forms",
+          "Applications of Coordinate Geometry in Real-Life Situations"
+        ]
+      },
+      {
+        "number": "8",
+        "title": "Logic",
+        "page": "147",
+        "topics": [
+          "Statement",
+          "Logical Operators",
+          "Negation and Conjunction",
+          "Disjunction",
+          "Implication and Equivalence",
+          "Truth Tables",
+          "Mathematical Proof",
+          "Theorems, Conjectures and Axioms",
+          "Deductive Proof"
+        ]
+      },
+      {
+        "number": "9",
+        "title": "Similar Figures",
+        "page": "161",
+        "topics": [
+          "Similarity of Polygons",
+          "Area of Similar Figures",
+          "Volume of Similar Solids",
+          "Geometrical Properties of Polygons and their Applications"
+        ]
+      },
+      {
+        "number": "10",
+        "title": "Graphs of Functions",
+        "page": "185",
+        "topics": [
+          "Functions and their Graphs",
+          "Exponential Growth or Decay of a Practical Phenomenon through its Graph"
+        ]
+      },
+      {
+        "number": "11",
+        "title": "Loci and Construction",
+        "page": "200",
+        "topics": [
+          "Construction of Triangles",
+          "Perpendicular Bisectors and Medians of a Triangle",
+          "Angle Bisector of a Triangle",
+          "Altitudes of a Triangle",
+          "Loci and Construction",
+          "Loci in Two Dimensions",
+          "Intersection of Loci",
+          "Real-Life Applications of Loci"
+        ]
+      },
+      {
+        "number": "12",
+        "title": "Information Handling",
+        "page": "215",
+        "topics": [
+          "Ungrouped and Grouped Data",
+          "Measures of Location (Central Tendency)"
+        ]
+      },
+      {
+        "number": "13",
+        "title": "Probability",
+        "page": "243",
+        "topics": [
+          "Single Event",
+          "Probability of an Event Not Occurring",
+          "Real-Life Problems Involving Probability",
+          "Relative Frequency as an Estimate of Probability",
+          "Real-Life Applications of Relative Frequency",
+          "Expected Frequency",
+          "Real-Life Applications of Expected Frequency"
+        ]
+      }
+    ]
+  },
+  {
+    "subject": "Mathematics",
+    "grade": "Class 10",
+    "source": "Mthematics 10.pdf",
+    "chapters": [
+      {
+        "number": "1",
+        "title": "Complex Numbers",
+        "page": "1",
+        "topics": [
+          "Complex Numbers",
+          "Rectangular Form of a Complex Number",
+          "Equality of Complex Numbers",
+          "Algebraic Operations on Complex Numbers",
+          "Addition of Complex Numbers",
+          "Subtraction of Complex Numbers",
+          "Multiplication of Complex Numbers",
+          "Division of Complex Numbers",
+          "Properties of Complex Numbers",
+          "Multiplicative Inverse",
+          "Complex or Argand Plane",
+          "Conjugate of a Complex Number",
+          "Geometric Representation of the Conjugate",
+          "Properties of Complex Conjugate",
+          "Modulus of a Complex Number",
+          "Properties of the Modulus of a Complex Number",
+          "Real and Imaginary Parts of a Complex Number",
+          "Simultaneous Linear Equations with Complex Coefficients"
+        ]
+      },
+      {
+        "number": "2",
+        "title": "Quadratic Equations and Inequalities",
+        "page": "22",
+        "topics": [
+          "Quadratic Equations",
+          "Factorization Method",
+          "Completing the Square",
+          "Quadratic Formula",
+          "Solving Quadratic Equations by Graphs",
+          "Finding Points of Intersection Graphically",
+          "Intersections of Two Linear Functions",
+          "Graphical Intersection of Linear and Quadratic Functions",
+          "Relationship Between Roots and Coefficients",
+          "Forming a Quadratic Equation from its Roots",
+          "Discriminant",
+          "Nature of the Roots",
+          "Solving Quadratic Inequalities in One Unknown",
+          "Applications of Quadratic Equations"
+        ]
+      },
+      {
+        "number": "3",
+        "title": "Matrices and Determinants",
+        "page": "47",
+        "topics": [
+          "Matrices",
+          "Rows and Columns of a Matrix",
+          "Elements or Entries",
+          "Order or Size of a Matrix",
+          "Equal Matrices",
+          "Types of Matrices",
+          "Algebraic Operations on Matrices",
+          "Multiplication of a Matrix by a Scalar",
+          "Addition of Matrices",
+          "Laws of Matrix Addition",
+          "Additive Identity and Additive Inverse",
+          "Multiplication of Matrices",
+          "Laws of Matrix Multiplication",
+          "Determinant of a Matrix",
+          "Singular and Non-Singular Matrices",
+          "Multiplicative Inverse of a Non-Singular Matrix",
+          "Adjoint Method",
+          "Solving Simultaneous Linear Equations",
+          "Matrix Inversion Method",
+          "Cramer's Rule",
+          "Applications of Matrices"
+        ]
+      },
+      {
+        "number": "4",
+        "title": "Functions and Graphs",
+        "page": "81",
+        "topics": [
+          "Operations on Functions",
+          "Composition of Functions",
+          "Vertical Line Test",
+          "Horizontal Line Test",
+          "Graphs of Absolute Value Functions",
+          "Solving Absolute Value Linear Inequalities",
+          "Real-Life Problems Involving Functions"
+        ]
+      },
+      {
+        "number": "5",
+        "title": "Algebraic Fractions",
+        "page": "97",
+        "topics": [
+          "Algebraic Fractions",
+          "Rational Expressions",
+          "Simplification of Rational Expressions",
+          "Manipulation of Rational Expressions",
+          "Addition and Subtraction of Rational Expressions",
+          "Multiplication and Division of Rational Expressions",
+          "Solving Rational Equations",
+          "Real-World Problems"
+        ]
+      },
+      {
+        "number": "6",
+        "title": "Vectors in Plane",
+        "page": "111",
+        "topics": [
+          "Rectangular Coordinate Plane",
+          "Scalars and Vectors",
+          "Vectors as Directed Line Segments",
+          "Vectors and Coordinates",
+          "Position Vectors",
+          "Magnitude of a Vector",
+          "Scalar Multiplication of a Vector",
+          "Unit Vectors",
+          "Addition of Vectors",
+          "Difference of Two Vectors",
+          "Representing a Vector Using Two Vectors",
+          "Translation by a Vector",
+          "Geometric Problems Involving Vectors"
+        ]
+      },
+      {
+        "number": "7",
+        "title": "Trigonometry",
+        "page": "125",
+        "topics": [
+          "Trigonometric Ratios and Functions",
+          "Trigonometric Values for Special Angles",
+          "Trigonometric Ratios of 0?, 90? and 180?",
+          "Extending Sine and Cosine to Angles up to 180?",
+          "Oblique Triangles",
+          "Sine Rule",
+          "Cosine Rule",
+          "Area of a Triangle",
+          "Trigonometry in Real Life",
+          "Trigonometric Problems in Three Dimensions",
+          "Three-Figure Bearings"
+        ]
+      },
+      {
+        "number": "8",
+        "title": "Chords and Arcs of a Circle",
+        "page": "143",
+        "topics": [
+          "Theorems on Circles",
+          "A Circle Through Three Non-Collinear Points",
+          "Perpendicular from the Centre to a Chord",
+          "Chords Equidistant from the Centre",
+          "Theorems on Congruent Arcs, Chords and Central Angles"
+        ]
+      },
+      {
+        "number": "9",
+        "title": "Tangent and Angles of a Circle",
+        "page": "155",
+        "topics": [
+          "Tangent to a Circle",
+          "The Tangent and Radius at the Point of Contact",
+          "Equal Tangents from an External Point",
+          "Externally and Internally Touching Circles",
+          "Central and Inscribed Angles",
+          "Opposite Angles of a Cyclic Quadrilateral",
+          "Area of a Sector and Arc Length"
+        ]
+      },
+      {
+        "number": "10",
+        "title": "Practical Geometry of Circles",
+        "page": "168",
+        "topics": [
+          "Construction of a Circle",
+          "Locating the Centre of a Circle",
+          "Constructing a Circle through Three Non-Collinear Points",
+          "Completing a Circle from an Arc by Finding its Centre",
+          "Completing a Circle from a Given Arc Without Finding its Centre",
+          "Constructing Tangents to Circles"
+        ]
+      },
+      {
+        "number": "11",
+        "title": "Information Handling",
+        "page": "176",
+        "topics": [
+          "Construction of Cumulative Frequencies",
+          "Cumulative Frequency Polygon or Ogive",
+          "Construction of an Ogive",
+          "Box-and-Whisker Plot",
+          "Scatter Diagram",
+          "Variance and Standard Deviation",
+          "Variance and Standard Deviation for Grouped Data"
+        ]
+      },
+      {
+        "number": "12",
+        "title": "Probability",
+        "page": "196",
+        "topics": [
+          "Outcomes and Sample Spaces",
+          "Combined Events",
+          "Types of Combined Events",
+          "Mutually Exclusive Events",
+          "Tree Diagrams",
+          "Sample Space Diagrams",
+          "Possibility Diagrams",
+          "Addition Law of Probability",
+          "Addition Law for Non-Mutually Exclusive Events",
+          "Venn Diagrams",
+          "Multiplication Law of Probability"
+        ]
+      }
+    ]
+  },
+  {
+    "subject": "Physics",
+    "grade": "Class 9",
+    "source": "Phyics 9 Complete book for watermark_compressed.pdf",
+    "chapters": [
+      {
+        "number": "1",
+        "title": "Physical Quantities and Measurements",
+        "page": "5",
+        "topics": [
+          "Physical and Non-Physical Quantities",
+          "Base and Derived Physical Quantities",
+          "International System of Units",
+          "Scientific Notation",
+          "Length Measuring Instruments",
+          "Mass Measuring Instruments",
+          "Time Measuring Instruments",
+          "Volume Measuring Instruments",
+          "Errors in Measurements",
+          "Uncertainty in a Measurement",
+          "Significant Figures",
+          "Precision and Accuracy",
+          "Rounding Off the Digits"
+        ]
+      },
+      {
+        "number": "2",
+        "title": "Kinematics",
+        "page": "28",
+        "topics": [
+          "Scalars and Vectors",
+          "Rest and Motion",
+          "Types of Motion",
+          "Distance and Displacement",
+          "Speed and Velocity",
+          "Acceleration",
+          "Graphical Analysis of Motion",
+          "Gradient of a Distance-Time Graph",
+          "Speed-Time Graph",
+          "Gradient of a Speed-Time Graph",
+          "Area Under a Speed-Time Graph",
+          "Solving Problems for Motion Under Gravity",
+          "Free Fall Acceleration"
+        ]
+      },
+      {
+        "number": "3",
+        "title": "Dynamics",
+        "page": "52",
+        "topics": [
+          "Concept of Force",
+          "Fundamental Forces",
+          "Forces in a Free-Body Diagram",
+          "Newton's Laws of Motion",
+          "Limitations of Newton's Laws of Motion",
+          "Mass and Weight",
+          "Mechanical and Electronic Balances",
+          "Friction",
+          "Momentum and Impulse",
+          "Principle of Conservation of Momentum"
+        ]
+      },
+      {
+        "number": "4",
+        "title": "Turning Effects of Force",
+        "page": "80",
+        "topics": [
+          "Like and Unlike Parallel Forces",
+          "Addition of Forces",
+          "Turning Effect of a Force",
+          "Resolution of Vectors",
+          "Determination of a Force from its Perpendicular Components",
+          "Principle of Moments",
+          "Centre of Gravity and Centre of Mass",
+          "Equilibrium",
+          "Conditions of Equilibrium",
+          "States of Equilibrium",
+          "Improvement of Stability",
+          "Application of Stability in Real Life",
+          "Centripetal Force"
+        ]
+      },
+      {
+        "number": "5",
+        "title": "Work, Energy and Power",
+        "page": "105",
+        "topics": [
+          "Work",
+          "Energy",
+          "Conservation of Energy",
+          "Sources of Energy",
+          "Renewable and Non-Renewable Sources",
+          "The Advantages and Disadvantages of Methods of Energy Production",
+          "Power",
+          "Efficiency"
+        ]
+      },
+      {
+        "number": "6",
+        "title": "Mechanical Properties of Matter",
+        "page": "127",
+        "topics": [
+          "Deformation of Solids",
+          "Hooke's Law",
+          "Density",
+          "Pressure",
+          "Pressure in Liquids",
+          "Atmospheric Pressure",
+          "Measurement of Atmospheric Pressure",
+          "Measurement of Pressure by Manometer",
+          "Pascal's Law"
+        ]
+      },
+      {
+        "number": "7",
+        "title": "Thermal Properties of Matter",
+        "page": "148",
+        "topics": [
+          "Kinetic Molecular Theory of Matter",
+          "Temperature and Heat",
+          "Thermometers",
+          "Sensitivity, Range and Linearity of Thermometers",
+          "Structure of a Liquid-in-Glass Thermometer"
+        ]
+      },
+      {
+        "number": "8",
+        "title": "Magnetism",
+        "page": "161",
+        "topics": [
+          "Magnetic Materials",
+          "Properties of Magnets",
+          "Induced Magnetism",
+          "Temporary and Permanent Magnets",
+          "Magnetic Fields",
+          "Uses of Permanent Magnets",
+          "Electromagnets",
+          "Domain Theory of Magnetism",
+          "Magnetisation and Demagnetisation",
+          "Applications of Magnets in Recording Technology",
+          "Soft Iron as Magnetic Shield"
+        ]
+      },
+      {
+        "number": "9",
+        "title": "Nature of Science",
+        "page": "181",
+        "topics": [
+          "Scope of Physics",
+          "Branches of Physics",
+          "Interdisciplinary Nature of Physics",
+          "Interdisciplinary Research",
+          "Scientific Method",
+          "Scientific Base of Technologies and Engineering"
+        ]
+      }
+    ]
+  },
+  {
+    "subject": "Physics",
+    "grade": "Class 10",
+    "source": "Physics 10  EM web version.pdf",
+    "chapters": [
+      {
+        "number": "10",
+        "title": "Thermal Physics",
+        "page": "1",
+        "topics": [
+          "Thermal Expansion",
+          "Thermal Expansion in Solids",
+          "Thermal Expansion in Liquids",
+          "Thermal Expansion in Gases",
+          "Specific Heat Capacity",
+          "Specific Heat Capacity of Solids",
+          "Latent Heat",
+          "Latent Heat of Fusion",
+          "Latent Heat of Vaporization"
+        ]
+      },
+      {
+        "number": "11",
+        "title": "Transfer of Thermal Energy",
+        "page": "13",
+        "topics": [
+          "Conduction",
+          "Thermal Conduction in Solids",
+          "Convection in liquids and Gases",
+          "Heat Transfer through Radiation",
+          "Applications of Heat Transfer",
+          "Greenhouse Effect"
+        ]
+      },
+      {
+        "number": "12",
+        "title": "Waves",
+        "page": "25",
+        "topics": [
+          "Waves and Nature of Waves",
+          "Water Wave Experiment to Demonstrate Wave Motion",
+          "Types of Waves",
+          "Mechanical Waves",
+          "Electromagnetic Waves",
+          "Types of Mechanical Waves",
+          "Terms and Parameters of Waves",
+          "Seismic Waves"
+        ]
+      },
+      {
+        "number": "13",
+        "title": "Sound",
+        "page": "35",
+        "topics": [
+          "Production and Propagation of sound",
+          "Propagation of Sound",
+          "Longitudinal Nature of Sound Waves",
+          "Speed of Sound",
+          "Characteristics of Sound",
+          "Loudness",
+          "Musical Sounds and Noise",
+          "Reflection of Sound (Echo)",
+          "Audible Frequency",
+          "Acoustic Protection of Buildings"
+        ]
+      },
+      {
+        "number": "14",
+        "title": "Light",
+        "page": "48",
+        "topics": [
+          "Reflection of Light",
+          "Finding the Image Position in a Plane Mirror",
+          "Speed of Light in a Medium",
+          "Refraction of Light",
+          "Refractive Index",
+          "Refraction Through Prism",
+          "Total Internal Reflection",
+          "Image Formation in a Normal Eye",
+          "Short-Sightedness (Myopia) and Its Correction",
+          "Long-Sightedness (Hypermetropia) and Its Correction",
+          "Dispersion of Light by Prism"
+        ]
+      },
+      {
+        "number": "15",
+        "title": "Electrostatics",
+        "page": "62",
+        "topics": [
+          "Electric Charge",
+          "Electrostatic induction",
+          "Coulomb's Law",
+          "Electric Field",
+          "Conduction of Electric Charges"
+        ]
+      },
+      {
+        "number": "16",
+        "title": "Electricity",
+        "page": "74",
+        "topics": [
+          "Electric Current",
+          "Types of Electric Current",
+          "Ammeter",
+          "Electromotive Force and Potential Difference",
+          "Potential Difference",
+          "Voltmeter",
+          "Total E.M.F. of Series Connected Sources",
+          "E.M.F. of Identical Sources Connected In Parallel",
+          "Ohm's Law",
+          "Combination of Resistances",
+          "Series Combination of Resistors",
+          "Parallel Combination of Resistors",
+          "Effect of Temperature on Resistance of a Conductor",
+          "Potential Divider Circuit",
+          "Kilowatt-hour",
+          "Electric Power",
+          "Household Circuits and Safety Measures"
+        ]
+      },
+      {
+        "number": "17",
+        "title": "Electromagnetism",
+        "page": "92",
+        "topics": [
+          "Magnetic Effects of Steady Current",
+          "Magnetic Field B Due to Current in a Straight Wire",
+          "Magnetic Field Due to Current in a Solenoid",
+          "Direction of the Magnetic Field of a Current-Carrying Wire",
+          "Force on a Current-Carrying Conductor in a Magnetic Field",
+          "Properties of Magnetic Field Lines",
+          "Turning Effect on a Current-Carrying Coil in Magnetic Field",
+          "Electric Motor"
+        ]
+      },
+      {
+        "number": "18",
+        "title": "Electromagnetic Induction",
+        "page": "101",
+        "topics": [
+          "Electromagnetic Induction",
+          "Faraday?s Law of Electromagnetic Induction",
+          "A.C. Generator",
+          "Transformer"
+        ]
+      },
+      {
+        "number": "19",
+        "title": "Nuclear Physics",
+        "page": "111",
+        "topics": [
+          "Atomic Nucleus",
+          "Charge Number and Mass Number",
+          "Isotopes",
+          "Radioactivity",
+          "Ionizing Effects and Penetrating Powers",
+          "Radioactive Decay",
+          "Nuclear Reactions",
+          "Fission Reaction",
+          "Nuclear Fusion",
+          "Interconversion of Matter and Energy",
+          "Einstein's Equation and Energy Calculation",
+          "Half-Life",
+          "Carbon Dating",
+          "Effects and Uses of Nuclear Radiation",
+          "Effects of Nuclear Radiation",
+          "Radiation Exposure",
+          "Background Radiation",
+          "Sources of Radiation"
+        ]
+      }
+    ]
+  }
+]

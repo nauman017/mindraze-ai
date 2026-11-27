@@ -1,14 +1,16 @@
 ﻿"use client";
 
 import Link from "next/link";
-import { BookOpen, BrainCircuit, ChartNoAxesCombined, FileText, ListChecks, Sparkles } from "lucide-react";
+import { BookOpen, BrainCircuit, ChartNoAxesCombined, FileText, Flame, ListChecks, Sparkles } from "lucide-react";
 import { coursePath, dateLabel, percent, recommendations } from "@/lib/study";
 import { LearningArt } from "./landing";
 import { Empty, SubjectIcon } from "./ui";
 import { useWorkspace } from "./workspace";
+import { studyStreak } from "@/lib/streak";
 
 export function Dashboard() {
-  const { catalog, workspace } = useWorkspace();
+  const { catalog, workspace, today, syncing } = useWorkspace();
+  const streak = studyStreak(workspace, today);
   const courses = catalog.filter((course) => course.status === "published" && workspace.enrollments.includes(course.id))
     .sort((first, second) => Number(second.grade === workspace.profile.grade) - Number(first.grade === workspace.profile.grade));
   const nextCourse = courses.find((course) => course.chapters.some((chapter) => !workspace.completed[course.id + "/" + chapter.id]));
@@ -37,9 +39,16 @@ export function Dashboard() {
         </div></section>
       </div>
       <aside className="dashboard-rail">
+        <section className="panel streak-panel"><div className="section-heading"><h2>Study streak</h2><span className="feature-icon"><Flame size={20} aria-hidden /></span></div>
+          {syncing ? <p role="status">Loading saved study activity…</p> : <>
+            <p><strong>{streak.current} {streak.current === 1 ? "day" : "days"}</strong>{streak.studiedToday ? " · Studied today" : ""}</p>
+            <ul className="streak-week" aria-label="Study activity in the last seven days">{streak.week.map(({ label, active }, index) => <li key={index} data-active={active}><span aria-label={active ? "Studied" : "No activity"}>{active ? "✓" : "·"}</span>{label}</li>)}</ul>
+          </>}
+          <p>Finish a chapter or submit a quiz to count a study day.</p>
+        </section>
         <section className="panel activity-panel"><div className="section-heading"><h2>Your activity</h2><span className="feature-icon mint"><ChartNoAxesCombined size={19} /></span></div><dl className="stats-list"><div><dt>Courses enrolled</dt><dd>{workspace.enrollments.length}</dd></div><div><dt>Chapters completed</dt><dd>{Object.keys(workspace.completed).length}</dd></div><div><dt>Quiz attempts</dt><dd>{workspace.attempts.length}</dd></div></dl><Link className="text-link" href="/progress">View my progress</Link></section>
         <section className="panel"><div className="section-heading"><h2>Recent result</h2></div>{recent ? <><strong>{recent.title}</strong><p>{recent.graded ? percent(recent.correct, recent.graded) + "%" : "Self-review"} · {dateLabel(recent.date)}</p><Link className="text-link" href={"/practice?attempt=" + recent.id}>Review answers</Link></> : <p>Your most recent quiz score will appear here after you finish an attempt.</p>}</section>
-        <section className="panel recommendation"><span className="feature-icon"><BookOpen size={19} /></span><h2>Up next</h2>{recommended ? <><p>Revisit {recommended.topic}. Your recent accuracy was {percent(recommended.correct, recommended.graded)}%.</p><Link className="text-link" href={"/practice?subject=" + recommended.subject}>Review with practice</Link></> : <><p>{next ? "Continue the next unfinished chapter in your course." : "Try a short quiz to see which topics you already understand."}</p><Link className="text-link" href={nextCourse ? coursePath(nextCourse) : "/practice"}>{nextCourse ? "Open course" : "Find a quiz"}</Link></>}</section>
+        <section className="panel recommendation"><span className="feature-icon"><BookOpen size={19} /></span><h2>Up next</h2>{recommended ? <><p>Revisit {recommended.topic}. Your recent accuracy was {percent(recommended.correct, recommended.graded)}%.</p><Link className="text-link" href={"/practice?" + new URLSearchParams({ subject: recommended.subject, topic: recommended.topic })}>Review with practice</Link></> : <><p>{next ? "Continue the next unfinished chapter in your course." : "Try a short quiz to see which topics you already understand."}</p><Link className="text-link" href={nextCourse ? coursePath(nextCourse) : "/practice"}>{nextCourse ? "Open course" : "Find a quiz"}</Link></>}</section>
       </aside>
     </div>
   </>;

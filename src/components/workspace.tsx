@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { authRequest, identityFrom, nativeBackend, studyRequest, type Identity, type Session } from "@/lib/services";
@@ -53,21 +53,46 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState("system");
   const [storageError, setStorageError] = useState(false);
   const [today, setToday] = useState("");
+  useEffect(() => {
+    const timer = window.setInterval(() => setToday(new Date().toISOString()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
   const identityEpoch = useRef(0);
   const [epoch, setEpoch] = useState(0);
 
   function loadIdentity(identity: Identity, currentSession: Session | null) {
     const version = ++identityEpoch.current;
     setEpoch(version);
-    const restored = read("mindraze.workspace." + identity.id, emptyWorkspace(identity.name, new Date().toISOString()));
+    const defaults = emptyWorkspace(identity.name, new Date().toISOString());
+    if (identity.grade) defaults.profile.grade = identity.grade;
+    const stored = read("mindraze.workspace." + identity.id, defaults);
+    const restored = {
+      ...stored,
+      ...(nativeBackend && currentSession ? { enrollments: [], completed: {}, attempts: [] } : {}),
+      courseStartingPoints: { ...stored.courseStartingPoints, ...identity.courseStartingPoints },
+      messages: {},
+      tutorChats: stored.profile.retainTutor ? (stored.tutorChats ?? []).slice(0, 3) : [],
+    };
     setWorkspace(restored);
-    setCatalog(identity.demo ? read("mindraze.demo.catalog", initialCourses) : initialCourses);
+    const demoCatalog = identity.demo ? read("mindraze.demo.catalog", [] as Course[]) : [];
+    setCatalog([
+      ...initialCourses.map((course) => {
+        const saved = demoCatalog.find((item) => item.id === course.id);
+        return saved ? { ...saved, chapters: course.chapters, textbook: course.textbook, status: course.status === "archived" ? course.status : saved.status } : course;
+      }),
+      ...demoCatalog.filter((course) => !initialCourses.some((builtIn) => builtIn.id === course.id)),
+    ]);
     setPlanOptions(identity.demo ? read("mindraze.demo.plans", plans) : plans);
     setSession(currentSession);
     setUser(identity);
     setSyncing(nativeBackend && !!currentSession);
     if (nativeBackend && currentSession) {
       const token = currentSession.access_token;
+      void studyRequest<{ courses: Course[] }>("courses/catalog", {}, token).then(({ courses }) => {
+        if (identityEpoch.current === version) setCatalog(courses);
+      }).catch(() => {
+        if (identityEpoch.current === version) setSessionNotice("The course catalog could not sync. Reopen the workspace to retry.");
+      });
       void Promise.allSettled([
         studyRequest<{ profile: Profile | null }>("profile/get", {}, token),
         studyRequest<{ attempts: Attempt[] }>("practice/history", {}, token),
@@ -91,6 +116,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
             ...current,
             ...(progress.status === "fulfilled" && current.enrollments === restored.enrollments && current.completed === restored.completed ? progress.value : {}),
             profile: current.profile === restored.profile && profile.status === "fulfilled" && profile.value.profile ? profile.value.profile : current.profile,
+            ...(current.profile === restored.profile && profile.status === "fulfilled" && profile.value.profile?.retainTutor === false ? { tutorChats: [] } : {}),
             attempts: [...attempts.values()].sort((a, b) => b.date.localeCompare(a.date)),
             notes: [...notes.values()], sets: [...sets.values()],
           };
@@ -165,8 +191,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         ...workspace,
         notes: workspace.notes.filter((note) => note.revision === undefined),
         sets: workspace.sets.filter((set) => !workspace.notes.some((note) => note.id === set.noteId && note.revision !== undefined)),
-        attempts: workspace.attempts.filter((attempt) => attempt.quizId.startsWith("notes-") &&
-          !workspace.sets.some((set) => "notes-" + set.id === attempt.quizId && workspace.notes.some((note) => note.id === set.noteId && note.revision !== undefined))),
+        enrollments: [],
+        completed: {},
+        attempts: [],
       } : workspace;
       const stored = write("mindraze.workspace." + user.id, cached);
       queueMicrotask(() => setStorageError(!stored));

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Choose a new password | MindRaze AI</title>
+  </head>
+  <body style="margin:0;padding:0;background:#f3f5fc;color:#131d39;font-family:Arial,sans-serif">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f3f5fc">
+      <tr>
+        <td align="center" style="padding:30px 16px">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:540px;background:#ffffff;border:1px solid #dfe5f2;border-radius:14px">
+            <tr>
+              <td style="padding:28px">
+                <p style="margin:0 0 16px;color:#4644bc;font-size:19px;font-weight:bold">MindRaze AI</p>
+                <h1 style="margin:0 0 12px;color:#131d39;font-size:25px;line-height:1.25">Choose a new password</h1>
+                <p style="margin:0;color:#485673;font-size:16px;line-height:1.55">Use the link below to set a new password for your MindRaze AI account.</p>
+                <p style="margin:24px 0"><a href="{{ if .RedirectTo }}{{ .RedirectTo }}{{ else }}{{ .SiteURL }}/reset-password{{ end }}?token_hash={{ .TokenHash }}" style="display:inline-block;background:#4644bc;border-radius:8px;color:#ffffff;padding:12px 22px;font-size:16px;font-weight:bold;text-decoration:none">Reset password</a></p>
+                <p style="margin:22px 0 0;padding-top:16px;border-top:1px solid #dfe5f2;color:#485673;font-size:14px;line-height:1.55">If you did not request a reset, you can ignore this message. Your password stays the same.</p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>
