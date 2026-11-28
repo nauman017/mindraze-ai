@@ -53,7 +53,7 @@ Open http://localhost:3000. **Explore demo** opens the optional browser-local wo
 
    If zero rows appear, check the UID, email and confirmation status before trying again. The role belongs in application metadata, which only trusted admins can edit. The supported Auth Admin API also accepts `app_metadata` for role assignment. [Supabase Auth Admin API](https://supabase.com/docs/reference/javascript/auth-admin-updateuserbyid)
 
-4. Sign out of MindRaze and visit `/admin`. Sign in with the staff account. Choose **Set up an authenticator**, scan the QR code or enter the setup key in an authenticator app, and enter its six-digit code. On later sign-ins, enter a fresh code to unlock the portal. Open **Students** and select a test student. Under **Courses**, edit an existing course or start a draft. Use a blank line between chapters, one topic per line, and indented subtopics. An outline image can be transcribed into the same editor for review.
+4. Sign out of MindRaze and visit `/admin`. Sign in with the staff account. Choose **Set up an authenticator**, scan the QR code or choose **Enter a setup key instead**. Use **Copy setup key**, choose **Time based** in Google Authenticator, and paste only that key. Enter the app’s six-digit code in MindRaze. On later sign-ins, enter a fresh code to unlock the portal. Open **Students** and select a test student. Under **Courses**, edit an existing course or start a draft. Use a blank line between chapters, one topic per line, and indented subtopics. An outline image can be transcribed into the same editor for review.
 5. In a separate browser session, sign in as a regular student and verify that `/admin` refuses access. In the SQL Editor, verify the staff actions are recorded.
 
    ```sql

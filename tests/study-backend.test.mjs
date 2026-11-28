@@ -809,3 +809,18 @@ test("short-answer Physics marking accepts an equivalent speed but still checks 
   assert.equal(result.status, 200);
   assert.deepEqual(result.data.attempt.correctQuestionIds, ["equivalent"]);
 });
+
+test("authenticator setup produces an unpadded Base32 key and a local QR from the same enrollment", () => {
+  const { authenticatorSetup } = load("src/lib/authenticator-setup.ts");
+  const key = "JBSWY3DPEHPK3PXP";
+  const normalized = authenticatorSetup({
+    secret: "jbsw-y3dp ehpk 3pxp=",
+    uri: "otpauth://totp/MindRaze%20AI:qa%40example.test?secret=" + key + "&issuer=MindRaze%20AI",
+  });
+  assert.equal(normalized.key, key);
+  assert.match(normalized.qrImage, /^data:image\/svg\+xml/);
+  assert.match(decodeURIComponent(normalized.qrImage), /<svg/);
+  assert.equal(authenticatorSetup({ secret: key }).key, key);
+  assert.throws(() => authenticatorSetup({ secret: "not:a:base320secret" }), /invalid setup key/);
+  assert.throws(() => authenticatorSetup({ secret: "ABCDEFGHIJKLMNOP", uri: "otpauth://totp/test?secret=" + key }), /do not match/);
+});

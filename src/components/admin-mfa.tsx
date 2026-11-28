@@ -1,16 +1,19 @@
 ﻿import Image from "next/image";
 import { useEffect, useState, type FormEvent } from "react";
 import { useWorkspace } from "@/components/workspace";
+import { authenticatorSetup } from "@/lib/authenticator-setup";
 import { authRequest, type AuthUser, type Session } from "@/lib/services";
 
-type Enrollment = { id: string; totp: { qr_code: string; secret: string } };
+type Enrollment = { id: string; totp?: { uri?: string; secret?: string } };
+type Setup = ReturnType<typeof authenticatorSetup> & { id: string };
 const factorIdPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export function AdminMfa({ token, userId }: { token: string; userId: string }) {
   const { acceptSession, signOut } = useWorkspace();
   const [factorIds, setFactorIds] = useState<string[] | null>(null);
   const [selected, setSelected] = useState("");
-  const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
+  const [enrollment, setEnrollment] = useState<Setup | null>(null);
+  const [keyNotice, setKeyNotice] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -36,8 +39,14 @@ export function AdminMfa({ token, userId }: { token: string; userId: string }) {
     setBusy(true);
     try {
       const result = await authRequest<Enrollment>("factors", "POST", { factor_type: "totp", issuer: "MindRaze AI" }, token);
-      if (!factorIdPattern.test(result.id) || !result.totp?.secret) throw new Error("Supabase could not create the authenticator.");
-      setEnrollment(result);
+      if (!factorIdPattern.test(result.id)) throw new Error("Supabase could not create the authenticator.");
+      try {
+        setEnrollment({ id: result.id, ...authenticatorSetup(result.totp) });
+        setKeyNotice("");
+      } catch (failure) {
+        await authRequest("factors/" + result.id, "DELETE", undefined, token).catch(() => {});
+        throw failure;
+      }
     } catch {
       setError("Could not create an authenticator. Check TOTP in Supabase Auth settings or contact the project owner.");
     } finally { setBusy(false); }
@@ -50,6 +59,7 @@ export function AdminMfa({ token, userId }: { token: string; userId: string }) {
     try {
       await authRequest("factors/" + enrollment.id, "DELETE", undefined, token);
       setEnrollment(null);
+      setKeyNotice("");
       setCode("");
     } catch {
       setError("Could not cancel this setup. Try again, or ask the project owner to clear the pending factor.");
@@ -86,9 +96,19 @@ export function AdminMfa({ token, userId }: { token: string; userId: string }) {
       <button className="button primary" onClick={() => void enroll()} disabled={busy}>{busy ? "Preparing…" : "Set up an authenticator"}</button>
     </div>}
     {enrollment && <div className="form-stack">
-      <p>Scan this code in your authenticator app, or enter the setup key manually. Keep the setup key private.</p>
-      {enrollment.totp.qr_code && <Image src={"data:image/svg+xml;charset=utf-8," + encodeURIComponent(enrollment.totp.qr_code)} alt="Authenticator setup QR code" width={180} height={180} unoptimized />}
-      <p><code>{enrollment.totp.secret}</code></p>
+      <p>Open Google Authenticator and tap <strong>+</strong>. Choose <strong>Scan a QR code</strong> and point your phone at this screen.</p>
+      <Image className="authenticator-qr" src={enrollment.qrImage} alt="Authenticator setup QR code" width={256} height={256} unoptimized />
+      <details>
+        <summary>Enter a setup key instead</summary>
+        <p>In Google Authenticator, choose <strong>Enter a setup key</strong>. Use MindRaze AI as the account name and <strong>Time based</strong> as the key type.</p>
+        <label>Setup key<input value={enrollment.key} readOnly autoComplete="off" spellCheck={false}
+          onFocus={(event) => event.currentTarget.select()} /></label>
+        <button type="button" className="button secondary" onClick={async () => {
+          try { await navigator.clipboard.writeText(enrollment.key); setKeyNotice("Setup key copied. Keep it private."); }
+          catch { setKeyNotice("Select the setup key above and copy it manually."); }
+        }}>Copy setup key</button>
+        {keyNotice && <span role="status">{keyNotice}</span>}
+      </details>
       <div><button className="button secondary" onClick={() => void cancelEnrollment()} disabled={busy}>Cancel setup</button></div>
     </div>}
     {showCode && <form className="form-stack" onSubmit={verify}>
