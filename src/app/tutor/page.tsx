@@ -65,7 +65,7 @@ function Tutor({ grade, initialSubject, initialTopic, initialChapterId, initialC
     const text = draft.trim();
     if (!text || pending.current || !connected) return;
     const allowance = usageAllowance(workspace, planOptions, "tutor", subject);
-    if (!(nativeBackend && connected) && allowance.used >= allowance.limit) { setError("This subject has reached its monthly tutor allowance."); return; }
+    if (!(nativeBackend && connected) && allowance.used >= allowance.limit) { setError("Your plan has reached its monthly tutor allowance."); return; }
     pending.current = true;
     setBusy(true);
     setError("");

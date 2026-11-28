@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { PageHeading } from "@/components/ui";
 import { useWorkspace } from "@/components/workspace";
 import { authRequest, nativeBackend, studyRequest } from "@/lib/services";
-import { grades, type Profile } from "@/lib/study";
+import { grades, profileBioLimit, type Profile } from "@/lib/study";
 
 type CurriculumOption = {
   id: string; academic_year: string; version: string; language: string;
@@ -39,7 +39,7 @@ export default function ProfilePage() {
     if (!draft.name.trim()) { setNotice("Enter a display name."); return; }
     setSaving(true);
     try {
-      const profile = nativeBackend && token ? (await studyRequest<{ profile: Profile }>("profile/save", draft, token)).profile : { ...draft, name: draft.name.trim(), goal: draft.goal.trim() };
+      const profile = nativeBackend && token ? (await studyRequest<{ profile: Profile }>("profile/save", draft, token)).profile : { ...draft, name: draft.name.trim(), goal: draft.goal.trim(), bio: draft.bio?.trim() || undefined };
       update((current) => ({ ...current, profile, messages: {}, tutorChats: profile.retainTutor ? current.tutorChats : [] }));
       setDraft({});
       setNotice("Profile saved.");
@@ -84,6 +84,8 @@ export default function ProfilePage() {
         {curricula.map((item) => <option key={item.id} value={item.id}>{[item.education_boards?.countries?.name, item.education_boards?.name, item.grades?.name, item.subjects?.name, item.academic_year, item.version].filter(Boolean).join(" · ")}</option>)}
       </select></label>}
       {catalogError && <p className="notice warning" role="status">{catalogError}</p>}
+      <label>About me (optional)<textarea rows={3} value={draft.bio ?? ""} maxLength={profileBioLimit} onChange={(event) => edit("bio", event.target.value)} />
+      <small>Share your interests or how you like to study. Leave out contact details. {(draft.bio ?? "").length}/{profileBioLimit}</small></label>
       <label>Learning goal<textarea rows={3} value={draft.goal} maxLength={250} onChange={(event) => edit("goal", event.target.value)} /></label>
       <label className="check"><input type="checkbox" checked={draft.retainTutor} onChange={(event) => edit("retainTutor", event.target.checked)} />Save tutor history on this browser</label>
       {notice && <p className="notice" role="status">{notice}</p>}<div><button className="button primary" disabled={saving}>{saving ? "Saving…" : "Save profile"}</button></div>

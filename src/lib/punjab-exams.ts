@@ -23,12 +23,29 @@ const techBooks: Partial<Record<Subject, { regularTextbook: string; difference: 
   },
 };
 
+const theoryPages: Record<Subject, readonly [number[], number[]]> = {
+  Mathematics: [[18, 19, 20], [14, 15, 16]],
+  English: [[47, 48, 49], [2, 3]],
+  Physics: [[2, 3], [27, 28, 29]],
+  Chemistry: [[10, 11], [56, 57, 58, 59, 60, 61]],
+  Biology: [[29, 30, 31], [38, 39]],
+  "Computer Science": [[2], [48]],
+};
+
+const practicalPages: Partial<Record<Subject, number>> = {
+  Physics: 36, Biology: 46, "Computer Science": 53, Chemistry: 69,
+};
+
 export function punjabExamResources(course: Pick<Course, "grade" | "subject" | "textbook" | "curriculumTrack">) {
   if (!course.textbook) return null;
   const tech = course.grade === "Class 10" && course.curriculumTrack !== "Matric" ? techBooks[course.subject] : undefined;
+  const syllabus = tech ? grade10Tech : course.grade === "Class 10" ? grade10 : course.subject === "Computer Science" ? grade9Computer : grade9;
+  const practical = practicalPages[course.subject];
   return {
     track: tech ? "Matric-Tech" : "Matric",
-    syllabus: tech ? grade10Tech : course.grade === "Class 10" ? grade10 : course.subject === "Computer Science" ? grade9Computer : grade9,
+    syllabus,
+    theory: tech ? [] : theoryPages[course.subject][course.grade === "Class 10" ? 1 : 0].map((page) => ({ page, href: syllabus + "#page=" + page })),
+    practical: !tech && practical ? { page: practical, href: grade10 + "#page=" + practical } : undefined,
     textbookLink: course.grade === "Class 9" && course.subject === "Computer Science" ? computer9Textbook : course.curriculumTrack === "Matric" ? techBooks[course.subject]?.regularTextbook : undefined,
     regular: tech ? { ...tech, syllabus: grade10 } : undefined,
   };
@@ -64,9 +81,10 @@ const exclusions: Record<string, Record<string, true | string[]>> = {
   },
   "biology-10-matric": {
     "punjab-1": ["Nutrition and its Importance", "Disorders of the Digestive System"],
-    "punjab-2": ["Respiratory Disorders"],
+    "punjab-2": ["Respiratory Disorders", "Effects of Smoking on the Respiratory System"],
     "punjab-3": ["Cardiovascular Disorders"],
     "punjab-4": ["Disorders of Kidney"],
+    "punjab-5": ["Background Information"],
     "punjab-6": ["Role of Hormones in Sexual Development"],
     "punjab-7": ["Structure of Chromosome"],
     "punjab-8": ["Introduction of Biotechnology", "Potential Risks of Biotechnology"],
@@ -77,11 +95,11 @@ const exclusions: Record<string, Record<string, true | string[]>> = {
     "punjab-1": ["Mass Measuring Instruments", "Time Measuring Instruments", "Errors in Measurements", "Uncertainty in a Measurement", "Precision and Accuracy"],
     "punjab-2": ["Types of Motion", "Gradient of a Distance-Time Graph", "Gradient of a Speed-Time Graph"],
     "punjab-3": ["Fundamental Forces", "Forces in a Free-Body Diagram", "Limitations of Newton's Laws of Motion", "Mechanical and Electronic Balances"],
-    "punjab-4": ["Centre of Gravity and Centre of Mass", "Improvement of Stability", "Application of Stability in Real Life"],
+    "punjab-4": ["Centre of Gravity and Centre of Mass", "Improvement of Stability", "Application of Stability in Real Life", "Rotational and Translational Motion Comparison"],
     "punjab-5": ["Sources of Energy", "The Advantages and Disadvantages of Methods of Energy Production"],
-    "punjab-6": ["Measurement of Atmospheric Pressure", "Measurement of Pressure by Manometer"],
+    "punjab-6": ["Measurement of Atmospheric Pressure", "Measurement of Pressure by Manometer", "Applications of Hooke’s Law"],
     "punjab-7": ["Kinetic Molecular Theory of Matter", "Sensitivity, Range and Linearity of Thermometers", "Structure of a Liquid-in-Glass Thermometer"],
-    "punjab-8": ["Domain Theory of Magnetism", "Applications of Magnets in Recording Technology", "Soft Iron as Magnetic Shield"],
+    "punjab-8": ["Domain Theory of Magnetism", "Applications of Magnets in Recording Technology", "Soft Iron as Magnetic Shield", "Uses of Permanent Magnets", "Magnetic Relay", "Telephone Receiver", "Alignment of Magnetic Domains"],
     "punjab-9": ["Interdisciplinary Research", "Scientific Base of Technologies and Engineering"],
   },
   "physics-10-matric": {
@@ -89,7 +107,7 @@ const exclusions: Record<string, Record<string, true | string[]>> = {
     "punjab-11": ["Heat Transfer through Radiation"],
     "punjab-12": ["Properties of Waves", "Seismic and Tsunami Waves"],
     "punjab-13": ["Reflection of Sound (Echo)", "Refraction and Diffraction of Sound", "Acoustic Protection of Buildings"],
-    "punjab-14": ["Optical Fibre", "Optical Devices", "Gravitational Lens and Acoustic Lens", "Dispersion of Light by Prism"],
+    "punjab-14": ["Optical Fibre", "Optical Devices", "Gravitational Lens and Acoustic Lens", "Dispersion of Light by Prism", "Refraction Through a Prism", "Total Internal Reflection"],
     "punjab-15": ["Applications of Electrostatics", "Conduction of Electric Charges", "Accumulation of Charges"],
     "punjab-16": ["Combination of Resistances", "Resistor Colour Codes", "Common Use of Electricity", "Household Circuits and Safety Measures"],
     "punjab-17": ["Electric Motor", "Use of Magnetic Effects of Current"],

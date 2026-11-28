@@ -87,7 +87,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       }),
       ...demoCatalog.filter((course) => !initialCourses.some((builtIn) => builtIn.id === course.id)),
     ]);
-    setPlanOptions(identity.demo ? read("mindraze.demo.plans", plans) : plans);
+    const demoPlans = identity.demo ? read("mindraze.demo.plans", [] as Plan[]) : [];
+    setPlanOptions(plans.map((plan) => {
+      const saved = demoPlans.find((item) => item.id === plan.id && item.monthlyPrice === plan.monthlyPrice);
+      return saved ? { ...plan, title: saved.title, tutor: saved.tutor, uploads: saved.uploads, generation: saved.generation } : plan;
+    }));
     setSession(currentSession);
     setUser(identity);
     setSyncing(nativeBackend && !!currentSession);

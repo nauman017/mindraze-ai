@@ -93,7 +93,8 @@ See [Vercel CLI deployment](https://vercel.com/docs/projects/deploy-from-cli), [
 - For each Class 9 and 10 subject, have a reviewer compare the class, track, chapter and topic list, official exam exclusions, and representative generated lessons and quiz marking against the published PECTAA material. See [curriculum provenance and review](docs/curriculum/README.md).
 - Review which data the app stores for students, who can access it, retention and deletion, consent requirements, and how to respond to account or content reports. Confirm backups, restore procedures and a support contact before accepting real student data.
 - Use the Tutor's **Textbook exercise** action for published courses. Paste the exact question, numbers, and any diagram labels. For a photo, use Notes Studio to extract and review the text, then paste it into the Tutor. Compare answers with official marking guidance where available.
-- The current payment and subscription screens are demo workflows. Keep public pricing and billing claims consistent with the features actually available.
+- The landing page, dashboard, and Subscription screen display the same Free, Study ($5), Practice Plus ($9), and Exam Prep ($15) offers. Real accounts keep the server-configured testing limits, and plan switching is available in the demo. Billing and paid entitlements still need integration.
+- Check that an optional bio can be saved and cleared under Profile. It stays on the student's profile and is excluded from the tutor prompt.
 
 ## Brand the account emails
 

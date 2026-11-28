@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import Link from "next/link";
+import { StudyPlans } from "./study-plans";
 import { BookOpen, BrainCircuit, ChartNoAxesCombined, FileText, Flame, ListChecks, Sparkles } from "lucide-react";
 import { coursePath, dateLabel, percent, recommendations } from "@/lib/study";
 import { LearningArt } from "./landing";
@@ -51,5 +52,10 @@ export function Dashboard() {
         <section className="panel recommendation"><span className="feature-icon"><BookOpen size={19} /></span><h2>Up next</h2>{recommended ? <><p>Revisit {recommended.topic}. Your recent accuracy was {percent(recommended.correct, recommended.graded)}%.</p><Link className="text-link" href={"/practice?" + new URLSearchParams({ subject: recommended.subject, topic: recommended.topic })}>Review with practice</Link></> : <><p>{next ? "Continue the next unfinished chapter in your course." : "Try a short quiz to see which topics you already understand."}</p><Link className="text-link" href={nextCourse ? coursePath(nextCourse) : "/practice"}>{nextCourse ? "Open course" : "Find a quiz"}</Link></>}</section>
       </aside>
     </div>
+    <section className="spaced" aria-labelledby="dashboard-plans">
+      <div className="section-heading"><h2 id="dashboard-plans">Study plans</h2><Link href="/subscription">Compare plans</Link></div>
+      <p>Paid packages are available to preview.</p>
+      <StudyPlans />
+    </section>
   </>;
 }

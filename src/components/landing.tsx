@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import Link from "next/link";
+import { StudyPlans } from "./study-plans";
 import { useRouter } from "next/navigation";
 import { useState, type PointerEvent } from "react";
 import { BookOpen, BrainCircuit, GraduationCap, ListChecks, ScanLine, Sparkles } from "lucide-react";
@@ -75,9 +76,10 @@ export function Landing() {
       </div>
     </section>
     <section className="landing-vision" id="vision" aria-labelledby="vision-heading"><div><p className="eyebrow">OUR VISION</p><h2 id="vision-heading">Learning that grows with you.</h2></div><p>Give students a clear path through their own syllabus, with practice that adapts as they learn and answers they can check against their notes.</p></section>
-    <section className="landing-pricing" id="pricing" aria-labelledby="plans-heading"><h2 id="plans-heading">Study plans</h2><div className="grid two">
-      <article className="panel"><h3>Free</h3><p>Explore the learning workspace and available practice.</p><Link href={user ? "/subscription" : "/register"} className="button secondary">Get started</Link></article>
-      <article className="panel"><h3>Premium plans</h3><p>Preview subject and all-course subscriptions. Pricing is still being decided.</p><Link href={user ? "/subscription" : "/login"} className="button secondary">View plans</Link></article>
-    </div></section>
+    <section className="landing-pricing" id="pricing" aria-labelledby="plans-heading">
+      <div className="section-heading"><h2 id="plans-heading">Study plans</h2><Link href={user ? "/subscription" : "/register"} className="button secondary">{user ? "Compare plans" : "Start free"}</Link></div>
+      <p>Compare monthly packages. Paid plans are shown for preview.</p>
+      <StudyPlans />
+    </section>
   </div>;
 }

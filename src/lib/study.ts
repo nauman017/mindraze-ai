@@ -13,7 +13,7 @@ export const formats: Format[] = ["MCQ", "Short answer", "Long answer", "Fill in
 
 export type Chapter = { id: string; title: string; topic: string; objective: string; lesson: string; images?: string[]; topics?: string[]; subtopics?: Record<string, string[]>; suggestedTopics?: string[]; textbookPage?: string | null; textbookSource?: string };
 export type Course = { id: string; subject: Subject; grade: Grade; description: string; status: "draft" | "published" | "archived"; chapters: Chapter[]; textbook?: string; curriculumTrack?: "Matric" | "Matric-Tech" };
-export type Profile = { name: string; grade: Grade; language: string; goal: string; retainTutor: boolean; curriculumId?: string; boardId?: string; avatar?: string };
+export type Profile = { name: string; grade: Grade; language: string; goal: string; bio?: string; retainTutor: boolean; curriculumId?: string; boardId?: string; avatar?: string };
 export type NotePage = { id: string; name: string; text: string; warning?: string };
 export type StudyNote = { id: string; title: string; subject: Subject; pages: NotePage[]; status: "Queued" | "Processing" | "Review required" | "Completed" | "Failed"; processId?: string; revision?: number };
 export type Question = { id: string; prompt: string; options?: string[]; answer: string; explanation: string; subjective?: boolean; page?: number; excerpt?: string };
@@ -23,18 +23,21 @@ export type Attempt = { id: string; quizId: string; title: string; topic: string
 export type Message = { id: string; role: "student" | "tutor"; text: string };
 export type TutorChat = { id: string; subject: Subject; grade: Grade; topic: string; chapterId?: string; courseId?: string; messages: Message[] };
 export type PlanId = "free" | "mathematics" | "english" | "all";
-export type Plan = { id: PlanId; title: string; tutor: number; uploads: number; generation: number };
+export type Plan = { id: PlanId; title: string; monthlyPrice: number; description: string; tutor: number; uploads: number; generation: number };
 export type Subscription = { plan: PlanId; status: "active" | "cancelled"; start: string; end?: string };
 export type Workspace = {
   profile: Profile; enrollments: string[]; completed: Record<string, string>; courseStartingPoints?: Record<string, CourseStartingPoint>; notes: StudyNote[]; sets: StudySet[]; attempts: Attempt[];
   messages: Record<string, Message[]>; tutorChats?: TutorChat[]; subscription: Subscription; subscriptionHistory?: Subscription[]; usage: Record<string, number>; dismissed: string[];
   revisionSchedule?: Record<string, { dueAt: number; reviewedAt: number }>;
 };
+export const profileBioLimit = 280;
+
+// The existing plan IDs keep saved demo selections and past usage compatible.
 export const plans: Plan[] = [
-  { id: "free", title: "Free", tutor: 15, uploads: 5, generation: 10 },
-  { id: "mathematics", title: "Mathematics Premium", tutor: 60, uploads: 20, generation: 40 },
-  { id: "english", title: "English Premium", tutor: 60, uploads: 20, generation: 40 },
-  { id: "all", title: "All Courses Premium", tutor: 100, uploads: 30, generation: 60 },
+  { id: "free", title: "Free", monthlyPrice: 0, description: "Explore all six subjects and try each study tool.", tutor: 30, uploads: 10, generation: 30 },
+  { id: "mathematics", title: "Study", monthlyPrice: 5, description: "Room for regular tutoring, topic practice and notes revision.", tutor: 100, uploads: 25, generation: 60 },
+  { id: "english", title: "Practice Plus", monthlyPrice: 9, description: "Build more quizzes and study sets across your subjects.", tutor: 200, uploads: 50, generation: 125 },
+  { id: "all", title: "Exam Prep", monthlyPrice: 15, description: "The largest allowances for intensive review across all six subjects.", tutor: 350, uploads: 100, generation: 250 },
 ];
 
 const lessons: Record<Subject, Record<Grade, [string, string, string][]>> = {
@@ -158,14 +161,10 @@ export type UsageFeature = "tutor" | "uploads" | "generation";
 
 export function usageAllowance(workspace: Workspace, available: Plan[], feature: UsageFeature, subject: Subject) {
   const subjectId = subject.toLowerCase();
-  const active = workspace.subscription.plan;
-  const scoped = active === "all" || active === subjectId ? active : "free";
-  const plan = available.find((item) => item.id === scoped) ?? plans[0];
+  const plan = available.find((item) => item.id === workspace.subscription.plan) ?? plans[0];
   const prefix = new Date().toISOString().slice(0, 7) + "/" + feature;
   const key = prefix + "/" + subjectId;
-  const used = scoped === "all"
-    ? Object.entries(workspace.usage).filter(([entry]) => entry.startsWith(prefix + "/")).reduce((total, [, value]) => total + value, 0)
-    : workspace.usage[key] ?? 0;
+  const used = Object.entries(workspace.usage).filter(([entry]) => entry.startsWith(prefix + "/")).reduce((total, [, value]) => total + value, 0);
   return { used, key, limit: plan[feature] };
 }
 

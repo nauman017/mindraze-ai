@@ -109,7 +109,12 @@ export function CourseDetail({ subject }: { subject: Subject }) {
         {exam.regular && <><a className="text-link" href={exam.regular.syllabus} target="_blank" rel="noreferrer">Regular Matric exam notice</a><a className="text-link" href={exam.regular.regularTextbook} target="_blank" rel="noreferrer">Regular Matric textbook</a></>}
         <a className="text-link" href={pectaaCatalog} target="_blank" rel="noreferrer">PECTAA textbook catalog</a>
       </div>
-      <p className="meta-line">Topic and exercise checks are in progress. Use the official notice to confirm exam coverage.</p>
+      {exam.theory.length > 0 && <details className="spaced">
+        <summary>2027 topic, exercise and practical exclusions</summary>
+        <p>The official pages list deleted topics, numbered questions, and any partial deletions. The chapter filter hides the headings mapped in MindRaze.</p>
+        <ul className="clean-list">{exam.theory.map(({ page, href }) => <li key={page}><a href={href} target="_blank" rel="noreferrer">Theory exclusions, PDF page {page}</a></li>)}
+          {exam.practical && <li><a href={exam.practical.href} target="_blank" rel="noreferrer">Practical exclusions, PDF page {exam.practical.page}</a></li>}</ul>
+      </details>}
     </section>}
     <section aria-labelledby="course-chapters" className="course-outline">
       <div className="section-heading"><h2 id="course-chapters">Chapters</h2><small>Expand a chapter to choose a topic</small></div>

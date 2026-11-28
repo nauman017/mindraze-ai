@@ -17,6 +17,7 @@ export default function SettingsPage() {
     </div></section>
     {user && !user.demo && <section className="panel form-panel spaced"><h2>Account security</h2><p>Use a link sent to your account email to choose a new password.</p>
       <Link className="button secondary" href="/recover">Change password by email</Link></section>}
+    <section className="panel form-panel spaced"><h2>Study and privacy</h2><p>Update your class, board, biography, and tutor history preference.</p><Link className="button secondary" href="/profile">Manage profile and history</Link></section>
     <section className="panel form-panel spaced"><h2>Session</h2><p>{user?.demo ? "Demo workspace · browser-local study data" : "Signed in as " + user?.email}</p>
       <button className="button secondary" onClick={async () => { await signOut(); router.replace("/welcome"); }}><LogOut size={18} />{user?.demo ? "Exit demo" : "Sign out"}</button>
     </section>

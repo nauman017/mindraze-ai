@@ -755,3 +755,57 @@ test("official 2027 updates cover additional English, Chemistry and Mathematics 
     assert.equal(isExcludedFromPunjabExam(course, chapter, topic), true);
   }
 });
+
+test("profile bio is optional, bounded, saved privately and can be cleared", async (t) => {
+  const changes = [];
+  mockServices(t, (url, options, payload) => {
+    assert.equal(url.pathname, "/rest/v1/study_profiles");
+    assert.equal(options.method, "POST");
+    assert.equal(payload.student_id, alice);
+    changes.push(payload.profile);
+    return new Response(null, { status: 201 });
+  });
+  const profile = { name: "Study Tester", grade: "Class 9", language: "English", retainTutor: false };
+  assert.equal((await call("profile/save", { ...profile, bio: "  I like worked examples. " })).data.profile.bio, "I like worked examples.");
+  assert.equal((await call("profile/save", { ...profile, bio: "a".repeat(281) })).status, 400);
+  assert.equal((await call("profile/save", { ...profile, bio: "" })).data.profile.bio, undefined);
+  assert.equal(changes.length, 2);
+});
+
+test("all regular Matric courses expose official theory pages and practical references where applicable", () => {
+  const { initialCourses } = load("src/lib/study.ts");
+  const { punjabExamResources } = load("src/lib/punjab-exams.ts");
+  const courses = initialCourses.filter((course) => course.status === "published");
+  assert.equal(courses.length, 12);
+  for (const course of courses) {
+    const { theory, practical } = punjabExamResources(course);
+    assert.ok(theory.length);
+    assert.ok(theory.every(({ page, href }) => href.endsWith("#page=" + page)));
+    assert.equal(Boolean(practical), !["Mathematics", "English"].includes(course.subject));
+  }
+});
+
+test("short-answer Physics marking accepts an equivalent speed but still checks direction", async (t) => {
+  let saved;
+  mockServices(t, (url, options, payload) => {
+    if (url.hostname === "ai.invalid") {
+      assert.match(payload.messages[0].content, /Subject rubric for Physics/);
+      assert.deepEqual(JSON.parse(payload.messages[1].content).map(({id}) => id), ["wrong"]);
+      return Response.json({ choices: [{ finish_reason: "stop", message: { content: "[]" } }] });
+    }
+    assert.equal(url.pathname, "/rest/v1/study_attempts");
+    if (options.method === "POST") {
+      saved = { ...payload, created_at: "2026-11-28T00:00:00Z" };
+      return new Response(null, { status: 201 });
+    }
+    return Response.json(saved ? [saved] : []);
+  });
+  const { sealTopicQuiz } = load("src/lib/server/topic-quiz.ts");
+  const submissionId = "30000000-0000-4000-8000-000000000001";
+  const quiz = { ...context, id: "topic-" + submissionId, chapterId: "punjab-2", format: "short-answer", difficulty: "Standard", title: "Velocity",
+    questions: ["equivalent", "wrong"].map((id) => ({ id, prompt: "What is the velocity?", answer: "5 m/s east", explanation: "Give magnitude and direction." })) };
+  const result = await call("practice/submit", { quizId: quiz.id, submissionId, ticket: sealTopicQuiz(alice, quiz, submissionId),
+    responses: { equivalent: "18 km/h east", wrong: "5 m/s west" } });
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.data.attempt.correctQuestionIds, ["equivalent"]);
+});

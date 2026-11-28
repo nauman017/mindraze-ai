@@ -461,3 +461,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); width
 .quiz-scope-list summary { cursor: pointer; font-weight: 650; }
 .quiz-scope-list .check { margin-top: .65rem; padding-inline-start: .5rem; align-items: start; }
 @media (max-width: 760px) { .quiz-setup { grid-template-columns: minmax(0, 1fr); } }
+
+.study-plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 14px; margin-top: 14px; }
+.study-plan-card { display: flex; flex-direction: column; gap: 8px; }
+.study-plan-card h3 { margin: 0; }
+.study-plan-card .study-plan-price strong { font-size: 1.7rem; color: var(--ink); }
+.study-plan-card .study-plan-price { margin: 0; }
+.study-plan-card .button { align-self: flex-start; margin-top: auto; }
