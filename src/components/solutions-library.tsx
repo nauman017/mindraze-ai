@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ChapterSolutions } from "@/components/chapter-solutions";
 import { Empty, TutorLink } from "@/components/ui";
+import { TutorMarkdown } from "@/components/tutor-markdown";
 import { useWorkspace } from "@/components/workspace";
 import { chapterSolutions } from "@/lib/book-solutions";
 import { isExcludedFromPunjabExam, isPunjabCrossUnitReview, isPunjabExerciseExcluded, punjabExamYear, punjabWorksheetExcludedQuestions } from "@/lib/punjab-exams";
@@ -25,12 +26,14 @@ export function SolutionsRoute({ documents: suppliedDocuments }: { documents: So
   const chapter = course?.chapters.find((item) => item.id === chapterId) ?? course?.chapters[0];
   const matchesBook = course?.id === edition?.id && Boolean(chapter && edition?.chapters.some((item) => item.id === chapter.id && item.title === chapter.title && item.textbookSource === chapter.textbookSource));
   const documents = course && chapter && matchesBook ? chapterSolutionDocuments(suppliedDocuments, course.id, chapter.id) : [];
-  const sections = course && chapter && matchesBook ? chapterSolutions(course.id, chapter.id).filter((item) => !documents.some((document) => document.title === item.title)) : [];
+  const sections = course && chapter && matchesBook ? chapterSolutions(course.id, chapter.id).filter((item) => item.worksheetNote || !documents.some((document) => document.title === item.title)) : [];
+  const reviewedWorksheets = new Map(sections.filter((item) => item.worksheetNote).map((item) => [item.title, item]));
   const choices = [
-    ...documents.map(({ file, title, order }) => ({ id: file, title, order })),
-    ...sections.map(({ id, title }) => {
+    ...documents.map(({ file, title, order }) => ({ id: file, title, label: reviewedWorksheets.has(title) ? title + " · PDF worksheet" : title, order })),
+    ...sections.map(({ id, title, worksheetNote }) => {
       const letter = /^Section ([A-E]) ·/.exec(title)?.[1];
-      return { id, title, order: letter ? letter.charCodeAt(0) - 64 : Number(/^Exercise \d+\.(\d+)$/.exec(title)?.[1] ?? 100) };
+      const order = letter ? letter.charCodeAt(0) - 64 : Number(/^Exercise \d+\.(\d+)$/.exec(title)?.[1] ?? 100);
+      return { id, title, label: worksheetNote ? title + " · Reviewed steps" : title, order: worksheetNote ? order - 0.5 : order };
     }),
   ].sort((a, b) => a.order - b.order);
   const chapterExcluded = Boolean(course && chapter && isExcludedFromPunjabExam(course, chapter));
@@ -71,7 +74,7 @@ export function SolutionsRoute({ documents: suppliedDocuments }: { documents: So
         })}
       </select></label>}
       {selected && visibleChoices.length > 1 && <label>Exercise or resource<select value={selected.id} onChange={(event) => updateFilters({ file: event.target.value })}>
-        {visibleChoices.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+        {visibleChoices.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
       </select></label>}
       {(hasExclusions || examFocus) && <label className="check"><input type="checkbox" checked={examFocus} onChange={(event) => updateFilters({ exam: event.target.checked ? "1" : "" })} />Hide confirmed {punjabExamYear} exclusions</label>}
     </div>
@@ -90,6 +93,7 @@ export function SolutionsRoute({ documents: suppliedDocuments }: { documents: So
       </section>}
       {!hideChapter && !hideWorksheet && document && <section className="panel form-stack">
         <div className="section-heading"><h2>{document.title}</h2>{(!examFocus || !worksheetExclusions.length) && <a className="text-link" href={solutionDocumentUrl(document.file)} target="_blank" rel="noreferrer">Open PDF in a new tab</a>}</div>
+        {reviewedWorksheets.has(document.title) && <TutorMarkdown text={reviewedWorksheets.get(document.title)?.worksheetNote ?? ""} />}
         {worksheetExclusions.length > 0 && <p className="meta-line">PECTAA’s {punjabExamYear} notice excludes {worksheetExclusions.length === 1 ? "question " : "questions "}{worksheetExclusions.join(", ")} from this exercise.</p>}
         {examFocus && worksheetExclusions.length > 0 ? <details><summary>Show the complete worksheet, including excluded questions</summary>
           <iframe key={document.file} className="solution-document" src={solutionDocumentUrl(document.file)} title={chapter.title + " · " + document.title} loading="lazy" />

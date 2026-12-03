@@ -112,7 +112,7 @@ const biology = [
     ["4", 24, "Relationship between hypotheses, theories and laws", "A hypothesis is a testable proposal. A theory is a well-supported explanation. A law describes a regular pattern.", "Repeated tests can build support for a broad theory. Measurements can establish a recurring relationship expressed as a law or principle. Although the book presents a progression, evidence does not turn a theory into a law. Explanation and description are different roles."],
     ["5", 24, "Steps for solving a biological problem", "Identify the problem, observe, propose a hypothesis, deduce a prediction, test it, and analyse and report the evidence.", "Keep other variables controlled when possible. Repeat measurements and compare with a suitable control. Decide whether the results support or contradict the prediction and revise the proposal when necessary."],
     ["6", 24, "Historical evidence about the cause of malaria", "Laveran identified malaria parasites in blood. Ross and later researchers established the mosquito’s role in transmission.", "The parasite that causes the disease is distinct from the mosquito that carries it. The findings connected observations in patients to a biological explanation for the geographical and seasonal pattern of illness."],
-    ["7", 24, "Ross’s contribution to understanding malaria", "Ross documented evidence that malaria parasites develop in mosquitoes and helped demonstrate mosquito transmission in a bird malaria model.", "These findings supported the prediction that the mosquito was more than a coincidental presence around illness. The work helped establish the vector explanation alongside evidence from later studies of human malaria."],
+    ["7", 24, "Ross’s contribution to understanding malaria", "Ross found evidence of malaria parasites developing inside mosquitoes and demonstrated mosquito-borne transmission in a bird malaria model. This supported the hypothesis that mosquitoes carry the parasite between hosts.", "1. The hypothesis predicted that the parasite would develop inside the mosquito. Ross found parasite stages in the mosquito and later observed stages associated with its salivary glands.\n2. The sparrow evidence linked mosquito exposure to infection in previously healthy birds. It showed transmission in the bird model.\n3. The conclusion is that the mosquito acts as a vector. The parasite causes the illness. Later studies, rather than the bird experiments alone, established mosquito transmission in humans. See printed pp. 19–20."],
   ]),
   section("biology", "D", "Inquisitive Questions", "Scientific Method", [
     ["1", 24, "Why specialise in branches of biology?", "Specialisation helps researchers develop deeper knowledge and suitable methods for a focused group of questions.", "Botanists study plants, zoologists study animals, and microbiologists study microorganisms. Such expertise improves observation and interpretation. Collaboration lets the branches address questions involving more than one group."],
@@ -1261,7 +1261,7 @@ const biostatistics = [
   ], [], 11),
 ];
 
-const networksTopic = "Introduction to Computer Networks";
+const networksTopic = "Computer Networks";
 const networks = [
   section("computer", "A", "Multiple Choice Questions", networksTopic, [
     ["1", 66, "Main objective of computer networks", "(b) Enable resource sharing and data communication.", "A network lets devices exchange messages and use shared services such as files or printers."],
@@ -2114,10 +2114,10 @@ const chemistryInChapter = [
     ["p. 72", 72, "Sodium and water, melting ice, and reversing an exothermic change", "Sodium reacts rapidly with water and releases heat while forming hydrogen. Melting ice is endothermic. Reversing an exothermic reaction gives an endothermic reaction with the opposite enthalpy change.", "For the same reactant and product states, reversing a thermochemical equation changes the sign of ΔH. Whether the reverse proceeds readily also depends on the conditions and its activation barrier."],
     ["p. 74", 74, "Standard enthalpy of formation of liquid water", "−285.83 kJ/mol for H₂(g) + ½O₂(g) → H₂O(l) at 298.15 K.", "The reference value for forming water vapour is −241.826 kJ/mol. Condensing one mole to liquid at the same temperature releases about 44.00 kJ, so the two steps total about −285.83 kJ/mol. The printed example on this page gives an incorrect comparison value for gaseous water. [NIST gas and liquid formation data](https://webbook.nist.gov/cgi/cbook.cgi?Name=water&cTC=on&cTG=on)"],
     ["p. 76", 76, "Draw an energy profile with zero enthalpy change", "Draw reactants and products at equal heights. Between them, draw a peak to represent the transition state.", "Label the vertical axis enthalpy and the horizontal axis reaction progress. The difference between the endpoints is zero, while the height from the starting level to the peak is a positive activation energy. An energy profile lets you read both quantities."],
-  ]),
+  ], ["p. 72", "p. 74"]),
   inChapter("chemistry", 5, "example", "Bond Energies", [
     ["HI sample", 74, "Estimate the reaction enthalpy for hydrogen iodide formation", "−11 kJ for H₂(g) + I₂(g) → 2HI(g), using the printed bond energies.", "Breaking one H–H and one I–I bond costs 436 + 151 = 587 kJ. Forming two H–I bonds releases 2 × 299 = 598 kJ. Add the signed changes: 587 − 598 = −11 kJ per reaction as written."],
-  ]),
+  ], ["HI sample"]),
   inChapter("chemistry", 6, "activity", "Chemical Equilibrium", [
     ["p. 85", 85, "Interpret the copper sulphate demonstration", "Blue hydrated copper sulphate loses water and becomes pale or white. Droplets may appear on a cooler part of the tube.", "Heating removes water of crystallisation. Cooling dry anhydrous copper sulphate alone does not restore the blue colour. The colour can return where released moisture contacts it again during cooling."],
   ]),
@@ -2192,7 +2192,7 @@ const computerInChapter = [
     ["p. 34", 34, "Model AND, OR and NOT with everyday conditions", "AND requires both conditions, OR requires at least one, and NOT reverses a condition. The classroom AND model lights only when both inputs are 1.", "Check the input pairs 00, 01, 10 and 11. AND gives 0001 in that order, while OR gives 0111. NOT has one input and changes 0 to 1 or 1 to 0."],
     ["p. 42", 42, "Troubleshoot classroom problems and practise safe computer use", "For a frozen program, identify whether the whole computer is affected and record the circumstances. For an unresponsive peripheral, verify power and the connection. For safety, install trusted updates and report suspicious messages.", "Change one variable at a time, then verify normal operation. Use devices assigned by the teacher and document the issue, action and result."],
   ]),
-  inChapter("computer", 3, "activity", "Introduction to Computer Networks", [
+  inChapter("computer", 3, "activity", networksTopic, [
     ["p. 52", 52, "Role-play a network carrying a data packet", "A sender hands over a card with its destination. A switch passes a local packet toward the correct device. A router connects the group’s network to a different network.", "Label each device and represent links with strings. Trace a packet to a local destination and another to a different network to show why the router is needed."],
     ["p. 54", 54, "Build a model of a star topology", "Place a central switch with one link from it to each computer. No computer needs a direct link to every other computer.", "Disconnect one spoke and observe that the others can still reach the switch. If the switch fails, all the spokes lose their path through the centre."],
     ["p. 56", 56, "Show half-duplex communication", "Each person can transmit and receive, but the two take turns. A walkie-talkie is a familiar example.", "Compare half-duplex with simplex, where transmission goes only one way, and full-duplex, where both ends can send simultaneously."],

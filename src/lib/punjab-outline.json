@@ -83,7 +83,8 @@
           "Melting Points of Ionic Compounds",
           "Conduction of Electricity by Ionic Compounds",
           "Soluble and Insoluble Salts",
-          "Preparation of Soluble Salts"
+          "Preparation of Soluble Salts",
+          "Reaction of an Acid with an Insoluble Base"
         ]
       },
       {
@@ -576,7 +577,7 @@
       {
         "number": "1",
         "title": "THE SCIENCE OF BIOLOGY",
-        "page": "1",
+        "page": "5",
         "topics": [
           "Biology and its Branches",
           "Relation of Biology with Other Sciences",
@@ -591,7 +592,7 @@
       {
         "number": "2",
         "title": "BIODIVERSITY",
-        "page": "21",
+        "page": "25",
         "topics": [
           "Biodiversity",
           "Classification",
@@ -607,7 +608,7 @@
       {
         "number": "3",
         "title": "THE CELL",
-        "page": "37",
+        "page": "41",
         "topics": [
           "Cell",
           "Structure of Cell",
@@ -620,7 +621,7 @@
       {
         "number": "4",
         "title": "CELL CYCLE",
-        "page": "59",
+        "page": "63",
         "topics": [
           "Cell Cycle",
           "Mitosis",
@@ -631,7 +632,7 @@
       {
         "number": "5",
         "title": "TISSUES, ORGANS, AND ORGAN SYSTEMS",
-        "page": "75",
+        "page": "79",
         "topics": [
           "Levels of Organization",
           "Organs and Organ Systems in Plants",
@@ -644,7 +645,7 @@
       {
         "number": "6",
         "title": "Biomolecules",
-        "page": "89",
+        "page": "93",
         "topics": [
           "Biomolecules",
           "Carbohydrates",
@@ -657,7 +658,7 @@
       {
         "number": "7",
         "title": "Enzymes",
-        "page": "105",
+        "page": "109",
         "topics": [
           "Metabolism",
           "Enzymes",
@@ -669,7 +670,7 @@
       {
         "number": "8",
         "title": "Bioenergetics",
-        "page": "115",
+        "page": "119",
         "topics": [
           "ATP: The Cell's Energy Currency",
           "Photosynthesis",
@@ -680,7 +681,7 @@
       {
         "number": "9",
         "title": "Plant Physiology",
-        "page": "129",
+        "page": "133",
         "topics": [
           "Nutrition In Plants",
           "Transport in Plants",
@@ -696,7 +697,7 @@
       {
         "number": "10",
         "title": "Reproduction In Plants",
-        "page": "147",
+        "page": "151",
         "topics": [
           "Types of Asexual Reproduction",
           "Artificial Propagation",
@@ -706,7 +707,7 @@
       {
         "number": "11",
         "title": "Biostatistics",
-        "page": "163",
+        "page": "167",
         "topics": [
           "Introduction of Biostatistics",
           "Mean, Median, and Mode",
@@ -785,6 +786,8 @@
           "System and Surroundings",
           "Enthalpy",
           "Exothermic and Endothermic Reactions",
+          "Everyday Applications of Exothermic Reactions",
+          "Bond Energies and Reaction Enthalpy",
           "How Does a Reaction Take Place?",
           "Aerobic and Anaerobic Respiration"
         ]
@@ -2926,7 +2929,7 @@
       },
       {
         "number": "3",
-        "title": "Introduction to Computer Networks",
+        "title": "Computer Networks",
         "page": "47",
         "topics": [
           "Network as a System",

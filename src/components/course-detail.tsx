@@ -116,6 +116,7 @@ export function CourseDetail({ subject, solutionDocuments = [] }: { subject: Sub
         <p>The official pages list deleted topics, numbered questions, and any partial deletions. The chapter filter hides the headings mapped in MindRaze.</p>
         <ul className="clean-list">{exam.theory.map(({ page, href }) => <li key={page}><a href={href} target="_blank" rel="noreferrer">Theory exclusions, PDF page {page}</a></li>)}
           {exam.practical && <li><a href={exam.practical.href} target="_blank" rel="noreferrer">Practical exclusions, PDF page {exam.practical.page}</a></li>}</ul>
+        {exam.practical && <><h3>Excluded practicals for {course.grade}</h3><ul>{exam.practical.excluded.map((name) => <li key={name}>{name}</li>)}</ul></>}
       </details>}
     </section>}
     <section aria-labelledby="course-chapters" className="course-outline">

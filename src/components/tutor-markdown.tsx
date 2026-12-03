@@ -43,8 +43,61 @@ function plot(text: string) {
   } catch { return null; }
 }
 
+const delimitedMath = String.raw`\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\(.+?\\\)|(?<!\\)\$(?!\s)[^\n$]+?(?<!\\)\$`;
+const inlineCode = /\x60[^\x60]+\x60/.source;
+const groupedCommand = /(?:dfrac|tfrac|frac|binom|sqrt|overline|underline)/.source;
+const bareGroupedCommand = String.raw`(?<![\p{L}\p{N}\\])\\{0,2}(${groupedCommand})(?=[ \t]*(?:\{|\[))`;
+const bareOperator = /\\{1,2}(?:times|div|cdot|pm|mp|leq?|geq?|neq|approx|rightarrow|infty|theta|alpha|beta|pi|sigma|sum|prod|int|sin|cos|tan)(?![A-Za-z])/.source;
+
+function bracedEnd(text: string, start: number, limit: number) {
+  if (text[start] !== "{") return -1;
+  let depth = 1;
+  for (let index = start + 1; index < limit && text[index] !== "\n"; index++) {
+    if (text[index] === "\\" && /[{}\\]/.test(text[index + 1] ?? "")) index++;
+    else if (text[index] === "{") depth++;
+    else if (text[index] === "}" && --depth === 0) return index + 1;
+  }
+  return -1;
+}
+
+function recoverBareMath(text: string) {
+  const matches = new RegExp([inlineCode, delimitedMath, bareGroupedCommand, bareOperator].join("|"), "gu");
+  let result = "";
+  let previous = 0;
+  for (let match = matches.exec(text); match; match = matches.exec(text)) {
+    const token = match[0];
+    if (/^[`$]|^\\[[(]/.test(token)) continue;
+    const command = match[1];
+    const limit = Math.min(match.index + 2048, text.length);
+    let end = matches.lastIndex;
+    if (command) {
+      if (command === "sqrt") end += /^[ \t]*\[[^\]\n]{1,32}\]/.exec(text.slice(end, end + 120))?.[0].length ?? 0;
+      const groupCount = /frac$|^binom$/.test(command) ? 2 : 1;
+      for (let group = 0; group < groupCount; group++) {
+        end += /^[ \t]*/.exec(text.slice(end, end + 120))?.[0].length ?? 0;
+        end = bracedEnd(text, end, limit);
+        if (end === -1) break;
+      }
+      if (end === -1) continue;
+    }
+    while (text[end] === "_" || text[end] === "^") {
+      const start = end + 1;
+      const atom = /^(?:\\[A-Za-z]+|\p{L}|\d)/u.exec(text.slice(start, Math.min(limit, start + 120)));
+      const suffix = atom ? start + atom[0].length : bracedEnd(text, start, limit);
+      if (suffix === -1) break;
+      end = suffix;
+    }
+    const source = text.slice(match.index, end);
+    result += text.slice(previous, match.index) + "$" + (source.startsWith("\\") ? source : "\\" + source) + "$";
+    previous = end;
+    matches.lastIndex = end;
+  }
+  return result + text.slice(previous);
+}
+
 function MathText({ tex, display = false }: { tex: string; display?: boolean }) {
-  const source = tex.replace(/\\\\(?=[{}%]|[A-Za-z]+(?:\b|{))/g, "\\").trim();
+  const source = tex.replace(/\\\\(?=[{}%]|[A-Za-z]+(?:\b|{))/g, "\\")
+    .replace(new RegExp(String.raw`(?<![\p{L}\p{N}\\])(${groupedCommand})(?=[ \t]*(?:\{|\[))`, "gu"), "\\$1").trim();
   let html: string;
   try {
     html = katex.renderToString(source, { displayMode: display, trust: false, strict: "ignore", maxExpand: 100, maxSize: 12 });
@@ -55,8 +108,8 @@ function MathText({ tex, display = false }: { tex: string; display?: boolean }) 
 }
 
 export function StudyInline({ text }: { text: string }) {
-  const tokens = /(\x60[^\x60]+\x60|\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\(.+?\\\)|(?<!\\)\$(?!\s)[^\n$]+?(?<!\\)\$|\*\*[^*]+\*\*|\*[^*\n]+\*|<(?:sup|sub)>[^<>]+<\/(?:sup|sub)>|(?<=[\p{L}\p{N}])[_^](?:\{[^{}\n]+\}|[+-]?\d+|\p{L}(?![\p{L}\p{N}])))/gu;
-  return text.split(tokens).filter(Boolean).map((part, index) => {
+  const tokens = new RegExp("(" + [inlineCode, delimitedMath, /\*\*[^*]+\*\*|\*[^*\n]+\*|<(?:sup|sub)>[^<>]+<\/(?:sup|sub)>|(?<=[\p{L}\p{N}])[_^](?:\{[^{}\n]+\}|[+-]?\d+|\p{L}(?![\p{L}\p{N}]))/u.source].join("|") + ")", "gu");
+  return recoverBareMath(text).split(tokens).filter(Boolean).map((part, index) => {
     if (part.startsWith("**") && part.endsWith("**")) return <strong key={index}><StudyInline text={part.slice(2, -2)} /></strong>;
     if (part.startsWith("*") && part.endsWith("*")) return <em key={index}><StudyInline text={part.slice(1, -1)} /></em>;
     if (/^\x60[^\x60]+\x60$/.test(part)) return <code key={index}>{part.slice(1, -1)}</code>;
@@ -79,7 +132,7 @@ export function StudyInline({ text }: { text: string }) {
 function parseTable(lines: string[]) {
   const rows = lines.map((line) => {
     const cells = [""];
-    for (const part of line.split(/(\$[^$]+\$|\\\(.+?\\\)|\x60[^\x60]+\x60|\\\||\|)/g)) {
+    for (const part of recoverBareMath(line).split(/(\$[^$]+\$|\\\(.+?\\\)|\x60[^\x60]+\x60|\\\||\|)/g)) {
       if (part === "|") cells.push("");
       else cells[cells.length - 1] += part === "\\|" ? "|" : part;
     }

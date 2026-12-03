@@ -22,7 +22,7 @@ export type BookSolution = {
   excluded2027?: true;
   exam2027?: { note: string; working: string; answer?: string };
 };
-export type SolutionSection = { id: string; courseId: string; chapterId: string; chapterNumber?: number; title: string; topic: string; book: string; sourceUrl?: string; kind?: "example" | "activity" | "check" | "practical" | "model"; answerPage?: number; answerEndPage?: number; concept: string; items: BookSolution[] };
+export type SolutionSection = { id: string; courseId: string; chapterId: string; chapterNumber?: number; title: string; topic: string; book: string; sourceUrl?: string; kind?: "example" | "activity" | "check" | "practical" | "model"; answerPage?: number; answerEndPage?: number; worksheetNote?: string; concept: string; items: BookSolution[] };
 
 const realNumbers: SolutionSection = {
   id: "math9-exercise-1-1", courseId: "mathematics-9", chapterId: "punjab-1", chapterNumber: 1,

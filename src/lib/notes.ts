@@ -6,8 +6,14 @@ export const maxNotePageCharacters = 16_000;
 // A single UTF-16 code unit can occupy six bytes if escaped in JSON.
 export const maxNoteReviewBytes = maxNotePages * maxNotePageCharacters * 6 + 1024;
 export const maxNoteUploadBytes = 3.5 * 1024 * 1024;
+export const noteUploadLimit = "3.5 MiB";
+export const noteUploadTooLarge = `The selected files exceed the ${noteUploadLimit} total limit. Compress or split the document, or choose smaller or fewer images.`;
 export const maxPageBytes = 5 * 1024 * 1024;
 export const maxStoredBytes = 3_670_016;
+
+export function exceedsNoteUploadLimit(files: readonly Pick<File, "size">[]) {
+  return files.reduce((total, file) => total + file.size, 0) > maxNoteUploadBytes;
+}
 
 export async function prepareImage(file: File) {
   if (file.type === "image/jpeg" && file.size <= maxStoredBytes) return file;

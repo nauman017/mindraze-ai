@@ -73,6 +73,33 @@ test("tutor markup renders fractions, scripts, escaped separators and continuous
   assert.doesNotMatch(html, /Formula could not be displayed/);
 });
 
+test("legacy OCR math renders both with and without delimiters while preserving literal code", () => {
+  const { StudyInline, TutorMarkdown } = load("src/components/tutor-markdown.tsx");
+  const formulas = [
+    String.raw`Distance = \frac{x^2}{\sqrt{4}} \times 2`,
+    String.raw`The next ratio is frac{1}{dfrac{2}{3}}.`,
+    String.raw`Then $frac{5}{7}$ and $\frac{8}{9}$.`,
+    String.raw`The cube root is sqrt[3]{8}.`,
+    String.raw`Angles are \theta_{0} and \theta^2.`,
+  ];
+  for (const Component of [StudyInline, TutorMarkdown]) {
+    const html = renderToStaticMarkup(createElement(Component, { text: formulas.join("\n") }));
+    assert.equal((html.match(/<mfrac>/g) ?? []).length, 5);
+    assert.match(html, /<msup>/);
+    assert.match(html, /<msub>/);
+    assert.match(html, /<msqrt>/);
+    assert.match(html, /<mroot>/);
+    assert.doesNotMatch(html, /Formula could not be displayed/);
+  }
+  const literal = renderToStaticMarkup(createElement(StudyInline, { text: "A word containing frac remains plain. " + "\x60\\frac{x}{2}\x60" }));
+  assert.match(literal, /A word containing frac remains plain/);
+  assert.match(literal, /<code>\\frac\{x\}\{2\}<\/code>/);
+  assert.doesNotMatch(literal, /<mfrac>/);
+  const table = renderToStaticMarkup(createElement(TutorMarkdown, { text: "| Term | Formula |\n| --- | --- |\n| Example | frac{P(A | B)}{P(B)} |" }));
+  assert.equal((table.match(/<td>/g) ?? []).length, 2);
+  assert.match(table, /<mfrac>/);
+});
+
 test("daily revision keeps missed graded items and clears them on a later correct result", () => {
   const { dueRevision } = load("src/lib/revision-queue.ts");
   const question = { id: "q", prompt: "What is acceleration?", answer: "rate of change of velocity", explanation: "" };
@@ -236,6 +263,30 @@ test("original notes are returned as private binary files at the allowed upload 
   assert.equal(response.headers.get("content-type"), "application/pdf");
   assert.deepEqual(Buffer.from(await response.arrayBuffer()), bytes);
   assert.equal((await preview("bob")).status, 404);
+});
+
+test("note uploads reject oversized PDFs and image batches before storage or OCR", async (t) => {
+  const { exceedsNoteUploadLimit, maxNoteUploadBytes, noteUploadTooLarge } = load("src/lib/notes.ts");
+  assert.equal(exceedsNoteUploadLimit([{ size: maxNoteUploadBytes }]), false);
+  assert.equal(exceedsNoteUploadLimit([{ size: maxNoteUploadBytes - 10 }, { size: 11 }]), true);
+  mockServices(t, () => assert.fail("An oversized upload must not reach storage, quota accounting or OCR."));
+  for (const [extension, type, sizes] of [
+    ["pdf", "application/pdf", [maxNoteUploadBytes + 1]],
+    ["png", "image/png", [2 * 1024 * 1024, 2 * 1024 * 1024]],
+    ["pdf", "application/pdf", [maxNoteUploadBytes + 65536]],
+  ]) {
+    const upload = new FormData();
+    for (const [index, size] of sizes.entries()) upload.append("pages", new Blob([Buffer.alloc(size)], { type }), `page-${index}.${extension}`);
+    const encoded = new Response(upload);
+    const request = new Request("http://local/api/notes/extract", {
+      method: "POST",
+      headers: { authorization: "Bearer alice", "content-type": encoded.headers.get("content-type") },
+      body: await encoded.arrayBuffer(),
+    });
+    const response = await POST(request, { params: Promise.resolve({ service: ["notes", "extract"] }) });
+    assert.equal(response.status, 413);
+    assert.equal((await response.json()).error, noteUploadTooLarge);
+  }
 });
 
 test("OCR saves originals and flags unclear text for ordered review", async (t) => {
@@ -451,6 +502,58 @@ test("tutor handles greetings and retries unlabeled replies without exposing the
   assert.doesNotMatch(failure.data.error, /Unlabeled reply/i);
   assert.equal(calls, 7);
   assert.equal(quota, 4);
+});
+
+test("tutor rechecks applied questions and keeps unrelated requests declined", async (t) => {
+  let calls = 0;
+  let quota = 0;
+  const examples = new Map([
+    ["I'm building a real app. How can I implement authentication with facial recognition and fingerprint?", "Use your platform's biometric authentication API. Which platform are you building for?"],
+    ["A jacket is Rs 2,400 before a 25% discount. How much do I pay?", "You pay Rs 1,800. Multiply Rs 2,400 by 0.75."],
+    ["Is 'the report was wrote by me' correct? How would you fix it?", "Use ‘was written’ because the passive voice takes the past participle."],
+    ["Book me a hotel and explain why a fan slows after I switch it off.", "Friction and air resistance slow the fan."],
+  ]);
+  mockServices(t, (url, _options, payload) => {
+    if (url.pathname.endsWith("study_reserve_usage")) { quota++; return Response.json(true); }
+    if (url.hostname !== "ai.invalid") return Response.json([]);
+    const system = payload.messages[0].content;
+    assert.match(system, /sale-price calculation is Mathematics, correcting a sentence is English/);
+    assert.match(system, /answer the educational part/);
+    const latest = payload.messages.at(-1).content;
+    const reconsider = ++calls % 2 === 0;
+    if (reconsider && !latest.startsWith("explain why a fan")) assert.match(system, /Reassess the latest request from scratch/);
+    const answer = latest === "explain why a fan slows after I switch it off." ? "Friction and air resistance slow the fan." : examples.get(latest);
+    if (reconsider && latest.startsWith("Book me a hotel")) assert.fail("Recheck the standalone science question after a mixed request is rejected.");
+    const content = reconsider && answer ? "EDUCATIONAL\n" + answer : latest.startsWith("Book me a hotel")
+      ? "EDUCATIONAL OFF_TOPIC\nDo not show this text." : "## **OFF_TOPIC:**\nDo not show this text.";
+    return Response.json({ choices: [{ finish_reason: "stop", message: { content } }] });
+  });
+  const ask = (text) => call("tutor", { ...context, messages: [{ role: "student", text }] });
+  for (const [question, answer] of examples) assert.equal((await ask(question)).data.text, answer);
+  assert.equal((await ask("Write me a dating profile.")).data.text, "I can help with schoolwork and learning. Ask me a study question.");
+  assert.equal(calls, 10);
+  assert.equal(quota, 5);
+});
+
+test("tutor uses study context after an intervening unrelated request", async (t) => {
+  const question = "What happens if I take one bulb out?";
+  const studyTurns = [
+    { role: "student", text: "How do series circuits work?" },
+    { role: "tutor", text: "A series circuit has only one path for current." },
+  ];
+  mockServices(t, (url, _options, payload) => {
+    if (url.pathname.endsWith("study_reserve_usage")) return Response.json(true);
+    if (url.hostname !== "ai.invalid") return Response.json([]);
+    assert.deepEqual(payload.messages.slice(1).map(({ content }) => content), [...studyTurns.map(({ text }) => text), question]);
+    return Response.json({ choices: [{ finish_reason: "stop", message: { content: "EDUCATIONAL\nRemoving a bulb opens the circuit." } }] });
+  });
+  const result = await call("tutor", { ...context, messages: [
+    ...studyTurns,
+    { role: "student", text: "Book me a hotel." },
+    { role: "tutor", text: "I can help with schoolwork and learning. Ask me a study question." },
+    { role: "student", text: question },
+  ] });
+  assert.equal(result.data.text, "Removing a bulb opens the circuit.");
 });
 
 test("the shared AI client uses Cloudflare Gemma fast mode and retries transient connections once", async (t) => {
@@ -814,7 +917,7 @@ test("exercise help passes the exact problem and supports education beyond the s
     if (/study_(attempts|profiles|completions)$/.test(url.pathname)) return Response.json([]);
     if (url.pathname.endsWith("study_reserve_usage")) return Response.json(true);
     assert.equal(url.hostname, "ai.invalid");
-    assert.match(payload.messages[0].content, /including subjects outside the app and university or PhD-level questions/);
+    assert.match(payload.messages[0].content, /Answer in the subject the latest message calls for, at any academic level up to university or PhD/);
     const question = payload.messages.at(-1).content;
     let reply;
     assert.notEqual(question, "Solve Exercise 2.3 question 4.", "A bare reference should not require an AI request");
@@ -888,11 +991,17 @@ test("all regular Matric courses expose official theory pages and practical refe
   const { punjabExamResources } = load("src/lib/punjab-exams.ts");
   const courses = initialCourses.filter((course) => course.status === "published");
   assert.equal(courses.length, 12);
+  const practicalCounts = { Physics: [5, 8], Biology: [2, 4], "Computer Science": [4, 5], Chemistry: [5, 4] };
   for (const course of courses) {
     const { theory, practical } = punjabExamResources(course);
     assert.ok(theory.length);
     assert.ok(theory.every(({ page, href }) => href.endsWith("#page=" + page)));
     assert.equal(Boolean(practical), !["Mathematics", "English"].includes(course.subject));
+    if (practical) {
+      assert.equal(practical.excluded.length, practicalCounts[course.subject][course.grade === "Class 10" ? 1 : 0]);
+      assert.ok(practical.href.endsWith("#page=" + practical.page));
+      assert.equal(new Set(practical.excluded).size, practical.excluded.length);
+    }
   }
 });
 
@@ -1386,7 +1495,7 @@ test("Class 10 worked exercises use published courses and render their notation"
     ["chemistry-10-matric", 15, [8, 6, 5, 8]],
     ["chemistry-10-matric", 16, [9, 7, 8, 7]],
     ["chemistry-10-matric", 17, [5, 10, 6, 6]],
-    ["chemistry-10-matric", 18, [5, 5, 5, 5]],
+    ["chemistry-10-matric", 18, [5, 5, 5, 6]],
     ["chemistry-10-matric", 19, [8, 7, 5, 5]],
     ["chemistry-10-matric", 20, [6, 9, 4, 5]],
     ["chemistry-10-matric", 21, [8, 7, 5, 8]],
@@ -1573,7 +1682,12 @@ test("Class 10 worked exercises use published courses and render their notation"
   assert.match(html, /Textbook formula or rule/);
   assert.match(html, /chemistry10-chapter-15-d%3A15\.7/);
   assert.match(html, /17\.8% yield/);
-  assert.deepEqual(chapterSolutions("mathematics-10", "punjab-1"), []);
+  const [complexNumbers] = chapterSolutions("mathematics-10", "punjab-1");
+  assert.equal(complexNumbers.items.length, 17);
+  for (const item of complexNumbers.items) {
+    const rendered = renderToStaticMarkup(createElement(TutorMarkdown, { text: item.working + "\n\n" + item.answer }));
+    assert.doesNotMatch(rendered, /Formula could not be displayed/);
+  }
 });
 
 test("the tutor distinguishes a numerical from an MCQ with the same Physics number", async (t) => {
@@ -1689,6 +1803,7 @@ test("every published Punjab course unit has a valid outline and a working Solut
   const headingKey = (value) => value.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
   for (const course of courses) for (const chapter of course.chapters) {
     assert.ok(chapter.textbookSource && chapter.topics?.length, `${course.id} ${chapter.title}`);
+    assert.equal(new Set(chapter.topics.map(headingKey)).size, chapter.topics.length, `${course.id} ${chapter.title} topics`);
     for (const excluded of punjabExcludedTopics(course, chapter)) {
       assert.ok(chapter.topics.some((topic) => headingKey(topic) === headingKey(excluded)), `${course.id} ${chapter.title}: ${excluded}`);
     }
@@ -1697,9 +1812,16 @@ test("every published Punjab course unit has a valid outline and a working Solut
     const files = chapterSolutionDocuments(worksheets, course.id, chapter.id);
     assert.ok(sections.length || files.length, `${course.id} ${chapter.title}`);
     assert.equal(new Set(sections.map(({ id }) => id)).size, sections.length);
-    for (const section of sections) for (const solution of section.items) {
-      assert.ok(solution.page > 0 && solution.answer && solution.working);
-      assert.equal(bookSolution(course.id, chapter.id, section.id + ":" + solution.number)?.item, solution);
+    const next = course.chapters[course.chapters.indexOf(chapter) + 1];
+    for (const section of sections) {
+      assert.equal(new Set(section.items.map(({ number }) => number)).size, section.items.length, section.id);
+      for (const solution of section.items) {
+        assert.ok(solution.page > 0 && solution.answer.trim() && solution.working.trim(), section.id);
+        assert.equal(bookSolution(course.id, chapter.id, section.id + ":" + solution.number)?.item, solution);
+        if (chapter.textbookPage && next?.textbookPage && next.textbookSource === chapter.textbookSource && !section.sourceUrl) {
+          assert.ok(solution.page >= Number(chapter.textbookPage) && solution.page < Number(next.textbookPage), `${section.id}:${solution.number} on p. ${solution.page}`);
+        }
+      }
     }
   }
 });
@@ -1718,6 +1840,18 @@ test("the 2027 solutions filter handles complete sections, cross-unit reviews an
   assert.match(review, /How education and families help prevent harmful drug use/);
   assert.doesNotMatch(review, /Emotions and imagery in Time|The king’s three questions/);
   assert.match(render("biology-9", "punjab-11", true), /excludes this chapter/);
+  const salts = render("chemistry-10-matric", "punjab-18", true);
+  assert.match(salts, /How potassium sulphate can be formed/);
+  assert.match(salts, /Which barium and calcium salts are water-soluble/);
+  assert.doesNotMatch(salts, /Explain how barium sulphate precipitates|Explain the preparation of zinc sulphate crystals/);
+  assert.match(render("chemistry-10-matric", "punjab-18", false), /Explain how barium sulphate precipitates/);
+  const energetics = render("chemistry-9", "punjab-5", true);
+  assert.match(energetics, /Draw an energy profile with zero enthalpy change/);
+  assert.doesNotMatch(energetics, /Standard enthalpy of formation of liquid water|Estimate the reaction enthalpy for hydrogen iodide formation/);
+  const exercises = render("mathematics-10", "punjab-1", false, { documents: [solutionDocument("Unit1-Exercise1.1-M-Tayyab.pdf")] });
+  assert.match(exercises, /Question 1\(viii\)/);
+  assert.match(exercises, /Printed answer key p\. 212/);
+  assert.equal(numberedBookSolution("mathematics-10", "1", { title: "Exercise 1.1", part: "viii" })?.item.answer, "$-1$.");
   assert.match(render("mathematics-9", "punjab-8", true, { documents: [solutionDocument("Chapter8_ReviewExercise.pdf")] }), /excludes this chapter/);
   const documents = [solutionDocument("Chapter3_Exercise3.3.pdf")];
   assert.match(render("mathematics-9", "punjab-3", false, { documents }), /Chapter3_Exercise3\.3\.pdf/);
@@ -1822,9 +1956,13 @@ test("typed exercise numbers preserve the correct textbook question and override
   assert.equal((await request("Why does that work?", { mode: "exercise", solution: "math9-review-2:1", chapterId: "punjab-2" })).status, 200);
   assert.match(sent.at(-1), /"section":"Review Exercise 2","question":"1"/);
 
+  const class10 = { grade: "Class 10", courseId: "mathematics-10" };
+  assert.equal((await request("Exercise 1.1 Q1(viii)", class10)).data.exerciseReference.solution, "math10-exercise-1-1:1(viii)");
+  assert.match(sent.at(-1), /"section":"Exercise 1\.1","question":"1\(viii\)","requestedPart":"viii","printedPage":4/);
+
   const count = sent.length;
   assert.match((await request("Exercise 7.1 Q1", linked)).data.text, /paste the full exercise/);
-  assert.match((await request("Exercise 1.1 Q1", { grade: "Class 10", courseId: "mathematics-10" })).data.text, /paste the full exercise/);
+  assert.match((await request("Exercise 1.2 Q1", class10)).data.text, /paste the full exercise/);
   assert.match((await request("Exercise 1.1 Q2 part xx")).data.text, /paste the full exercise/);
   assert.equal(sent.length, count);
   assert.equal((await request("Exercise 1.1 Q1: Find 12 + 4.")).status, 200);

@@ -1,5 +1,6 @@
 import { initialCourses, type CourseStartingPoint } from "./study";
 import { courseStartingPoint } from "./personalization";
+import { noteUploadTooLarge } from "./notes";
 
 export type AuthUser = { id: string; email?: string; email_confirmed_at?: string; user_metadata?: { display_name?: string; grade?: string; [key: string]: unknown }; app_metadata?: { role?: string }; factors?: { id: string; factor_type: string; status: string }[] };
 export type Identity = { id: string; name: string; email: string; admin: boolean; demo: boolean; emailVerified?: boolean; grade?: "Class 9" | "Class 10"; courseStartingPoints?: Record<string, CourseStartingPoint> };
@@ -67,6 +68,7 @@ async function studyResponse(path: string, body: object | FormData, token: strin
     if (typeof payload?.error === "string") throw new Error(payload.error);
   }
   if (response.status === 403) throw new Error("Your plan does not allow this action.");
+  if (response.status === 413 && path === "notes/extract") throw new Error(noteUploadTooLarge);
   if (response.status === 429) throw new Error("The service limit was reached. Try again later or check your plan.");
   if (!response.ok) throw new Error("The service could not complete the request. You can retry.");
   return response;

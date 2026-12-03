@@ -5,8 +5,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Check, FileImage, FileText, ListChecks, Plus, ScanLine, Upload } from "lucide-react";
 import { PageHeading, ProcessingStatus } from "@/components/ui";
 import { useWorkspace } from "@/components/workspace";
-import { StudyInline } from "@/components/tutor-markdown";
-import { deleteImages, generateQuestions, getImage, maxNotePageCharacters, maxNotePages, maxNoteUploadBytes, prepareImage, sourceLines, unavailable, validImage, saveImages } from "@/lib/notes";
+import { StudyInline, TutorMarkdown } from "@/components/tutor-markdown";
+import { deleteImages, exceedsNoteUploadLimit, generateQuestions, getImage, maxNotePageCharacters, maxNotePages, noteUploadLimit, noteUploadTooLarge, prepareImage, sourceLines, unavailable, validImage, saveImages } from "@/lib/notes";
 import { nativeBackend, serviceConfigured, studyFile, studyRequest } from "@/lib/services";
 import { formats, incrementUsage, subjects, usageAllowance, type Format, type NotePage, type StudyNote, type StudySet, type Subject } from "@/lib/study";
 
@@ -43,14 +43,23 @@ export default function NotesPage() {
   const [uploadPending, setUploadPending] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [uploadError, setUploadError] = useState("");
   const [deleteId, setDeleteId] = useState("");
   const [setId, setSetId] = useState("");
+  const uploadTooLarge = exceedsNoteUploadLimit(files);
+  const uploadWarning = uploadTooLarge ? noteUploadTooLarge : uploadError;
   const selected = workspace.notes.find((item) => item.id === selectedId);
   const currentSet = workspace.sets.find((item) => item.id === setId && item.noteId === selectedId);
   const stage = !selected ? 0 : selected.status !== "Completed" ? 1 : workspace.sets.some((set) => set.noteId === selected.id) ? 3 : 2;
 
   function saveNote(note: StudyNote) {
     update((previous) => ({ ...previous, notes: previous.notes.map((item) => item.id === note.id ? note : item) }));
+  }
+
+  function selectFiles(selection: FileList) {
+    if (operation.current) return;
+    setFiles(Array.from(selection));
+    setUploadError("");
   }
 
   async function processNote(note: StudyNote, pages: File[]) {
@@ -85,27 +94,28 @@ export default function NotesPage() {
 
   async function upload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (operation.current) return;
+    if (operation.current || uploadTooLarge) return;
     const values = new FormData(event.currentTarget);
     const title = String(values.get("title") ?? "").trim();
-    if (!title || !files.length) { setNotice("Enter a document name and choose at least one page."); return; }
-    if (user?.demo) { setNotice("Sign in with your student account to upload notes and use automatic transcription."); return; }
-    if (files.length > maxNotePages) { setNotice("Choose up to " + maxNotePages + " pages."); return; }
+    if (!title || !files.length) { setUploadError("Enter a document name and choose at least one page."); return; }
+    if (user?.demo) { setUploadError("Sign in with your student account to upload notes and use automatic transcription."); return; }
+    if (files.length > maxNotePages) { setUploadError("Choose up to " + maxNotePages + " pages."); return; }
     const usage = usageAllowance(workspace, planOptions, "uploads", subject);
-    if (!connected && usage.used >= usage.limit) { setNotice("This subject has reached its monthly upload allowance."); return; }
+    if (!connected && usage.used >= usage.limit) { setUploadError("This subject has reached its monthly upload allowance."); return; }
     operation.current = true;
     setBusy(true);
     setUploadPending(true);
     setNotice("");
+    setUploadError("");
     try {
       const isDocument = files.length === 1 && /\.(pdf|docx)$/i.test(files[0].name);
-      if (isDocument && !connected) { setNotice("Sign in to upload PDF and Word documents."); return; }
-      if (!isDocument && files.some((file) => file.type !== "image/jpeg" && file.type !== "image/png")) { setNotice("Choose JPEG or PNG images, or one PDF or DOCX document."); return; }
+      if (isDocument && !connected) { setUploadError("Sign in to upload PDF and Word documents."); return; }
+      if (!isDocument && files.some((file) => file.type !== "image/jpeg" && file.type !== "image/png")) { setUploadError("Choose JPEG or PNG images, or one PDF or DOCX document."); return; }
       const prepared = isDocument ? files : await Promise.all(files.map(prepareImage));
-      if (!isDocument && !(await Promise.all(prepared.map(validImage))).every(Boolean)) { setNotice("Choose JPEG or PNG images, or one PDF or DOCX document."); return; }
+      if (!isDocument && !(await Promise.all(prepared.map(validImage))).every(Boolean)) { setUploadError("Choose JPEG or PNG images, or one PDF or DOCX document."); return; }
       if (connected) {
-        if (prepared.reduce((total, file) => total + file.size, 0) > maxNoteUploadBytes) {
-          setNotice("Uploads are limited to 3.5 MiB total. Split the PDF or choose fewer images.");
+        if (exceedsNoteUploadLimit(prepared)) {
+          setUploadError(noteUploadTooLarge);
           return;
         }
         const body = new FormData();
@@ -132,7 +142,7 @@ export default function NotesPage() {
       setUploading(false);
       setSetId("");
       await processNote(note, prepared);
-    } catch (error) { setNotice(connected && error instanceof Error ? error.message : "The browser could not save these images. Check available storage and retry."); }
+    } catch (error) { setUploadError(connected && error instanceof Error ? error.message : "The browser could not save these images. Check available storage and retry."); }
     finally { operation.current = false; setBusy(false); setUploadPending(false); }
   }
 
@@ -185,13 +195,17 @@ export default function NotesPage() {
     {uploading && <section className="panel spaced note-upload"><h2>New study document</h2><form className="form-stack" aria-busy={uploadPending} onSubmit={upload}>
       <p className="meta-line">The AI service processes pages for transcription and uses reviewed text to build study sets. Remove names, contact details and other personal information before uploading.</p>
       <div className="grid two"><label>Document name<input name="title" required maxLength={90} /></label><label>Subject<select value={subject} onChange={(event) => setSubject(event.target.value as Subject)}>{subjects.map((item) => <option key={item}>{item}</option>)}</select></label></div>
-      <div className="upload-zone" onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); setFiles(Array.from(event.dataTransfer.files)); }}>
-        <Upload size={24}/><strong>Choose images or a document</strong><p>JPEG, PNG, PDF or DOCX · up to {maxNotePages} pages · {connected ? "3.5 MiB total" : "5 MB per image"}</p><input ref={input} type="file" accept="image/png,image/jpeg,application/pdf,.pdf,.docx" multiple className="sr-only" tabIndex={-1} aria-label="Study files" onChange={(event) => setFiles(Array.from(event.target.files ?? []))} />
-        <button className="button secondary" type="button" onClick={() => input.current?.click()}>Choose files</button>
+      <div className="upload-zone" onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); selectFiles(event.dataTransfer.files); }}>
+        <Upload size={24}/><strong>Choose images or a document</strong><p>JPEG, PNG, PDF or DOCX · up to {maxNotePages} pages · {noteUploadLimit} total</p><input ref={input} type="file" accept="image/png,image/jpeg,application/pdf,.pdf,.docx" multiple className="sr-only" tabIndex={-1} aria-label="Study files" disabled={busy} onChange={(event) => {
+          if (event.currentTarget.files) selectFiles(event.currentTarget.files);
+          event.currentTarget.value = "";
+        }} />
+        <button className="button secondary" type="button" disabled={busy} aria-describedby={uploadWarning ? "note-upload-warning" : undefined} onClick={() => input.current?.click()}>Choose files</button>
       </div>
       {files.length > 0 && <ol className="clean-list">{files.map((file, index) => <li key={index}>{index + 1}. {file.name}</li>)}</ol>}
+      {uploadWarning && <p id="note-upload-warning" className="notice warning" role="alert">{uploadWarning}</p>}
       {files.length === 1 && /\.pdf$/i.test(files[0].name) && <label className="check"><input type="checkbox" name="scanPdf" />Use OCR on every page (handwriting or mixed text)</label>}
-      <div><button className="button primary" disabled={busy || !files.length}>{uploadPending ? "Processing document…" : "Save and review pages"}</button></div>
+      <div><button className="button primary" disabled={busy || !files.length || uploadTooLarge}>{uploadPending ? "Processing document…" : "Save and review pages"}</button></div>
     </form>{uploadPending && <ProcessingStatus>{connected ? "Reading the document and preparing its pages for review…" : "Saving the original pages…"}</ProcessingStatus>}</section>}
     <div className="notes-layout">
       <section className="panel document-list"><h2>My documents</h2>
@@ -269,7 +283,7 @@ export default function NotesPage() {
             {question.options && <ul>{question.options.map((option) => <li key={option}><StudyInline text={option} /></li>)}</ul>}
             <p>{currentSet.format !== "Revision notes" && <strong>Answer </strong>}<StudyInline text={question.answer} /></p>
             {question.explanation && <p><StudyInline text={question.explanation} /></p>}
-            <details><summary>Source · page {question.page}</summary><blockquote>{question.excerpt}</blockquote></details></li>)}</ol>
+            <details><summary>Source · page {question.page}</summary><blockquote>{question.excerpt && <StudyInline text={question.excerpt} />}</blockquote></details></li>)}</ol>
         </section>}
       </> : <section className="notes-empty"><span className="feature-icon"><FileText size={28} aria-hidden /></span><h2>Start with your own notes</h2><p>Upload a document or choose one from your library. Review the extracted text before you turn it into a study set.</p></section>}</div>
     </div>
@@ -282,7 +296,8 @@ function Extraction({ owner, note, busy, remoteToken, onSave }: { owner: string;
   const isEdited = pages.some((page, index) => page.text !== note.pages[index].text);
   return <section className="panel"><h2>Extraction review</h2><p>Compare extracted text with your source. Word files are divided into text sections. Leave unreadable passages blank or mark uncertain text with [?]. Changing reviewed text removes its generated sets and linked attempts.</p>
     {pages.map((page, index) => <div className="extraction-row" key={page.id}>
-      <NoteImage owner={owner} page={page} remote={remoteToken ? { token: remoteToken, noteId: note.id, pageNumber: index + 1 } : undefined} /><div className="form-stack"><label>Page {index + 1} · {page.name}<textarea value={page.text} rows={4} maxLength={maxNotePageCharacters} disabled={pending || busy} onChange={(event) => setPages((current) => current.map((item) => item.id === page.id ? { ...item, text: event.target.value } : item))} /></label>
+      <NoteImage owner={owner} page={page} remote={remoteToken ? { token: remoteToken, noteId: note.id, pageNumber: index + 1 } : undefined} /><div className="form-stack">
+      <ExtractionText label={`Page ${index + 1} · ${page.name}`} text={page.text} disabled={pending || busy} onChange={(text) => setPages((current) => current.map((item) => item.id === page.id ? { ...item, text } : item))} />
       {page.warning && <p className="notice warning">{page.warning.startsWith("Automatic extraction is unavailable.") ? "Sign in with your student account and upload this image again to use automatic transcription." : page.warning}</p>}</div>
     </div>)}
     <div className="actions">
@@ -290,6 +305,18 @@ function Extraction({ owner, note, busy, remoteToken, onSave }: { owner: string;
       {!remoteToken && <button className="button secondary" disabled={!isEdited || pending || busy} onClick={() => onSave(pages, "Review required")}>Save draft</button>}
     </div>
   </section>;
+}
+
+function ExtractionText({ label, text, disabled, onChange }: { label: string; text: string; disabled: boolean; onChange: (text: string) => void }) {
+  const [editing, setEditing] = useState(!text.trim());
+  const hasText = Boolean(text.trim());
+  return <>
+    <div className="section-heading"><strong>{label}</strong>{hasText && <button type="button" className="button secondary" disabled={disabled} onClick={() => setEditing(!editing)}>{editing ? "Preview text" : "Edit text"}</button>}</div>
+    {editing || !hasText ? <textarea aria-label={label} value={text} rows={4} maxLength={maxNotePageCharacters} disabled={disabled} onChange={(event) => {
+      setEditing(true);
+      onChange(event.target.value);
+    }} /> : <div className="extraction-preview" dir="auto" tabIndex={0} role="region" aria-label={label + " preview"}><TutorMarkdown text={text} /></div>}
+  </>;
 }
 
 function Generator({ note, blocked, onGenerate }: { note: StudyNote; blocked: boolean; onGenerate: (set: StudySet) => Promise<{ count: number }> }) {
@@ -332,7 +359,7 @@ function Generator({ note, blocked, onGenerate }: { note: StudyNote; blocked: bo
       setMatch(phrase.length > 2 ? sourceLines(note, pages).filter((line) => line.excerpt.toLowerCase().includes(phrase)).slice(0, 5) : []);
     }}>
       <label>Find evidence in selected pages<input name="phrase" placeholder="Enter a word or exact phrase" required minLength={3} /></label><div><button className="button secondary" disabled={!pages.length}>Find matching excerpts</button></div>
-      {match && <output>{match.length ? match.map((item, index) => <span className="notice" key={index}>Page {item.page} · {item.excerpt}</span>) : unavailable}</output>}
+      {match && <output>{match.length ? match.map((item, index) => <span className="notice" key={index}>Page {item.page} · <StudyInline text={item.excerpt} /></span>) : unavailable}</output>}
     </form>
   </section>;
 }

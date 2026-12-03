@@ -27,7 +27,7 @@ export function RevisionPractice() {
     <p><StudyInline text={item.question.prompt} /></p>
     {revealed === item.key ? <>
       <div className="notice"><strong><StudyInline text={item.question.answer} /></strong><p><StudyInline text={item.question.explanation} /></p></div>
-      {item.question.excerpt && <details><summary>Source excerpt</summary><blockquote>{item.question.excerpt}</blockquote></details>}
+      {item.question.excerpt && <details><summary>Source excerpt</summary><blockquote><StudyInline text={item.question.excerpt} /></blockquote></details>}
       <div className="actions"><button className="button secondary" onClick={() => schedule(item.key, 1)}>Review tomorrow</button>
         <button className="button primary" onClick={() => schedule(item.key, 3)}>Got it · Review in 3 days</button>
         <Link className="text-link" href={"/practice?attempt=" + item.attemptId}>View attempt</Link></div>

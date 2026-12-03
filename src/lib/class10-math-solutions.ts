@@ -58,6 +58,29 @@ const threePoints = "Join $PQ$ and $QR$. With equal compass openings greater tha
 const arcWithoutCentre = "On the given arc, mark three successive points with equal consecutive chord lengths. Measure the exterior turning angle between the first chord extended and the next chord. Extend the second chord, turn through the same angle towards the inside of the circle and mark the next chord with the same compass opening. Repeat to locate successive points on the original circle. Complete the curve smoothly through these points and the given arc. Use a short chord to keep the plotted points close together.";
 
 export const class10MathSolutions = [
+  {
+    ...exercise(1, "Complex Numbers", "Exercise 1.1", "The powers of $i$ repeat every four because $i^2=-1$ and $i^4=1$. For real $x$ and $y$, compare the real parts and the coefficients of $i$ separately when two complex expressions are equal.", [
+      ["1(i)", 4, "Simplify the fifth power of i", "$i$.", "$i^5=i^4i=1\u00b7i$."],
+      ["1(ii)", 4, "Simplify the sixteenth power of i", "$1$.", "$i^{16}=(i^4)^4=1^4$."],
+      ["1(iii)", 4, "Simplify the negative power of −i", "$-i$.", "$(-i)^4=1$, so $(-i)^{19}=(-i)^3=i$. Taking the reciprocal gives $1/i=-i$."],
+      ["1(iv)", 4, "Evaluate 27 times the negative power of i", "$-27$.", "Since $-26=4(-7)+2$, $i^{-26}=(i^4)^{-7}i^2=-1$. Multiplying by 27 gives the result."],
+      ["1(v)", 4, "Add the eleventh and fifth powers", "$0$.", "The exponents leave remainders 3 and 1 when divided by 4. The powers are $-i$ and $i$, which cancel."],
+      ["1(vi)", 4, "Square the sum of four consecutive powers", "$0$.", "Replace the terms inside the brackets by $1,-i,-1,i$. Their sum is zero, so its square is zero."],
+      ["1(vii)", 4, "Raise the quotient of two powers to −5", "$i$.", "Subtract the exponents in the quotient to obtain $i^{8-5}=i^3$. Raising to $-5$ gives $i^{-15}=i^{-16}i=i$."],
+      ["1(viii)", 4, "Multiply the thirteenth and twenty-ninth powers", "$-1$.", "Add exponents to get $i^{42}=(i^4)^{10}i^2=-1$."],
+      ["2(i)", 4, "Express 2 plus the root of −4 using i", "$2+2i$.", "The principal square root of $-4$ is $2i$ because $(2i)^2=-4$. Add 2."],
+      ["2(ii)", 4, "Express 3 minus the root of −7 using i", "$3-i\\sqrt{7}$.", "Use $\\sqrt{-7}=i\\sqrt{7}$. The minus sign in the original expression stays outside that root."],
+      ["2(iii)", 4, "Convert the fraction involving the root of −16", "$\\frac25+\\frac45i$.", "Replace $\\sqrt{-16}$ with $4i$. The real fraction is still $2/5$, and the imaginary coefficient is $4/5$."],
+      ["2(iv)", 4, "Separate the positive and negative radicands", "$\\sqrt{2}-i\\sqrt{3}$.", "The root of 2 is real. The principal square root of $-3$ is $i\\sqrt{3}$."],
+      ["3(i)", 4, "Find x and y by comparing coefficients", "$x=-2$, $y=5$.", "The real parts give $2x+5=1$. The imaginary coefficients give $y-3=2$. Solve the two equations separately."],
+      ["3(ii)", 4, "Find x and y with a minus before the imaginary term", "$x=1$, $y=7$.", "Equate real parts to get $3x+2=5$. Distribute the minus sign before comparing the imaginary coefficients: $-(4-y)=y-4=3$."],
+      ["3(iii)", 4, "Solve the two equations obtained by collecting parts", "$x=2$, $y=-1$.", "The real parts give $2x+y=3$ and the imaginary coefficients give $x-2y=4$. Substitute $y=3-2x$ in the second equation: $5x-6=4$. Thus $x=2$ and $y=3-4=-1$."],
+      ["3(iv)", 4, "Solve the equations for x + 2y and y − x", "$x=2$, $y=1$.", "Equate real parts to get $x+2y=4$ and imaginary coefficients to get $y-x=-1$. Add the equations to obtain $3y=3$, then use $x=4-2y=2$. Either original equation also checks the result."],
+      ["3(v)", 4, "Find x and y from the real and imaginary parts", "$x=3$, $y=5$.", "From the real parts, $3x-1=8$, so $3x=9$. From the imaginary coefficients, $2y-3=7$, so $2y=10$."],
+    ]),
+    answerPage: 212,
+    worksheetNote: "The worksheet repeats label (vii) for the last part of Question 1, which is (viii) in the textbook. In Question 3(iv), the step using $1-x=-1$ substitutes into equation (ii). The numeric results agree with the textbook key.",
+  },
   exercise(3, matrices, "Exercise 3.1", "A matrix’s order is rows × columns. Equal matrices have identical orders and equal entries at every corresponding position.", [
     ["1", 49, "Count the rows and columns in matrices A to E", "A has $(2,2)$, B $(3,1)$, C $(1,3)$, D $(3,3)$ and E $(2,3)$, in (rows, columns) order.", "Count horizontal lines of entries first. For example, E has the two rows $[5,9,-2]$ and $[-3,4,5]$. Each has three entries, giving two rows and three columns."],
     ["2", 49, "State the orders of matrices A to F", "A is 2 × 1, B 1 × 2, C 2 × 2, D 2 × 3, E 3 × 2 and F 1 × 1.", "Count rows first. D’s two horizontal rows each contain three entries. E instead has three rows of two entries. A single entry such as F still occupies one row and one column."],

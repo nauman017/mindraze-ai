@@ -32,20 +32,70 @@ const theoryPages: Record<Subject, readonly [number[], number[]]> = {
   "Computer Science": [[2], [48]],
 };
 
-const practicalPages: Partial<Record<Subject, number>> = {
-  Physics: 36, Biology: 46, "Computer Science": 53, Chemistry: 69,
+// PECTAA notification 1266 lists the excluded practicals for both grades.
+const practicalRules: Partial<Record<Subject, { page: number; grades: readonly [readonly string[], readonly string[]] }>> = {
+  Physics: { page: 36, grades: [[
+    "Measuring gravitational acceleration by free fall",
+    "Comparing limiting friction with normal reaction",
+    "Finding an unknown weight using moments",
+    "Measuring solid density with a measuring cylinder",
+    "Plotting load against extension for a helical spring",
+  ], [
+    "Measuring the critical angle of a semicircular glass slab",
+    "Tracing light through a glass prism and measuring deviation",
+    "Investigating resistors in series",
+    "Investigating resistors in parallel",
+    "Building a NAND-gate burglar alarm",
+    "Building a NOT-gate fire alarm",
+    "Finding a solid’s specific heat by mixing in a polystyrene cup",
+    "Plotting temperature against time while heating ice to water and steam",
+  ]] },
+  Biology: { page: 46, grades: [[
+    "Observing transpiration from a potted plant under a bell jar",
+    "Comparing how wind, light and temperature affect transpiration",
+  ], [
+    "Comparing changes in potato strips in concentrated salt solution and water",
+    "Comparing breathing rates at rest and after exercise",
+    "Demonstrating tar in cigarette smoke and comparing lung images",
+    "Observing a frog’s shin muscle contraction in the prescribed setup",
+  ]] },
+  "Computer Science": { page: 53, grades: [[
+    "Practical 10 · Building a webpage with lists, a table and CSS formatting",
+    "Practical 11 · Formatting headings, paragraphs and background with an external stylesheet",
+    "Practical 12 · Displaying textbox input with a JavaScript button event",
+    "Practical 13 · Displaying the sum of two inputs using a JavaScript button",
+  ], [
+    "Practical 35 · Recording symptoms of suspected hardware problems",
+    "Practical 36 · Checking system information and device status for hardware problems",
+    "Practical 37 · Diagnosing a hardware problem with basic troubleshooting",
+    "Practical 57 · Plotting four students’ marks in a bar chart",
+    "Practical 58 · Plotting a dataset’s trend in a line chart",
+  ]] },
+  Chemistry: { page: 69, grades: [[
+    "Showing how temperature affects solubility",
+    "Separating a mixture using physical methods",
+    "Preparing 100 cm³ of 0.1 mol/dm³ sodium hydroxide solution",
+    "Preparing 100 cm³ of 0.1 mol/dm³ sodium carbonate solution",
+    "Preparing 250 cm³ of 0.1 mol/dm³ hydrochloric acid solution",
+  ], [
+    "Identifying carboxylic acids with the sodium carbonate test",
+    "Standardising sodium hydroxide solution by titration",
+    "Comparing conductivity in different solutions",
+    "Demonstrating thermal decomposition of sugar",
+  ]] },
 };
 
 export function punjabExamResources(course: Pick<Course, "grade" | "subject" | "textbook" | "curriculumTrack">) {
   if (!course.textbook) return null;
   const tech = course.grade === "Class 10" && course.curriculumTrack !== "Matric" ? techBooks[course.subject] : undefined;
   const syllabus = tech ? grade10Tech : course.grade === "Class 10" ? grade10 : course.subject === "Computer Science" ? grade9Computer : grade9;
-  const practical = practicalPages[course.subject];
+  const gradeIndex = course.grade === "Class 10" ? 1 : 0;
+  const practical = practicalRules[course.subject];
   return {
     track: tech ? "Matric-Tech" : "Matric",
     syllabus,
-    theory: tech ? [] : theoryPages[course.subject][course.grade === "Class 10" ? 1 : 0].map((page) => ({ page, href: syllabus + "#page=" + page })),
-    practical: !tech && practical ? { page: practical, href: grade10 + "#page=" + practical } : undefined,
+    theory: tech ? [] : theoryPages[course.subject][gradeIndex].map((page) => ({ page, href: syllabus + "#page=" + page })),
+    practical: !tech && practical ? { page: practical.page, href: grade10 + "#page=" + practical.page, excluded: practical.grades[gradeIndex] } : undefined,
     textbookLink: course.grade === "Class 9" && course.subject === "Computer Science" ? computer9Textbook : course.curriculumTrack === "Matric" ? techBooks[course.subject]?.regularTextbook : undefined,
     regular: tech ? { ...tech, syllabus: grade10 } : undefined,
   };
@@ -60,6 +110,7 @@ const exclusions: Record<string, Record<string, true | string[]>> = {
     "punjab-1": ["States of Matter", "Allotropic Forms of Substances", "Effect of Temperature on the Solubility of Solutes"],
     "punjab-2": ["Isotopes and their Masses"],
     "punjab-3": ["Properties of Ionic and Covalent Compounds", "Nature of Bonding and Properties"],
+    "punjab-5": ["Everyday Applications of Exothermic Reactions", "Bond Energies and Reaction Enthalpy"],
     "punjab-6": ["Changing the Physical Conditions of a Chemical Reaction"],
     "punjab-7": ["Acid Rain and its Effects"],
     "punjab-8": ["Metallic Character and Reactivity"],
@@ -121,6 +172,7 @@ const exclusions: Record<string, Record<string, true | string[]>> = {
     "punjab-15": ["Limiting Reactant", "Yield"],
     "punjab-16": ["Oxidation–Reduction Reactions", "Electrolysis of Dilute and Concentrated Metal Halide Solutions", "Electrolysis of Concentrated Metal Halide Solutions", "Electrolysis of Molten Lead(II) Chloride", "Electrolysis of Dilute Sulphuric Acid", "Electrolysis of Dilute Copper Sulphate Solution", "Corrosion", "Metal Reactivity from Voltage Data"],
     "punjab-17": ["Change in Mass During a Chemical Reaction", "Change in Temperature During a Chemical Reaction", "Factors Affecting Rates of Reactions", "Importance of Chemical Kinetics in Food Industries"],
+    "punjab-18": ["Reaction of an Acid with an Insoluble Base"],
     "punjab-19": ["Sulphuric Acid", "Reactivity Series of Metals", "Role of Oxides of Nitrogen in Spreading Air Pollutants"],
     "punjab-20": ["Treatment of Domestic Water Supply", "Water Scarcity in Pakistan", "Elements Essential for Plant Growth"],
     "punjab-21": ["Isomerism", "Functional Groups"],

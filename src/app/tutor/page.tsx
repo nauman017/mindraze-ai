@@ -8,7 +8,7 @@ import { nativeBackend, serviceConfigured, studyRequest } from "@/lib/services";
 import { grades, incrementUsage, subjects, usageAllowance, type Grade, type Message, type Subject } from "@/lib/study";
 import Link from "next/link";
 import { bookSolution } from "@/lib/book-solutions";
-import { TutorMarkdown } from "@/components/tutor-markdown";
+import { StudyInline, TutorMarkdown } from "@/components/tutor-markdown";
 import { ProcessingStatus } from "@/components/ui";
 import { signInLink } from "@/lib/workspace-navigation";
 
@@ -142,7 +142,7 @@ function Tutor({ grade: initialGrade, initialSubject, initialTopic, initialChapt
           <p>Ask a study question from any subject or level, or paste a textbook exercise.{!connected && <> <Link href={loginHref}>Sign in to ask the tutor.</Link></>}</p>
           <div className="prompt-list">{promptButtons}</div>
         </div>}
-        {messages.map((message) => <div key={message.id} className={"message " + message.role}><span className="message-icon">{message.role === "tutor" ? <BookOpenText size={18} aria-hidden /> : <UserRound size={18} aria-hidden />}</span>{message.role === "tutor" ? <TutorMarkdown text={message.text} /> : <p dir="auto">{message.text}</p>}</div>)}
+        {messages.map((message) => <div key={message.id} className={"message " + message.role}><span className="message-icon">{message.role === "tutor" ? <BookOpenText size={18} aria-hidden /> : <UserRound size={18} aria-hidden />}</span>{message.role === "tutor" ? <TutorMarkdown text={message.text} /> : <p dir="auto"><StudyInline text={message.text} /></p>}</div>)}
         {busy && <ProcessingStatus>Preparing a reply…</ProcessingStatus>}
       </div>
       {error && <p className="notice error" role="alert">{error}</p>}

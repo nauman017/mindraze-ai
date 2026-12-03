@@ -9,7 +9,7 @@ import { TutorLink } from "./ui";
 export function ChapterSolutions({ course, chapter, examFocus = false, sectionTitle, documents = [] }: { course: Course; chapter: Chapter; examFocus?: boolean; sectionTitle?: string; documents?: SolutionDocument[] }) {
   const hideChapter = examFocus && isExcludedFromPunjabExam(course, chapter);
   const sections = chapterSolutions(course.id, chapter.id).filter((section) =>
-    (!sectionTitle || section.title === sectionTitle) && !documents.some(({ title }) => title === section.title) &&
+    (!sectionTitle || section.title === sectionTitle) && (section.worksheetNote || !documents.some(({ title }) => title === section.title)) &&
     (!hideChapter || isPunjabCrossUnitReview(course.id, chapter.id, section.title)),
   );
   if (hideChapter && !sections.length) return <section id="book-solutions" className="panel spaced">

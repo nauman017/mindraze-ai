@@ -163,7 +163,7 @@ function Results({ attempt, retry }: { attempt: Attempt; retry: string }) {
     <section className="panel spaced"><h2>Answer review</h2><ol className="review-list">{attempt.quiz.questions.map((question) => {
       const response = attempt.responses[question.id] ?? "";
       const correct = attempt.correctQuestionIds?.includes(question.id) ?? matches(response, question.answer);
-      return <li key={question.id}><div className="section-heading"><strong><StudyInline text={question.prompt} /></strong><span className={"status-pill " + (question.subjective ? "" : correct ? "good" : "bad")}>{question.subjective ? "Self-review" : correct ? "Correct" : "Incorrect"}</span></div><p>Your answer · <StudyInline text={response} /></p><p>{question.subjective ? "Source answer" : "Correct answer"} · <StudyInline text={question.answer} /></p><p><StudyInline text={question.explanation} /></p>{question.page && <details><summary>Source · page {question.page}</summary><blockquote>{question.excerpt}</blockquote></details>}</li>;
+      return <li key={question.id}><div className="section-heading"><strong><StudyInline text={question.prompt} /></strong><span className={"status-pill " + (question.subjective ? "" : correct ? "good" : "bad")}>{question.subjective ? "Self-review" : correct ? "Correct" : "Incorrect"}</span></div><p>Your answer · <StudyInline text={response} /></p><p>{question.subjective ? "Source answer" : "Correct answer"} · <StudyInline text={question.answer} /></p><p><StudyInline text={question.explanation} /></p>{question.page && <details><summary>Source · page {question.page}</summary><blockquote>{question.excerpt && <StudyInline text={question.excerpt} />}</blockquote></details>}</li>;
     })}</ol></section>
   </>;
 }
