@@ -18,7 +18,7 @@ type Topic = [subject: Subject, grade: Grade, topic: string, basic: Item[], stan
 const topics: Topic[] = [
   ["Physics", "Class 9", "Motion",
     [["A cyclist covers 24 m in 6 s. Give the numerical speed in m/s.", "4", "Divide distance by time: 24 ÷ 6."], ["How many seconds are in 2 minutes?", "120", "Multiply 2 by 60."]],
-    [["A runner covers 90 m in 15 s, then stops for 5 s. What is the average speed in m/s over the full 20 s? Enter the number only.", "4.5", "Divide the full distance, 90 m, by the total elapsed time, including the stop."], ["A cart travels 12 m in 3 s and 18 m in 2 s. What is its overall average speed in m/s² Enter the number only.", "6", "Divide total distance (30 m) by total time (5 s)."]]],
+    [["A runner covers 90 m in 15 s, then stops for 5 s. What is the average speed in m/s over the full 20 s? Enter the number only.", "4.5", "Divide the full distance, 90 m, by the total elapsed time, including the stop."], ["A cart travels 12 m in 3 s and 18 m in 2 s. What is its overall average speed in m/s? Enter the number only.", "6", "Divide total distance (30 m) by total time (5 s)."]]],
   ["Physics", "Class 10", "Electric circuits",
     [["A 12 V source is connected across a 4 Ω resistor. Enter the current in A.", "3", "I = V/R = 12/4."], ["What is the unit of electric resistance?", "ohm", "Resistance is measured in ohms (Ω)."]],
     [["Two 3 Ω resistors are in series across a 12 V source. Enter the current in A.", "2", "Series resistances add to 6 Ω. I = 12/6."], ["A 9 V source produces a current of 0.5 A. Enter the resistance in Ω.", "18", "R = V/I = 9/0.5."]]],
