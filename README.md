@@ -13,7 +13,7 @@ Open http://localhost:3000. **Explore demo** opens a browser-local workspace whe
 
 ## Configure the backend
 
-1. Create a Supabase development project. In **SQL Editor**, run the [study backend migration](supabase/migrations/202611250001_study_backend.sql) once on the new project. This creates the private data tables and grants the server role access through the Data API.
+1. Create a Supabase development project. Apply every file in [supabase/migrations](supabase/migrations) in timestamp order using the SQL Editor or your existing Supabase CLI migration workflow. The later migrations add the notes document workflow, Computer Science, and admin features.
 2. If `.env.local` is missing, copy `.env.example` to it. Copy the Project URL and publishable key from **Connect**. Get the separate server secret key from **Settings → API Keys**. Put the values into `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY` respectively. Keep `NEXT_PUBLIC_MINDRAZE_BACKEND=true`. [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
 3. In **Authentication → URL Configuration**, set the Site URL to your app's origin and allow the exact `/login` and `/reset-password` URLs for each environment. For example, use `http://localhost:3000/login` and `http://localhost:3000/reset-password` for a local app on port 3000. [Supabase redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls)
 4. Run `node scripts/check-supabase.mjs` on Node.js 22 or later. It checks Auth, server access to the study schema, and whether the browser key is blocked from reading private study profiles. It prints no key values and makes no database writes.
@@ -35,7 +35,7 @@ Open http://localhost:3000. **Explore demo** opens a browser-local workspace whe
 3. On an existing MindRaze project with the study schema, if `managed_catalog` is null, open [the catalog migration](supabase/migrations/20261127132543_managed_course_catalog.sql), copy its full contents into a new SQL Editor query, and click **Run**. If `admin_audit` is null, repeat with [the audit and catalog compatibility migration](supabase/migrations/20261127160745_admin_audit_and_catalog_compatibility.sql). Run them in that order. On a fresh project, apply all migrations in timestamp order. If your team manages migration history through the Supabase CLI, apply pending migrations with the same CLI workflow.
 4. Run the check again. Both admin table names should appear. Run the project's [Security Advisor](https://supabase.com/dashboard/project/tgbvjhnmubikcvzmrgey/advisors/security) and review any findings. [Supabase Advisors](https://supabase.com/docs/guides/observability/advisors)
 
-Make sure existing projects also have the [Computer Science subject migration](supabase/migrations/20261126102643_computer_science_subject.sql). Before launch, submit a Computer Science quiz and save a Computer Science note with a disposable student account. Both operations must persist.
+Make sure existing projects also have the [Computer Science subject migration](supabase/migrations/20261126102643_computer_science_subject.sql). Run `node scripts/check-supabase.mjs --check-computer-science` with the target project's configuration to check both grades' quiz result constraints and the Notes Studio subject constraint. This option creates and removes a disposable account and sends no email. Then verify the corresponding flows through the hosted app.
 
 ### Create the first administrator
 

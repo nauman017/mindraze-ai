@@ -1978,6 +1978,27 @@ test("reviewed Class 10 Chemistry examples and Biology tables use the exact PECT
   }
 });
 
+test("Class 9 Bioenergetics scope preserves the core topics and hides only the confirmed entries", () => {
+  const { chapterSolutions } = load("src/lib/book-solutions.ts");
+  const { initialCourses } = load("src/lib/study.ts");
+  const { punjabExamTopics, punjabExcludedTopics } = load("src/lib/punjab-exams.ts");
+  const course = initialCourses.find(({ id }) => id === "biology-9");
+  const chapter = course.chapters.find(({ id }) => id === "punjab-8");
+  const excluded = punjabExcludedTopics(course, chapter);
+  assert.equal(excluded.length, 5);
+  for (const label of excluded) assert.ok(chapter.topics.includes(label));
+  assert.deepEqual(punjabExamTopics(course, chapter), [
+    "ATP: The Cell's Energy Currency", "Photosynthesis", "Cellular Respiration",
+  ]);
+  const sections = chapterSolutions(course.id, chapter.id);
+  for (const [suffix, expected] of Object.entries({
+    a: ["3", "9"], b: ["3", "7", "8", "9", "13"], c: ["3", "6"], d: ["1"],
+  })) {
+    const section = sections.find(({ id }) => id === "biology9-chapter-8-" + suffix);
+    assert.deepEqual(section.items.filter(({ excluded2027 }) => excluded2027).map(({ number }) => number), expected);
+  }
+});
+
 test("every published Punjab course unit has a valid outline and a working Solutions reference", () => {
   const { initialCourses } = load("src/lib/study.ts");
   const { chapterSolutions, bookSolution } = load("src/lib/book-solutions.ts");

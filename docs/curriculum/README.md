@@ -41,6 +41,8 @@ Keep published topic/exercise scope specific to the exam year and track. The 202
 
 ### 2027 exam review
 
+Class 9 Biology, Chapter 8. The textbook view lists the two comparison tables, Figure 8.8 and the Key Points on printed pp. 128–130. The exam view filters those entries and the confirmed question numbers on pp. 131–132. ATP, photosynthesis and cellular respiration remain available as study topics. [PECTAA notification 1238, PDF p. 31](https://pectaa.edu.pk/wp-content/uploads/2026/11/ALP-9-Notification-06.11.2026-F.pdf#page=31)
+
 Use the regular Matric notice for the active Punjab courses. The Class 10 PDF filename contains 1257, but the notice on PDF page 1 is the revised notification 1266 dated 20 November 2026.
 
 | Official notice | Checked against the app |
