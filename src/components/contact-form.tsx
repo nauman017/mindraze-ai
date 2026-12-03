@@ -9,7 +9,7 @@ export function ContactForm({ deliveryEnabled }: { deliveryEnabled: boolean }) {
   const { token, user } = useWorkspace();
   const [status, setStatus] = useState<{ type: "sent" | "draft" | "error"; message: string }>();
   const [pending, setPending] = useState(false);
-  const canSend = deliveryEnabled && Boolean(token && user?.emailVerified);
+  const signedIn = Boolean(token && user?.emailVerified);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -20,11 +20,12 @@ export function ContactForm({ deliveryEnabled }: { deliveryEnabled: boolean }) {
     const summary = String(fields.get("summary") ?? "").trim();
     const location = String(fields.get("location") ?? "").trim();
     const details = String(fields.get("details") ?? "").trim();
+    const replyEmail = String(fields.get("replyEmail") ?? "").trim();
     if (!summary || !details) {
       setStatus({ type: "error", message: "Enter a summary and describe what happened." });
       return;
     }
-    if (!canSend || (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "draft") {
+    if (!deliveryEnabled || (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "draft") {
       const subject = encodeURIComponent(`[MindRaze] ${category}: ${summary}`);
       const text = encodeURIComponent(supportReportText(location, details).replace(/\r?\n/g, "\r\n"));
       window.location.href = `mailto:${supportEmail}?subject=${subject}&body=${text}`;
@@ -36,14 +37,14 @@ export function ContactForm({ deliveryEnabled }: { deliveryEnabled: boolean }) {
     try {
       const response = await fetch("/api/contact", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-        body: JSON.stringify({ category, summary, location, details }),
+        headers: { "Content-Type": "application/json", ...(signedIn ? { Authorization: "Bearer " + token } : {}) },
+        body: JSON.stringify({ category, summary, location, details, replyEmail }),
         signal: AbortSignal.timeout(28_000),
       });
       const data = await response.json() as { sent?: boolean; error?: string };
       if (!response.ok || !data.sent) throw new Error(data.error || "Could not send the report. Try again or open your email app.");
       form.reset();
-      setStatus({ type: "sent", message: "Report sent. Support can reply to your account email." });
+      setStatus({ type: "sent", message: "Report sent to MindRaze support." });
     } catch (error) {
       setStatus({ type: "error", message: error instanceof Error && error.name === "Error" ? error.message : "Could not send the report. Try again or open your email app." });
     } finally { setPending(false); }
@@ -56,10 +57,11 @@ export function ContactForm({ deliveryEnabled }: { deliveryEnabled: boolean }) {
       <label>Summary<input name="summary" maxLength={supportLimits.summary} required placeholder="A short title for the issue" /></label>
       <label>Page or feature <small>Optional</small><input name="location" maxLength={supportLimits.location} placeholder="For example, Class 9 Physics in Solutions" /></label>
       <label>What happened?<textarea name="details" rows={6} maxLength={supportLimits.details} required aria-describedby="contact-privacy" /></label>
+      {deliveryEnabled && !signedIn && <label>Email for a reply <small>Optional</small><input name="replyEmail" type="email" maxLength={254} autoComplete="email" /></label>}
       <p id="contact-privacy" className="contact-note">Leave out passwords, verification codes and other students’ personal information.</p>
       <div className="actions">
-        {canSend && <button type="submit" className="button primary" disabled={pending}><Send size={16} aria-hidden />{pending ? "Sending…" : "Send report"}</button>}
-        <button type="submit" value="draft" className={"button " + (canSend ? "secondary" : "primary")} disabled={pending}><Mail size={16} aria-hidden />Open email draft</button>
+        {deliveryEnabled && <button type="submit" className="button primary" disabled={pending}><Send size={16} aria-hidden />{pending ? "Sending…" : "Send report"}</button>}
+        <button type="submit" value="draft" className={"button " + (deliveryEnabled ? "secondary" : "primary")} disabled={pending}><Mail size={16} aria-hidden />Open email draft</button>
       </div>
       {status && <p className={"notice " + (status.type === "error" ? "error" : status.type === "sent" ? "success" : "")} role={status.type === "error" ? "alert" : "status"}>{status.message}</p>}
     </form>

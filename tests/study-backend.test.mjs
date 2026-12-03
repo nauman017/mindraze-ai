@@ -476,7 +476,7 @@ test("tutor passes the evidence-adjusted level and enforces server quota", async
   assert.equal((await call("tutor", payload)).status, 429);
 });
 
-test("contact sends verified reports to the support mailbox and preserves the email fallback", async (t) => {
+test("contact routes verified and guest reports to the company and approved admins", async (t) => {
   const { POST: contact } = load("src/app/api/contact/route.ts");
   const oldKey = process.env.MINDRAZE_SUPPORT_RESEND_KEY;
   t.after(() => {
@@ -484,12 +484,13 @@ test("contact sends verified reports to the support mailbox and preserves the em
     else process.env.MINDRAZE_SUPPORT_RESEND_KEY = oldKey;
   });
   const report = { category: "Bug report", summary: "Quiz button", location: "Practice zone", details: "The button stops responding." };
-  const callContact = (data = report, token = "student") => contact(new Request("https://mindraze.test/api/contact", {
+  const callContact = (data = report, token = "student", ip) => contact(new Request("https://mindraze.test/api/contact", {
     method: "POST",
-    headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}), ...(ip ? { "x-vercel-forwarded-for": ip } : {}) },
     body: JSON.stringify(data),
   }));
   let deliveries = 0;
+  let verifiedSender = true;
   let conflict = false;
   t.mock.method(globalThis, "fetch", async (address, options) => {
     const url = new URL(address);
@@ -499,14 +500,15 @@ test("contact sends verified reports to the support mailbox and preserves the em
     assert.deepEqual(JSON.parse(options.body), {
       from: "MindRaze Support <noreply@velloxtech.com>",
       to: ["info@velloxtech.com"],
-      reply_to: "student@example.test",
+      bcc: ["admin@example.test"],
+      reply_to: verifiedSender ? "student@example.test" : "guest@example.test",
       subject: "[MindRaze] Bug report: Quiz button",
       text: "Page or feature: Practice zone\n\nThe button stops responding.",
     });
     deliveries++;
     return conflict ? Response.json({ name: "invalid_idempotent_request" }, { status: 409 }) : Response.json({ id: "mock-email" });
   });
-  for (const [name, value] of Object.entries({ NEXT_PUBLIC_SUPABASE_URL: "https://supabase.invalid", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "public", SUPABASE_SECRET_KEY: "sb_secret_test" })) {
+  for (const [name, value] of Object.entries({ NEXT_PUBLIC_SUPABASE_URL: "https://supabase.invalid", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "public", SUPABASE_SECRET_KEY: "sb_secret_test", VERCEL: "1", NODE_ENV: "production", MINDRAZE_SUPPORT_ADMIN_EMAILS: "admin@example.test, info@velloxtech.com, ADMIN@example.test" })) {
     const before = process.env[name];
     process.env[name] = value;
     t.after(() => { if (before === undefined) delete process.env[name]; else process.env[name] = before; });
@@ -514,14 +516,46 @@ test("contact sends verified reports to the support mailbox and preserves the em
   delete process.env.MINDRAZE_SUPPORT_RESEND_KEY;
   assert.equal((await callContact()).status, 503);
   process.env.MINDRAZE_SUPPORT_RESEND_KEY = "mock-send-key";
-  assert.equal((await callContact(report, "")).status, 401);
+  assert.equal((await callContact(report, "")).status, 403);
   assert.equal((await callContact({ ...report, details: "x".repeat(1401) })).status, 400);
   assert.equal(deliveries, 0);
   const sent = await callContact({ ...report, to: "unexpected@example.test", replyTo: "other@example.test" });
   assert.equal(sent.headers.get("cache-control"), "private, no-store");
   assert.deepEqual(await sent.json(), { sent: true });
+  verifiedSender = false;
+  assert.equal((await callContact({ ...report, replyEmail: "guest@example.test" }, "", "192.0.2.10")).status, 200);
+  verifiedSender = true;
   conflict = true;
   assert.equal((await callContact()).status, 429);
+});
+
+test("signup forwards only validated fields and maps hosted email errors", async (t) => {
+  const { POST: signup } = load("src/app/api/auth/signup/route.ts");
+  const origin = "https://mindraze.test";
+  let code;
+  let requests = 0;
+  mockServices(t, (url, options, payload) => {
+    requests++;
+    assert.equal(url.pathname, "/auth/v1/signup");
+    assert.equal(url.searchParams.get("redirect_to"), origin + "/login");
+    assert.equal(options.headers.apikey, "public");
+    assert.deepEqual(payload, {
+      email: "student@example.test", password: "A-long-password", data: { display_name: "Test Student", grade: "Class 9" },
+    });
+    return code ? Response.json({ error_code: code }, { status: 422 }) : Response.json({ id: alice });
+  });
+  const input = { email: "student@example.test", password: "A-long-password", name: "Test Student", grade: "Class 9", redirect_to: "https://example.com" };
+  const submit = (data = input, from = origin) => signup(new Request(origin + "/api/auth/signup", {
+    method: "POST", headers: { Origin: from, "Content-Type": "application/json" }, body: JSON.stringify(data),
+  }));
+  assert.equal((await submit(input, "https://other.test")).status, 403);
+  assert.equal((await submit({ ...input, grade: "Invalid" })).status, 400);
+  assert.equal(requests, 0);
+  assert.deepEqual(await (await submit()).json(), {});
+  code = "email_address_not_authorized";
+  const failed = await submit();
+  assert.equal(failed.status, 503);
+  assert.match((await failed.json()).error, /Confirmation emails are unavailable/);
 });
 
 test("the admin overview aggregates study activity without returning student records", async (t) => {

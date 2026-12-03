@@ -102,8 +102,15 @@ export function AuthForm({ mode }: { mode: Mode }) {
       } else if (mode === "register") {
         const name = String(values.get("name") ?? "").trim();
         if (!name) throw new Error("Enter your display name.");
-        const redirect = encodeURIComponent(window.location.origin + "/login");
-        const result = await authRequest<Partial<Session>>("signup?redirect_to=" + redirect, "POST", { email, password, data: { display_name: name, grade } });
+        let response: Response;
+        try {
+          response = await fetch("/api/auth/signup", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password, name, grade }), signal: AbortSignal.timeout(22_000),
+          });
+        } catch { throw new Error("Could not reach MindRaze to finish signup. Check your connection and inbox, then try again."); }
+        const result = await response.json().catch(() => null) as (Partial<Session> & { error?: string }) | null;
+        if (!response.ok || !result) throw new Error(result?.error || "Registration is temporarily unavailable. Try again or contact support.");
         if (result.access_token && result.refresh_token && result.user) {
           acceptSession(result as Session);
           router.replace("/profile");

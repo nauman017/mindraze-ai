@@ -117,13 +117,13 @@ The Supabase project owner runs the hosted Security Advisor and records the find
 
 ### Contact form delivery
 
-The Contact page prepares reports for `info@velloxtech.com`. Signed-out visitors can open a draft in their email app. To turn on direct delivery for users with verified accounts:
+The Contact form submits reports to `info@velloxtech.com` and can send a blind copy to approved admin addresses. Visitors can submit reports without signing in on Vercel and can provide an optional reply email. Verified accounts use their account email for replies.
 
 1. Verify `velloxtech.com` in Resend and confirm that `info@velloxtech.com` can receive email. The app sends from `noreply@velloxtech.com` and sets the verified account email as the reply address.
 2. Create a separate Resend key with **Sending access** scoped to `velloxtech.com`. Set it as `MINDRAZE_SUPPORT_RESEND_KEY` in Vercel Production and redeploy. Set the same variable in `.env.local` for local testing if needed. Keep the Supabase confirmation and recovery SMTP configuration in Supabase.
-3. Sign in with a verified test account, send a synthetic report from `/contact`, and verify both the Resend delivery event and receipt at the support inbox. Configure forwarding from the shared mailbox to approved administrators if multiple people handle support.
+3. If admins should receive a copy, set `MINDRAZE_SUPPORT_ADMIN_EMAILS` in Vercel Production to their approved addresses separated by commas. After redeploying, send a synthetic report from `/contact` and verify the Resend delivery event and each intended inbox.
 
-Direct delivery accepts one distinct report per verified account within each 30-minute window. The email draft remains available if the delivery service is unset or temporarily unavailable.
+Direct delivery accepts one distinct report per verified account or signed-out network address within each 30-minute window. The email draft remains available if the delivery service is unset or temporarily unavailable.
 
 ## Brand the account emails
 
