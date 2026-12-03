@@ -5,8 +5,6 @@ import { supportEmail } from "@/lib/support";
 export const metadata: Metadata = { title: "Contact support" };
 
 export default function ContactPage() {
-  const deliveryEnabled = Boolean(process.env.MINDRAZE_SUPPORT_RESEND_KEY?.trim());
-
   return <div className="public-content contact-page">
     <div className="contact-copy">
       <h1>Contact support</h1>
@@ -17,6 +15,6 @@ export default function ContactPage() {
         <a href={"mailto:" + supportEmail}>{supportEmail}</a>
       </div>
     </div>
-    <ContactForm deliveryEnabled={deliveryEnabled} />
+    <ContactForm />
   </div>;
 }

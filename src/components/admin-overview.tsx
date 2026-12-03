@@ -25,6 +25,25 @@ export function SubjectAccuracy({ scores }: { scores: AdminSubjectScore[] }) {
 export function AdminOverview({ token, courses, openStudents, openCourses }: {
   token: string; courses: Course[] | null; openStudents: () => void; openCourses: () => void;
 }) {
+  const [delivery, setDelivery] = useState<{ adminCopies: number; sendingKeyConfigured: boolean; adminCopiesValid: boolean }>();
+  const [checkingDelivery, setCheckingDelivery] = useState(false);
+  const [deliveryError, setDeliveryError] = useState("");
+
+  async function checkDelivery() {
+    setCheckingDelivery(true);
+    setDeliveryError("");
+    setDelivery(undefined);
+    try {
+      const response = await fetch("/api/contact", {
+        headers: { Authorization: "Bearer " + token },
+        signal: AbortSignal.timeout(18_000),
+      });
+      if (!response.ok) throw new Error();
+      setDelivery(await response.json());
+    } catch { setDeliveryError("Could not check report delivery. Try again."); }
+    finally { setCheckingDelivery(false); }
+  }
+
   const [revision, setRevision] = useState(0);
   const [response, setResponse] = useState<{ revision: number; data?: AdminActivity; error?: string } | null>(null);
   const current = response?.revision === revision ? response : null;
@@ -72,6 +91,14 @@ export function AdminOverview({ token, courses, openStudents, openCourses }: {
         <button type="button" className="admin-jump" onClick={openCourses}>
           <span><strong>Course catalog</strong><small>{courses ? `${courses.filter((course) => course.status === "published").length} published · ${courses.filter((course) => course.status === "draft").length} drafts` : "Review published courses and drafts"}</small></span><ArrowRight size={18} aria-hidden />
         </button>
+        <div>
+          <button type="button" className="button secondary" disabled={checkingDelivery} onClick={() => void checkDelivery()}>{checkingDelivery ? "Checking…" : "Check report delivery"}</button>
+          {deliveryError && <p className="notice error" role="alert">{deliveryError}</p>}
+          {delivery && <p className="notice" role="status">
+            {delivery.sendingKeyConfigured ? "Sending key configured." : "Sending key missing."}{" "}
+            {!delivery.adminCopiesValid ? "Check the configured admin addresses." : `${delivery.adminCopies} admin ${delivery.adminCopies === 1 ? "copy" : "copies"} configured.`}
+          </p>}
+        </div>
       </section>
     </div>
   </div>;

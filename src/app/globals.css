@@ -282,6 +282,7 @@ progress::-moz-progress-bar { background: var(--accent); border-radius: 99px; }
 .contact-help { display: grid; gap: 8px; margin-top: 12px; padding-top: 16px; border-top: 1px solid var(--line); }
 .contact-help a { width: fit-content; overflow-wrap: anywhere; }
 .contact-note { font-size: .86rem; }
+.contact-reference { font-size: .8rem; margin-top: 4px; overflow-wrap: anywhere; }
 .contact-report .actions { margin-top: 0; }
 @media (max-width: 720px) { .contact-page { grid-template-columns: minmax(0, 1fr); } }
 .public-nav { display: flex; align-items: center; gap: 32px; }
@@ -350,7 +351,8 @@ progress::-moz-progress-bar { background: var(--accent); border-radius: 99px; }
 .auth-card > h1:first-child { margin-top: 0; }
 .auth-card > h1 + p { margin-top: 8px; }
 .auth-card > .demo-button { margin-top: 16px; }
-.auth-links { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; font-weight: 600; font-size: .91rem; }
+.auth-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 10px; margin-top: 8px; font-weight: 600; font-size: .875rem; }
+.auth-links a { display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; }
 .demo-button { width: 100%; }
 .form-panel { max-width: 720px; }
 .profile-editor form { margin-top: 0; grid-template-columns: minmax(0, 1fr); }

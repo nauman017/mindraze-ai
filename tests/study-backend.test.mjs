@@ -477,7 +477,7 @@ test("tutor passes the evidence-adjusted level and enforces server quota", async
 });
 
 test("contact routes verified and guest reports to the company and approved admins", async (t) => {
-  const { POST: contact } = load("src/app/api/contact/route.ts");
+  const { GET: deliveryConfig, POST: contact } = load("src/app/api/contact/route.ts");
   const oldKey = process.env.MINDRAZE_SUPPORT_RESEND_KEY;
   t.after(() => {
     if (oldKey === undefined) delete process.env.MINDRAZE_SUPPORT_RESEND_KEY;
@@ -494,7 +494,13 @@ test("contact routes verified and guest reports to the company and approved admi
   let conflict = false;
   t.mock.method(globalThis, "fetch", async (address, options) => {
     const url = new URL(address);
-    if (url.pathname === "/auth/v1/user") return Response.json({ id: alice, email: "student@example.test", email_confirmed_at: "2026-12-01" });
+    if (url.pathname === "/auth/v1/user") {
+      const staff = options.headers.Authorization === "Bearer " + admin;
+      return Response.json({
+        id: staff ? bob : alice, email: "student@example.test", email_confirmed_at: "2026-12-01",
+        ...(staff ? { app_metadata: { role: "admin" }, factors: [{ status: "verified" }] } : {}),
+      });
+    }
     assert.equal(url.href, "https://api.resend.com/emails");
     assert.match(options.headers["Idempotency-Key"], /^mindraze-support\/[a-f\d]{64}\/\d+$/);
     assert.deepEqual(JSON.parse(options.body), {
@@ -521,12 +527,15 @@ test("contact routes verified and guest reports to the company and approved admi
   assert.equal(deliveries, 0);
   const sent = await callContact({ ...report, to: "unexpected@example.test", replyTo: "other@example.test" });
   assert.equal(sent.headers.get("cache-control"), "private, no-store");
-  assert.deepEqual(await sent.json(), { sent: true });
+  assert.deepEqual(await sent.json(), { sent: true, reportId: "mock-email" });
   verifiedSender = false;
   assert.equal((await callContact({ ...report, replyEmail: "guest@example.test" }, "", "192.0.2.10")).status, 200);
   verifiedSender = true;
   conflict = true;
   assert.equal((await callContact()).status, 429);
+  const config = (token) => deliveryConfig(new Request("https://mindraze.test/api/contact", { headers: { Authorization: "Bearer " + token } }));
+  assert.equal((await config("student")).status, 403);
+  assert.deepEqual(await (await config(admin)).json(), { sendingKeyConfigured: true, adminCopies: 1, adminCopiesValid: true });
 });
 
 test("signup forwards only validated fields and maps hosted email errors", async (t) => {
