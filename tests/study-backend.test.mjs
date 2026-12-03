@@ -483,7 +483,7 @@ test("contact routes verified and guest reports to the company and approved admi
     if (oldKey === undefined) delete process.env.MINDRAZE_SUPPORT_RESEND_KEY;
     else process.env.MINDRAZE_SUPPORT_RESEND_KEY = oldKey;
   });
-  const report = { category: "Bug report", summary: "Quiz button", location: "Practice zone", details: "The button stops responding." };
+  const report = { category: "Bug report", summary: "Quiz button", location: "Practice zone", details: "The quiz button stopped responding after I selected Physics and opened the practice quiz builder." };
   const callContact = (data = report, token = "student", ip) => contact(new Request("https://mindraze.test/api/contact", {
     method: "POST",
     headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}), ...(ip ? { "x-vercel-forwarded-for": ip } : {}) },
@@ -501,20 +501,30 @@ test("contact routes verified and guest reports to the company and approved admi
         ...(staff ? { app_metadata: { role: "admin" }, factors: [{ status: "verified" }] } : {}),
       });
     }
-    assert.equal(url.href, "https://api.resend.com/emails");
+    if (url.pathname === "/auth/v1/admin/users") return Response.json({ users: [
+      { email: "Admin@example.test", email_confirmed_at: "2026-12-01", app_metadata: { role: "admin" } },
+      { email: "admin@example.test", email_confirmed_at: "2026-12-01", app_metadata: { role: "admin" } },
+      { email: "another-admin@example.test", email_confirmed_at: "2026-12-01", app_metadata: { role: "admin" } },
+      { email: "info@velloxtech.com", email_confirmed_at: "2026-12-01", app_metadata: { role: "admin" } },
+      { email: "student@example.test", email_confirmed_at: "2026-12-01", user_metadata: { role: "admin" } },
+      { email: "unverified@example.test", app_metadata: { role: "admin" } },
+    ] });
+    assert.equal(url.href, "https://api.resend.com/emails/batch");
     assert.match(options.headers["Idempotency-Key"], /^mindraze-support\/[a-f\d]{64}\/\d+$/);
-    assert.deepEqual(JSON.parse(options.body), {
+    const reporter = verifiedSender ? "student@example.test" : "guest@example.test";
+    assert.deepEqual(JSON.parse(options.body), ["info@velloxtech.com", "admin@example.test", "another-admin@example.test"].map((email) => ({
       from: "MindRaze Support <noreply@velloxtech.com>",
-      to: ["info@velloxtech.com"],
-      bcc: ["admin@example.test"],
-      reply_to: verifiedSender ? "student@example.test" : "guest@example.test",
-      subject: "[MindRaze] Bug report: Quiz button",
-      text: "Page or feature: Practice zone\n\nThe button stops responding.",
-    });
+      to: [email],
+      reply_to: reporter,
+      subject: "MindRaze support report: Bug report",
+      text: "Summary: Quiz button\nReporter email: " + reporter + "\nPage or feature: Practice zone\n\n" + report.details,
+    })));
     deliveries++;
-    return conflict ? Response.json({ name: "invalid_idempotent_request" }, { status: 409 }) : Response.json({ id: "mock-email" });
+    return conflict ? Response.json({ name: "invalid_idempotent_request" }, { status: 409 }) : Response.json({ data: [
+      { id: "mock-email" }, { id: "mock-admin-email" }, { id: "mock-second-admin-email" },
+    ] });
   });
-  for (const [name, value] of Object.entries({ NEXT_PUBLIC_SUPABASE_URL: "https://supabase.invalid", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "public", SUPABASE_SECRET_KEY: "sb_secret_test", VERCEL: "1", NODE_ENV: "production", MINDRAZE_SUPPORT_ADMIN_EMAILS: "admin@example.test, info@velloxtech.com, ADMIN@example.test" })) {
+  for (const [name, value] of Object.entries({ NEXT_PUBLIC_SUPABASE_URL: "https://supabase.invalid", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "public", SUPABASE_SECRET_KEY: "sb_secret_test", VERCEL: "1", NODE_ENV: "production" })) {
     const before = process.env[name];
     process.env[name] = value;
     t.after(() => { if (before === undefined) delete process.env[name]; else process.env[name] = before; });
@@ -524,18 +534,22 @@ test("contact routes verified and guest reports to the company and approved admi
   process.env.MINDRAZE_SUPPORT_RESEND_KEY = "mock-send-key";
   assert.equal((await callContact(report, "")).status, 403);
   assert.equal((await callContact({ ...report, details: "x".repeat(1401) })).status, 400);
+  assert.equal((await callContact({ ...report, details: report.details.replace(" builder", "") })).status, 400);
+  assert.equal((await callContact(report, "", "192.0.2.10")).status, 400);
   assert.equal(deliveries, 0);
-  const sent = await callContact({ ...report, to: "unexpected@example.test", replyTo: "other@example.test" });
+  const sent = await callContact({ ...report, to: "unexpected@example.test", replyEmail: "other@example.test" });
   assert.equal(sent.headers.get("cache-control"), "private, no-store");
-  assert.deepEqual(await sent.json(), { sent: true, reportId: "mock-email" });
+  assert.deepEqual(await sent.json(), { sent: true, reportId: "mock-email", replyTo: "student@example.test" });
   verifiedSender = false;
-  assert.equal((await callContact({ ...report, replyEmail: "guest@example.test" }, "", "192.0.2.10")).status, 200);
+  const guest = await callContact({ ...report, replyEmail: "guest@example.test" }, "", "192.0.2.10");
+  assert.equal(guest.status, 200);
+  assert.equal((await guest.json()).replyTo, "guest@example.test");
   verifiedSender = true;
   conflict = true;
   assert.equal((await callContact()).status, 429);
   const config = (token) => deliveryConfig(new Request("https://mindraze.test/api/contact", { headers: { Authorization: "Bearer " + token } }));
   assert.equal((await config("student")).status, 403);
-  assert.deepEqual(await (await config(admin)).json(), { sendingKeyConfigured: true, adminCopies: 1, adminCopiesValid: true });
+  assert.deepEqual(await (await config(admin)).json(), { sendingKeyConfigured: true, adminCopies: 2, adminCopiesValid: true });
 });
 
 test("signup forwards only validated fields and maps hosted email errors", async (t) => {

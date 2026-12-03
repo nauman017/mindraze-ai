@@ -117,13 +117,13 @@ The Supabase project owner runs the hosted Security Advisor and records the find
 
 ### Contact form delivery
 
-The Contact form submits reports to `info@velloxtech.com` and can send a blind copy to approved admin addresses. Visitors can submit reports without signing in on Vercel and can provide an optional reply email. Verified accounts use their account email for replies.
+The Contact form sends an individually addressed email to `info@velloxtech.com` and each verified MindRaze administrator. Recipients come from Supabase Auth's trusted app metadata, so granting or removing the administrator role updates routing automatically. Reports require at least 15 words. Guests provide a reply email and signed-in users use their verified account email. The email body and Reply-To field identify the reporter's address.
 
 1. Verify `velloxtech.com` in Resend and confirm that `info@velloxtech.com` can receive email. The app sends from `noreply@velloxtech.com` and sets the verified account email as the reply address.
 2. Create a separate Resend key with **Sending access** scoped to `velloxtech.com`. Set it as `MINDRAZE_SUPPORT_RESEND_KEY` in Vercel Production and redeploy. Set the same variable in `.env.local` for local testing if needed. Keep the Supabase confirmation and recovery SMTP configuration in Supabase.
-3. If admins should receive a copy, set `MINDRAZE_SUPPORT_ADMIN_EMAILS` in Vercel Production to their approved addresses separated by commas. After redeploying, send a synthetic report from `/contact` and verify the Resend delivery event and each intended inbox.
+3. After redeploying, open **Check report delivery** in the admin overview. Submit an approved test report from `/contact` and verify the Resend delivery event and each intended inbox.
 
-Direct delivery accepts one distinct report per verified account or signed-out network address within each 30-minute window. If it is unavailable, the form keeps the report on screen and shows the support email. Use **Check report delivery** in the admin overview to verify the deployment recognizes the sending key and admin copies. Use the report reference to find the message and its delivery events in Resend.
+Direct delivery accepts one distinct report per verified account or signed-out network address within each 30-minute window. If it is unavailable, the form keeps the report on screen and shows the support email. Use **Check report delivery** in the admin overview to verify the deployment recognizes the sending key and admin recipients. The report reference identifies the company inbox email in Resend. Vercel function logs associate that reference with the individual provider IDs for each delivery. Resend can show whether recipient servers accepted each email. Spam and inbox placement are controlled by those servers.
 
 ## Brand the account emails
 
