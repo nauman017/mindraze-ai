@@ -276,6 +276,14 @@ progress::-moz-progress-bar { background: var(--accent); border-radius: 99px; }
 
 .public-bar { position: relative; max-width: 1320px; margin: auto; padding: 8px clamp(16px, 4vw, 48px); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .public-content { max-width: 1320px; padding: 40px clamp(16px, 4vw, 48px) 48px; margin: auto; }
+.contact-page { max-width: 1050px; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 5fr); align-items: start; gap: clamp(24px, 5vw, 68px); }
+.contact-copy { display: grid; gap: 12px; }
+.contact-copy h1 { text-wrap: initial; }
+.contact-help { display: grid; gap: 8px; margin-top: 12px; padding-top: 16px; border-top: 1px solid var(--line); }
+.contact-help a { width: fit-content; overflow-wrap: anywhere; }
+.contact-note { font-size: .86rem; }
+.contact-report .actions { margin-top: 0; }
+@media (max-width: 720px) { .contact-page { grid-template-columns: minmax(0, 1fr); } }
 .public-nav { display: flex; align-items: center; gap: 32px; }
 .public-nav a, .public-account { color: var(--ink); font-size: .9rem; font-weight: 500; }
 .public-account { padding: 8px; }

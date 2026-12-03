@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { BookCheck, BookOpen, BrainCircuit, ChartNoAxesCombined, ChevronDown, FileText, GraduationCap, House, LifeBuoy, ListChecks, LogOut, Menu, Moon, Settings2, Shield, Sun, UserRound, Wallet } from "lucide-react";
+import { BookCheck, BookOpen, BrainCircuit, ChartNoAxesCombined, ChevronDown, FileText, GraduationCap, House, LifeBuoy, ListChecks, LogOut, Mail, Menu, Moon, Settings2, Shield, Sun, UserRound, Wallet } from "lucide-react";
 import { useWorkspace } from "./workspace";
 import { WorkspaceLoading } from "./ui";
 import { signInLink } from "@/lib/workspace-navigation";
@@ -24,9 +24,10 @@ const accountLinks = [
   { title: "Subscription", href: "/subscription", icon: Wallet },
   { title: "Settings", href: "/settings", icon: Settings2 },
   { title: "Help", href: "/help", icon: LifeBuoy },
+  { title: "Contact support", href: "/contact", icon: Mail },
 ];
 
-const publicPaths = ["/", "/welcome", "/login", "/register", "/recover", "/reset-password"];
+const publicPaths = ["/", "/welcome", "/login", "/register", "/recover", "/reset-password", "/contact"];
 type NavItem = typeof studyLinks[number];
 
 export function Wordmark({ href = "/welcome" }: { href?: string }) {

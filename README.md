@@ -115,6 +115,16 @@ See [Vercel Git deployments](https://vercel.com/docs/git), [Vercel limits](https
 
 The Supabase project owner runs the hosted Security Advisor and records the findings and their resolution. A MindRaze administrator login grants access to the web app's admin screens. Project-level Advisor and restore permissions are managed in Supabase.
 
+### Contact form delivery
+
+The Contact page prepares reports for `info@velloxtech.com`. Signed-out visitors can open a draft in their email app. To turn on direct delivery for users with verified accounts:
+
+1. Verify `velloxtech.com` in Resend and confirm that `info@velloxtech.com` can receive email. The app sends from `noreply@velloxtech.com` and sets the verified account email as the reply address.
+2. Create a separate Resend key with **Sending access** scoped to `velloxtech.com`. Set it as `MINDRAZE_SUPPORT_RESEND_KEY` in Vercel Production and redeploy. Set the same variable in `.env.local` for local testing if needed. Keep the Supabase confirmation and recovery SMTP configuration in Supabase.
+3. Sign in with a verified test account, send a synthetic report from `/contact`, and verify both the Resend delivery event and receipt at the support inbox. Configure forwarding from the shared mailbox to approved administrators if multiple people handle support.
+
+Direct delivery accepts one distinct report per verified account within each 30-minute window. The email draft remains available if the delivery service is unset or temporarily unavailable.
+
 ## Brand the account emails
 
 In the hosted project's **Authentication → Emails** settings, paste the full HTML from the matching file and save each subject.

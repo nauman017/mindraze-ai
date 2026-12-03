@@ -93,6 +93,6 @@ export function Landing() {
       <p>Compare monthly packages. Paid plans are shown for preview.</p>
       <StudyPlans />
     </section>
-    <footer className="landing-footer"><Wordmark /><nav aria-label="Footer"><a href="#study-tools">Study tools</a><a href="#vision">Vision</a><a href="#pricing">Plans</a></nav></footer>
+    <footer className="landing-footer"><Wordmark /><nav aria-label="Footer"><a href="#study-tools">Study tools</a><a href="#vision">Vision</a><a href="#pricing">Plans</a><Link href="/contact">Contact</Link></nav></footer>
   </div>;
 }

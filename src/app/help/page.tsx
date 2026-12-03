@@ -4,6 +4,7 @@ import { demoEnabled } from "@/lib/services";
 
 export default function HelpPage() {
   return <><PageHeading title="Help" description="Find your way around the study workspace." />
+    <p className="notice">Found a bug or an incorrect answer? <Link href="/contact">Report it to support</Link>.</p>
     <section className="panel form-panel help-list">
       <details open><summary>How do I start a course?</summary><p>Choose your class in <Link href="/courses">My courses</Link>, open a subject, and enroll to read lessons and mark chapters complete.</p></details>
       <details><summary>How do I upload readable notes?</summary><p>Use well-lit JPEG or PNG images with the page edges and sentences visible. Upload pages in order in <Link href="/notes">Notes studio</Link> and review the text before generating study material.</p></details>

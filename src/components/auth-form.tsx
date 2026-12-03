@@ -142,7 +142,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
     </form>}
     <div className="auth-links">{confirmEmail ? <Link href="/login">Back to sign in</Link> : mode === "login" ? <><Link href="/recover">Forgot password?</Link><Link href="/register">Create an account</Link></> : <>
       <Link href="/login">Back to sign in</Link>{mode === "reset" && !passwordUpdated && <Link href="/recover">Request a new link</Link>}
-    </>}</div>
+    </>}<Link href="/contact">Contact support</Link></div>
     {demoEnabled && !confirmEmail && !adminLogin && (mode === "login" || mode === "register") && <button className="button secondary demo-button" onClick={() => { openDemo(); router.replace(next); }}>Continue in demo mode</button>}
   </section></div>;
 }

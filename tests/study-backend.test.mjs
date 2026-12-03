@@ -476,6 +476,54 @@ test("tutor passes the evidence-adjusted level and enforces server quota", async
   assert.equal((await call("tutor", payload)).status, 429);
 });
 
+test("contact sends verified reports to the support mailbox and preserves the email fallback", async (t) => {
+  const { POST: contact } = load("src/app/api/contact/route.ts");
+  const oldKey = process.env.MINDRAZE_SUPPORT_RESEND_KEY;
+  t.after(() => {
+    if (oldKey === undefined) delete process.env.MINDRAZE_SUPPORT_RESEND_KEY;
+    else process.env.MINDRAZE_SUPPORT_RESEND_KEY = oldKey;
+  });
+  const report = { category: "Bug report", summary: "Quiz button", location: "Practice zone", details: "The button stops responding." };
+  const callContact = (data = report, token = "student") => contact(new Request("https://mindraze.test/api/contact", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
+    body: JSON.stringify(data),
+  }));
+  let deliveries = 0;
+  let conflict = false;
+  t.mock.method(globalThis, "fetch", async (address, options) => {
+    const url = new URL(address);
+    if (url.pathname === "/auth/v1/user") return Response.json({ id: alice, email: "student@example.test", email_confirmed_at: "2026-12-01" });
+    assert.equal(url.href, "https://api.resend.com/emails");
+    assert.match(options.headers["Idempotency-Key"], /^mindraze-support\/[a-f\d]{64}\/\d+$/);
+    assert.deepEqual(JSON.parse(options.body), {
+      from: "MindRaze Support <noreply@velloxtech.com>",
+      to: ["info@velloxtech.com"],
+      reply_to: "student@example.test",
+      subject: "[MindRaze] Bug report: Quiz button",
+      text: "Page or feature: Practice zone\n\nThe button stops responding.",
+    });
+    deliveries++;
+    return conflict ? Response.json({ name: "invalid_idempotent_request" }, { status: 409 }) : Response.json({ id: "mock-email" });
+  });
+  for (const [name, value] of Object.entries({ NEXT_PUBLIC_SUPABASE_URL: "https://supabase.invalid", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "public", SUPABASE_SECRET_KEY: "sb_secret_test" })) {
+    const before = process.env[name];
+    process.env[name] = value;
+    t.after(() => { if (before === undefined) delete process.env[name]; else process.env[name] = before; });
+  }
+  delete process.env.MINDRAZE_SUPPORT_RESEND_KEY;
+  assert.equal((await callContact()).status, 503);
+  process.env.MINDRAZE_SUPPORT_RESEND_KEY = "mock-send-key";
+  assert.equal((await callContact(report, "")).status, 401);
+  assert.equal((await callContact({ ...report, details: "x".repeat(1401) })).status, 400);
+  assert.equal(deliveries, 0);
+  const sent = await callContact({ ...report, to: "unexpected@example.test", replyTo: "other@example.test" });
+  assert.equal(sent.headers.get("cache-control"), "private, no-store");
+  assert.deepEqual(await sent.json(), { sent: true });
+  conflict = true;
+  assert.equal((await callContact()).status, 429);
+});
+
 test("the admin overview aggregates study activity without returning student records", async (t) => {
   const now = new Date();
   const earlier = new Date(now.getTime() - 8 * 86_400_000).toISOString();
