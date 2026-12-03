@@ -20,9 +20,12 @@ export async function authenticate(request: Request, admin = false) {
   const response = await upstream("/auth/v1/user", { apikey: key, Authorization: auth });
   if (response.status === 401 || response.status === 403) throw new ApiError(401, "Your session has expired. Sign in again.");
   if (!response.ok) throw new ApiError(503, "The sign-in service is temporarily unavailable.");
-  const student = await response.json() as { id?: string; email_confirmed_at?: string; app_metadata?: { role?: string }; factors?: { status: string }[] };
+  const student = await response.json() as { id?: string; email_confirmed_at?: string; is_anonymous?: boolean; app_metadata?: { role?: string }; factors?: { status: string }[] };
   if (!student.id || !uuidPattern.test(student.id)) throw new ApiError(401, "Sign in to use this service.");
-  if (admin && (!student.email_confirmed_at || student.app_metadata?.role !== "admin")) {
+  if (student.is_anonymous || !student.email_confirmed_at) {
+    throw new ApiError(403, "Confirm your email and sign in to use study services.");
+  }
+  if (admin && student.app_metadata?.role !== "admin") {
     throw new ApiError(403, "Verified administrator access is required.");
   }
   // Auth has verified this exact bearer token and returned the current account.

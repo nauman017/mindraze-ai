@@ -21,7 +21,7 @@ export type StudySet = { id: string; title: string; noteId: string; subject: Sub
 export type Quiz = { format?: QuizFormat; examYear?: number; selection?: QuizTarget[]; grade?: Grade; chapterId?: string; courseId?: string; id: string; title: string; subject: Subject; topic: string; difficulty: string; questions: Question[] };
 export type Attempt = { id: string; quizId: string; title: string; topic: string; subject: Subject; correct: number; graded: number; correctQuestionIds?: string[]; date: string; quiz: Quiz; responses: Record<string, string> };
 export type Message = { id: string; role: "student" | "tutor"; text: string };
-export type TutorChat = { id: string; subject: Subject; grade: Grade; topic: string; chapterId?: string; courseId?: string; messages: Message[] };
+export type TutorChat = { id: string; solution?: string; subject: Subject; grade: Grade; topic: string; chapterId?: string; courseId?: string; messages: Message[] };
 export type PlanId = "free" | "mathematics" | "english" | "all";
 export type Plan = { id: PlanId; title: string; monthlyPrice: number; description: string; tutor: number; uploads: number; generation: number };
 export type Subscription = { plan: PlanId; status: "active" | "cancelled"; start: string; end?: string };
@@ -132,6 +132,14 @@ export function emptyWorkspace(name = "Student", start = ""): Workspace {
 
 export function coursePath(course: Course) {
   return "/courses/" + course.subject.toLowerCase().replaceAll(" ", "-") + "?grade=" + course.grade.slice(6) + "&course=" + encodeURIComponent(course.id);
+}
+
+export function courseForQuiz(catalog: Course[], quiz: Quiz, fallbackGrade: Grade) {
+  const matches = catalog.filter((course) => course.status === "published" && course.textbook
+    && course.subject === quiz.subject && course.grade === (quiz.grade ?? fallbackGrade));
+  if (quiz.courseId) return matches.find((course) => course.id === quiz.courseId);
+  const withChapter = quiz.chapterId ? matches.filter((course) => course.chapters.some((chapter) => chapter.id === quiz.chapterId)) : matches;
+  return withChapter.length === 1 ? withChapter[0] : undefined;
 }
 
 export function percent(correct: number, total: number) {

@@ -48,13 +48,13 @@ export function identityFrom(user: AuthUser): Identity {
   return { id: user.id, courseStartingPoints, email: user.email ?? "", name: user.user_metadata?.display_name || user.email?.split("@")[0] || "Student", demo: false, admin: user.app_metadata?.role === "admin", emailVerified: !!user.email_confirmed_at, grade: user.user_metadata?.grade === "Class 10" ? "Class 10" : "Class 9" };
 }
 
-export async function studyRequest<T>(path: string, body: object | FormData, token: string): Promise<T> {
+async function studyResponse(path: string, body: object | FormData, token: string, accept?: string) {
   if (!serviceUrl || !token) throw new Error("This service is unavailable in the current workspace.");
   const form = body instanceof FormData;
   let response: Response;
   try {
     response = await fetch(serviceUrl + "/" + path, {
-      method: "POST", headers: { Authorization: "Bearer " + token, ...(!form ? { "Content-Type": "application/json" } : {}) },
+      method: "POST", headers: { Authorization: "Bearer " + token, ...(!form ? { "Content-Type": "application/json" } : {}), ...(accept ? { Accept: accept } : {}) },
       body: form ? body : JSON.stringify(body), signal: AbortSignal.timeout((path === "notes/generate" || path === "practice/generate-topic" || path === "practice/submit") ? 270000 : path === "notes/extract" || path === "notes/retry" ? 145000 : 150000),
     });
   } catch (error) {
@@ -69,5 +69,13 @@ export async function studyRequest<T>(path: string, body: object | FormData, tok
   if (response.status === 403) throw new Error("Your plan does not allow this action.");
   if (response.status === 429) throw new Error("The service limit was reached. Try again later or check your plan.");
   if (!response.ok) throw new Error("The service could not complete the request. You can retry.");
-  return await response.json() as T;
+  return response;
+}
+
+export async function studyRequest<T>(path: string, body: object | FormData, token: string): Promise<T> {
+  return (await studyResponse(path, body, token)).json() as Promise<T>;
+}
+
+export async function studyFile(path: "notes/image", body: object, token: string) {
+  return (await studyResponse(path, body, token, "application/octet-stream")).blob();
 }

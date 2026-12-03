@@ -62,7 +62,8 @@ export default function ProfilePage() {
     } catch { setNotice('Could not read this image. Please choose another.'); }
   }
   return <><PageHeading title="My profile" description="Keep your class and study preferences up to date." />
-    <section className="panel form-panel"><form className="form-stack" onSubmit={save}>
+    <section className="panel form-panel profile-editor"><form className="form-stack" onSubmit={save}>
+      <h2>Personal details</h2>
       <label>Profile picture{draft.avatar && <img src={draft.avatar} alt="Profile preview" width={96} height={96} style={{ borderRadius: '50%', objectFit: 'cover' }} />}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => void selectPicture(event.target.files?.[0])} /></label>
       {draft.avatar && <div><button type="button" className="button secondary" onClick={() => edit('avatar', '')}>Remove picture</button></div>}
       <label>Display name<input value={draft.name} maxLength={60} required onChange={(event) => edit("name", event.target.value)} /></label>
@@ -73,6 +74,7 @@ export default function ProfilePage() {
           setNotice("If your account needs verification, check your inbox.");
         } catch (error) { setNotice(error instanceof Error ? error.message : "Could not send verification email."); }
       }}>Resend verification</button></>}</p>}
+      <h2>Study preferences</h2>
       <div className="grid two"><label>Class<select value={draft.grade} onChange={(event) => edit("grade", event.target.value as Profile["grade"])}>{grades.map((grade) => <option key={grade}>{grade}</option>)}</select></label>
       <label>Preferred language<select value={draft.language} onChange={(event) => edit("language", event.target.value)}><option>English</option><option>Urdu</option></select></label></div>
       {nativeBackend && token && <label>Education board<select value={draft.boardId ?? ""} onChange={(event) => edit("boardId", event.target.value)}>

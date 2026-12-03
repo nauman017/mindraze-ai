@@ -4,10 +4,16 @@ import "katex/dist/katex.min.css";
 
 function plot(text: string) {
   try {
-    const { xLabel, yLabel, points } = JSON.parse(text);
-    if (typeof xLabel !== "string" || typeof yLabel !== "string" || !Array.isArray(points) || points.length < 2 || points.length > 40) return null;
-    if (!points.every((point) => Array.isArray(point) && point.length === 2 && point.every((value) => typeof value === "number" && Number.isFinite(value) && Math.abs(value) < 1e12))) return null;
-    const xs = points.map(([x]) => x), ys = points.map(([, y]) => y);
+    const { xLabel, yLabel, points, labels, second, mode } = JSON.parse(text);
+    const validPoints = (series: unknown): series is [number, number][] =>
+      Array.isArray(series) && series.length >= 2 && series.length <= 40 &&
+      series.every((point) => Array.isArray(point) && point.length === 2 && point.every((value) => typeof value === "number" && Number.isFinite(value) && Math.abs(value) < 1e12));
+    if (typeof xLabel !== "string" || typeof yLabel !== "string" || !validPoints(points)) return null;
+    const comparison = validPoints(second) && Array.isArray(labels) && labels.length === 2 && labels.every((label) => typeof label === "string");
+    const scatter = mode === "scatter";
+    const box = mode === "box";
+    const all = comparison ? [...points, ...second] : points;
+    const xs = all.map(([x]) => x), ys = all.map(([, y]) => y);
     const axis = (values: number[]) => {
       const min = Math.min(...values), max = Math.max(...values);
       if (min !== max) return [min, max];
@@ -15,12 +21,25 @@ function plot(text: string) {
       return [min - padding, max + padding];
     };
     const [left, right] = axis(xs), [bottom, top] = axis(ys);
-    const coordinates = points.map(([x, y]) => `${60 + 300 * (x - left) / (right - left)},${180 - 150 * (y - bottom) / (top - bottom)}`).join(" ");
+    const plotX = (x: number) => 60 + 300 * (x - left) / (right - left);
+    const plotY = (y: number) => 180 - 150 * (y - bottom) / (top - bottom);
+    const coordinates = (series: [number, number][]) => series.map(([x, y]) => `${plotX(x)},${plotY(y)}`).join(" ");
     return <figure><svg viewBox="0 0 400 225" role="img" aria-label={`${yLabel} against ${xLabel}`} style={{ width: "100%", maxWidth: 480 }}>
-      <path d="M60 25V180H365" fill="none" stroke="currentColor" />
-      <polyline points={coordinates} fill="none" stroke="currentColor" strokeWidth="2" />
-      <g fill="currentColor" fontSize="11"><text x="60" y="196">{left}</text><text x="360" y="196" textAnchor="end">{right}</text><text x="55" y="33" textAnchor="end">{top}</text><text x="55" y="180" textAnchor="end">{bottom}</text><text x="210" y="217" textAnchor="middle">{xLabel.slice(0, 40)}</text><text x="60" y="15">{yLabel.slice(0, 40)}</text></g>
-    </svg><figcaption>Illustrative graph · {yLabel.slice(0, 40)} against {xLabel.slice(0, 40)}</figcaption></figure>;
+      <path d={box ? "M60 180H365" : "M60 25V180H365"} fill="none" stroke="currentColor" />
+      {left < 0 && right > 0 && <line x1={plotX(0)} y1="30" x2={plotX(0)} y2="180" stroke="currentColor" opacity=".35" />}
+      {bottom < 0 && top > 0 && <line x1="60" y1={plotY(0)} x2="360" y2={plotY(0)} stroke="currentColor" opacity=".35" />}
+      {scatter
+        ? points.map(([x, y], index) => <circle key={index} cx={plotX(x)} cy={plotY(y)} r="3" fill="currentColor" />)
+        : <polyline points={coordinates(points)} fill="none" stroke="currentColor" strokeWidth="2" />}
+      {comparison && <polyline points={coordinates(second)} fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="6 4" />}
+      <g fill="currentColor" fontSize="11">
+        <text x="60" y="196">{left}</text><text x="360" y="196" textAnchor="end">{right}</text>
+        {!box && <><text x="55" y="33" textAnchor="end">{top}</text><text x="55" y="180" textAnchor="end">{bottom}</text></>}
+        <text x="210" y="217" textAnchor="middle">{xLabel.slice(0, 40)}</text><text x="60" y="15">{yLabel.slice(0, 40)}</text>
+      </g>
+    </svg><figcaption>{comparison
+      ? <>{labels[0].slice(0, 40)} ({scatter ? "points" : "solid"}), {labels[1].slice(0, 40)} (dashed)</>
+      : <>{yLabel.slice(0, 40)} against {xLabel.slice(0, 40)}</>}</figcaption></figure>;
   } catch { return null; }
 }
 

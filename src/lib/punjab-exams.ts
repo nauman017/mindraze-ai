@@ -178,6 +178,43 @@ function normalized(value: string) {
   return value.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 }
 
+// PECTAA notification 1238, PDF pp. 18–20. Logic is covered by the whole-chapter rule.
+const excludedMath9Exercises = new Set(["1.3", "2.4", "3.3", "4.4", "5.2", "6.6", "7.3", "9.4", "10.2", "11.2"]);
+
+// PECTAA notification 1266, PDF pp. 14–16. Keep the whole exercises separate from item-level exclusions.
+const excludedMath10Exercises = new Set(["2.5", "2.7", "4.3", "5.5", "6.3", "7.4", "8.2", "12.3"]);
+const excludedMath10Items: Record<string, string> = {
+  "Exercise 1.3": "2 3 4", "Exercise 1.4": "2", "Review Exercise 1": "5 8",
+  "Exercise 2.1": "5", "Exercise 2.2": "3", "Exercise 2.3": "4 8 9",
+  "Exercise 3.4": "2(ii) 2(iii) 2(v)", "Exercise 3.5": "8", "Exercise 3.6": "3 4 5 6 7 8 9",
+  "Review Exercise 3": "3(iii) 3(iv) 3(v) 3(viii) 6 7 8", "Review Exercise 4": "9 10 11",
+  "Exercise 5.4": "1(iv) 1(v) 1(vi) 1(vii) 1(viii) 1(ix) 1(x) 1(xi) 1(xii)",
+  "Review Exercise 5": "1(vii) 1(viii) 4(iii) 4(iv) 4(v) 4(vi) 4(vii) 5 6 7",
+  "Review Exercise 6": "1(vii) 6 7 8 9 10", "Exercise 7.3": "1 2 3 4 5",
+  "Review Exercise 7": "1(ix) 1(x) 4 5 6 7", "Review Exercise 8": "4 5 6 7 8",
+  "Exercise 9.1": "4 5 9 10", "Exercise 9.2": "4 5 6 7", "Review Exercise 9": "4 5 6 7",
+  "Exercise 10.1": "4 7", "Exercise 10.2": "1 2 3 4", "Review Exercise 10": "5 6",
+  "Exercise 11.1": "1 2 3 5 8 9", "Exercise 11.2": "6 7 10 13(ii) 13(iii)", "Review Exercise 11": "2 4 6 9",
+  "Exercise 12.2": "1 2 7 9 13 14", "Review Exercise 12": "3 4 5 6",
+};
+
+export function isPunjabExerciseExcluded(course: Pick<Course, "id" | "textbook">, title: string) {
+  if (!course.textbook || !title.startsWith("Exercise ")) return false;
+  const exercise = title.slice("Exercise ".length);
+  return (course.id === "mathematics-9" && excludedMath9Exercises.has(exercise))
+    || (course.id === "mathematics-10" && excludedMath10Exercises.has(exercise));
+}
+
+export function punjabWorksheetExcludedQuestions(course: Pick<Course, "id" | "textbook">, title: string) {
+  return course.textbook && course.id === "mathematics-10" && Object.hasOwn(excludedMath10Items, title)
+    ? excludedMath10Items[title].split(" ") : [];
+}
+
+// The English Review 2 spans five units and is stored under the final unit.
+export function isPunjabCrossUnitReview(courseId: string, chapterId: string, title: string) {
+  return courseId === "english-10" && chapterId === "punjab-10" && title === "Review 2 · Units 6–10";
+}
+
 export function isExcludedFromPunjabExam(course: Pick<Course, "id" | "textbook">, chapter: Pick<Chapter, "id">, topic?: string) {
   const rule = course.textbook ? exclusions[course.id]?.[chapter.id] : undefined;
   return rule === true || (topic !== undefined && Array.isArray(rule) && rule.some((item) => normalized(item) === normalized(topic)));

@@ -3,6 +3,7 @@ import { loadCourses, publishedCourses, saveCourse } from "@/lib/server/course-c
 import { ApiError, authenticate, body } from "@/lib/server/database";
 import { courseProgress, curriculumCatalog, generateTopicQuiz, gradeAttempt, loadProfile, retakeTopicQuiz, saveProfile, storedAttempts, suggestPractice, tutor, updateCourseProgress } from "@/lib/server/learning";
 import { extract, generate, image, listNotes, removeNote, removeSet, retryExtraction, review } from "@/lib/server/note-service";
+import { maxNoteReviewBytes } from "@/lib/notes";
 
 export const maxDuration = 300;
 
@@ -29,7 +30,16 @@ const handlers = {
   "notes/generate": generate,
   "notes/delete": removeNote,
   "notes/discard": removeSet,
-  "notes/image": image,
+  "notes/image": async (student: string, input: Record<string, unknown>) => {
+    const file = await image(student, input);
+    return { mime: file.mime, base64: file.data.toString("base64") };
+  },
+};
+
+const bodyLimits: Record<string, number> = {
+  "admin/courses": 500_000,
+  "practice/submit": 500_000,
+  "notes/review": maxNoteReviewBytes,
 };
 
 export async function POST(request: Request, context: RouteContext<"/api/[...service]">) {
@@ -38,10 +48,14 @@ export async function POST(request: Request, context: RouteContext<"/api/[...ser
     const route = (await context.params).service.join("/");
     if (route !== "notes/extract" && route !== "admin/extract-outline" && !Object.hasOwn(handlers, route)) return Response.json({ error: "Study endpoint not found." }, { status: 404, headers });
     const student = await authenticate(request, route.startsWith("admin/"));
+    if (route === "notes/image" && request.headers.get("accept") === "application/octet-stream") {
+      const file = await image(student, await body(request));
+      return new Response(Uint8Array.from(file.data), { headers: { ...headers, "Content-Type": file.mime, "X-Content-Type-Options": "nosniff" } });
+    }
     const result = route === "notes/extract"
       ? await extract(student, request)
       : route === "admin/extract-outline" ? await extractCourseOutline(student, request)
-      : await handlers[route as keyof typeof handlers](student, await body(request, route === "practice/submit" || route === "admin/courses" ? 500000 : undefined));
+      : await handlers[route as keyof typeof handlers](student, await body(request, bodyLimits[route]));
     return Response.json(result, { headers });
   } catch (error) {
     if (error instanceof ApiError) return Response.json({ error: error.message }, { status: error.status, headers });

@@ -2,14 +2,17 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { BookOpen, BrainCircuit, ChartNoAxesCombined, ChevronDown, FileText, GraduationCap, House, LifeBuoy, ListChecks, LogOut, Menu, Moon, Settings2, Shield, Sun, UserRound, Wallet } from "lucide-react";
+import { BookCheck, BookOpen, BrainCircuit, ChartNoAxesCombined, ChevronDown, FileText, GraduationCap, House, LifeBuoy, ListChecks, LogOut, Menu, Moon, Settings2, Shield, Sun, UserRound, Wallet } from "lucide-react";
 import { useWorkspace } from "./workspace";
+import { WorkspaceLoading } from "./ui";
+import { signInLink } from "@/lib/workspace-navigation";
 
 const studyLinks = [
   { title: "Overview", href: "/dashboard", icon: House },
   { title: "My courses", href: "/courses", icon: BookOpen },
+  { title: "Solutions", href: "/solutions", icon: BookCheck },
   { title: "AI tutor", href: "/tutor", icon: BrainCircuit },
   { title: "Notes studio", href: "/notes", icon: FileText },
   { title: "Practice zone", href: "/practice", icon: ListChecks },
@@ -27,7 +30,7 @@ const publicPaths = ["/", "/welcome", "/login", "/register", "/recover", "/reset
 type NavItem = typeof studyLinks[number];
 
 export function Wordmark({ href = "/welcome" }: { href?: string }) {
-  return <Link href={href} className="brand"><span className="brand-icon"><GraduationCap size={23} aria-hidden /></span><span>MindRaze<span className="brand-ai"> AI</span></span></Link>;
+  return <Link href={href} className="brand"><span className="brand-icon"><GraduationCap size={22} strokeWidth={1.5} aria-hidden /></span><span>MindRaze AI</span></Link>;
 }
 
 export function ThemeButton() {
@@ -49,7 +52,7 @@ export function ThemeButton() {
 function Navigation({ items, pathname, close }: { items: NavItem[]; pathname: string; close?: () => void }) {
   return items.map(({ title, href, icon: Icon }) => {
     const active = pathname === href || pathname.startsWith(href + "/") || (href === "/dashboard" && pathname === "/");
-    return <Link key={href} href={href} onClick={close} className="nav-link" aria-current={active ? "page" : undefined}><Icon size={19} aria-hidden />{title}</Link>;
+    return <Link key={href} href={href} onClick={close} className="nav-link" aria-current={active ? "page" : undefined}><Icon size={18} strokeWidth={1.5} aria-hidden />{title}</Link>;
   });
 }
 
@@ -91,6 +94,19 @@ function AccountMenu({ name, avatar, subtitle, links, pathname, signOut }: { nam
   </div>;
 }
 
+function SignInGate({ pathname, notice }: { pathname: string; notice: string }) {
+  const search = useSearchParams();
+  return <main className="center-screen"><div className="panel gate">
+    <Wordmark />
+    <h1>Sign in to continue</h1>
+    {notice ? <p role="status">{notice}</p> : <p>Sign in to open this page in your study workspace.</p>}
+    <div className="actions">
+      <Link className="button primary" href={signInLink(pathname, search.toString())}>Sign in</Link>
+      <Link className="button secondary" href="/welcome">Back to home</Link>
+    </div>
+  </div></main>;
+}
+
 export function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -103,6 +119,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const links = admin ? [...accountLinks, { title: "Administration", href: "/admin", icon: Shield }] : accountLinks;
   const current = [...studyLinks, ...links].find((item) => pathname.startsWith(item.href))?.title ?? "Overview";
   const isPublic = publicPaths.includes(pathname);
+  const isLanding = pathname === "/" || pathname === "/welcome";
   async function leaveWorkspace() {
     if (signingOut) return;
     setSigningOut(true);
@@ -113,13 +130,13 @@ export function Shell({ children }: { children: ReactNode }) {
 
   if (isPublic) return <>
     <a className="skip" href="#main">Skip to content</a>
-    <header className="public-header"><div className="public-bar"><Wordmark />{(pathname === "/" || pathname === "/welcome") && <nav className="public-nav" aria-label="Home navigation"><a href="#study-tools">Study tools</a><a href="#vision">Vision</a><a href="#pricing">Plans</a></nav>}<div className="toolbar"><ThemeButton />{user ? <Link href="/dashboard" className="button primary">Dashboard</Link> : <Link href="/login" className="button secondary">Sign in</Link>}</div></div></header>
+    <header className="public-header"><div className="public-bar"><Wordmark />{isLanding && <nav className="public-nav" aria-label="Home navigation"><a href="#study-tools">Study tools</a><a href="#vision">Vision</a><a href="#pricing">Plans</a></nav>}<div className="toolbar"><ThemeButton />{user ? <Link href="/dashboard" className="public-account">Dashboard</Link> : <Link href="/login" className="public-account">Sign in</Link>}{isLanding && <details className="public-menu"><summary className="icon-button" aria-label="Home navigation menu"><Menu size={18} aria-hidden /></summary><nav aria-label="Mobile home navigation" onClick={(event) => { if (event.target instanceof Element && event.target.closest("a")) event.currentTarget.closest("details")?.removeAttribute("open"); }}><a href="#study-tools">Study tools</a><a href="#vision">Vision</a><a href="#pricing">Plans</a></nav></details>}</div></div></header>
     <main id="main">{children}</main>
   </>;
 
-  if (!ready) return <main className="center-screen" aria-busy="true">Loading workspace…</main>;
+  if (!ready) return <WorkspaceLoading />;
 
-  if (!user) return <main className="center-screen"><div className="panel gate"><Wordmark /><h1>Sign in to continue</h1><p>{sessionNotice || "Open your MindRaze AI workspace to access this page."}</p><Link className="button primary" href={"/login?next=" + encodeURIComponent(pathname)}>Sign in</Link><Link className="button secondary" href="/welcome">Back to home</Link></div></main>;
+  if (!user) return <SignInGate pathname={pathname} notice={sessionNotice} />;
 
   return <div className={pathname === "/tutor" ? "app-shell tutor-shell" : "app-shell"}>
     <a className="skip" href="#main">Skip to content</a>

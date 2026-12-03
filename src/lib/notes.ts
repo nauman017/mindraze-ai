@@ -2,6 +2,9 @@
 
 export const unavailable = "This information is not available in your uploaded notes.";
 export const maxNotePages = 8;
+export const maxNotePageCharacters = 16_000;
+// A single UTF-16 code unit can occupy six bytes if escaped in JSON.
+export const maxNoteReviewBytes = maxNotePages * maxNotePageCharacters * 6 + 1024;
 export const maxNoteUploadBytes = 3.5 * 1024 * 1024;
 export const maxPageBytes = 5 * 1024 * 1024;
 export const maxStoredBytes = 3_670_016;

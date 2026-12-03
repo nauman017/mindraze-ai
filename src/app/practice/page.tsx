@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Suspense, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CheckCircle2, ClipboardList, RotateCcw } from "lucide-react";
+import { ClipboardList, RotateCcw } from "lucide-react";
 import { Empty, PageHeading, SubjectIcon } from "@/components/ui";
 import { useWorkspace } from "@/components/workspace";
 import { TopicPractice, topicQuizPath } from "@/components/topic-practice";
@@ -13,7 +13,7 @@ import { curriculumQuizzes as quizzes } from "@/lib/curriculum";
 import { gradeAnswer as matches } from "@/lib/personalization";
 import { nativeBackend, studyRequest } from "@/lib/services";
 import { hasPunjabExamScope, punjabExamYear } from "@/lib/punjab-exams";
-import { dateLabel, percent, recommendations, type Attempt, type Grade, type Quiz } from "@/lib/study";
+import { courseForQuiz, dateLabel, percent, recommendations, type Attempt, type Grade, type Quiz } from "@/lib/study";
 
 export default function PracticePage() {
   return <Suspense fallback={<p>Loading practice…</p>}><Practice /></Suspense>;
@@ -37,7 +37,8 @@ function Practice() {
     if (syncing) return <p aria-busy="true">Loading your courses…</p>;
     const course = catalog.find((item) => item.id === buildId && item.status === "published" && item.textbook);
     if (!course) return <Empty title="Course unavailable" action={<Link className="button primary" href="/practice">Find a quiz</Link>}>Choose a published course to build a quiz.</Empty>;
-    const prior = workspace.attempts.find((item) => item.id === query.get("retake") && item.quizId.startsWith("topic-") && item.subject === course.subject && (!item.quiz.grade || item.quiz.grade === course.grade));
+    const prior = workspace.attempts.find((item) => item.id === query.get("retake") && item.quizId.startsWith("topic-")
+      && courseForQuiz(catalog, item.quiz, workspace.profile.grade)?.id === course.id);
     const chapter = course.chapters.find((item) => item.id === query.get("chapter"));
     const topic = query.get("topic");
     const initialTargets = (prior?.quiz.selection ?? (chapter ? [{ chapterId: chapter.id, ...(topic && chapter.topics?.includes(topic) ? { topic } : {}) }] : [])).filter((target) =>
@@ -50,11 +51,10 @@ function Practice() {
   if (attempt) {
     let retry = attempt.quizId.startsWith("notes-") ? "/practice?set=" + attempt.quizId.slice(6) : "/practice?quiz=" + attempt.quizId;
     if (attempt.quizId.startsWith("topic-")) {
-      const grade = attempt.quiz.grade ?? workspace.profile.grade;
-      const course = catalog.find((item) => item.status === "published" && item.textbook && item.subject === attempt.subject && item.grade === grade);
+      const course = courseForQuiz(catalog, attempt.quiz, workspace.profile.grade);
       const chapter = course?.chapters.find((item) => item.id === attempt.quiz.chapterId)
         ?? course?.chapters.find((item) => item.topic === attempt.topic || item.topics?.includes(attempt.topic));
-      retry = course ? topicQuizPath(course, chapter?.id, chapter?.topics?.includes(attempt.topic) ? attempt.topic : undefined, attempt.id) : "/courses";
+      retry = course ? topicQuizPath(course, chapter?.id, chapter?.topics?.includes(attempt.topic) ? attempt.topic : undefined, attempt.id, attempt.quiz.examYear === punjabExamYear) : "/courses";
     }
     return <Results attempt={attempt} retry={retry} />;
   }
@@ -92,11 +92,11 @@ function QuizCatalog({ initialSubject, initialTopic, grade }: { initialSubject: 
     ? topicQuizPath(focused, requested.id, requested.topics?.includes(initialTopic) ? initialTopic : undefined)
     : suggested && topicQuizPath(suggested.course, suggested.chapter.id, suggested.chapter.topics?.includes(suggested.topic) ? suggested.topic : undefined);
   return <><PageHeading title="Practice zone" description="Build a quiz from your curriculum or practise with your notes." />
-    <section className="panel spaced"><h2>Build a personalized quiz</h2>
+    <div className="practice-start"><section className="panel practice-builder"><h2>Build a personalized quiz</h2>
       <p>Choose a {grade} course, then select chapters, topics and your question format.</p>
       <div className="actions">{courses.map((course) => <Link key={course.id} className={"button " + (course.id === focused?.id ? "primary" : "secondary")} href={topicQuizPath(course)}>{course.subject}</Link>)}</div>
     </section>
-    <section className="panel spaced"><h2>Revision queue</h2><p>Revisit missed questions and schedule another review.</p><Link className="button secondary" href="/practice?review=1">Review missed questions</Link></section>
+    <section className="panel practice-revision"><h2>Revision queue</h2><p>Revisit missed questions and schedule another review.</p><Link className="button secondary" href="/practice?review=1">Review missed questions</Link></section></div>
     {suggestedPath && <section className="panel spaced"><h2>Suggested practice</h2><Link className="button secondary" href={suggestedPath}>Practise {requested ? initialTopic : suggested?.topic}</Link></section>}
     {notes.length > 0 && <section className="spaced"><h2>Quizzes from your notes</h2><div className="grid two">{notes.map((set) => <article className="panel catalog-card" key={set.id}>
       <div className="section-heading"><SubjectIcon subject={set.subject} /><span className="status-pill">{set.difficulty}</span></div>
@@ -157,8 +157,9 @@ function QuizPlayer({ quiz, draftKey, onComplete }: { quiz: Quiz; draftKey: stri
 }
 
 function Results({ attempt, retry }: { attempt: Attempt; retry: string }) {
+  const score = attempt.graded ? percent(attempt.correct, attempt.graded) : null;
   return <><Link className="text-link back-link" href="/practice">All practice</Link><PageHeading title="Quiz results" description={attempt.title + " · " + dateLabel(attempt.date)} />
-    <section className="panel result-summary"><span className="feature-icon mint"><CheckCircle2 size={23}/></span><div><h2>{attempt.graded ? percent(attempt.correct, attempt.graded) + "%" : "Ready for self-review"}</h2><p>{attempt.graded ? attempt.correct + " of " + attempt.graded + " answers correct. " : ""}{attempt.quiz.format === "short-answer" ? "Short answers marked by AI." : attempt.quiz.questions.some((item) => item.subjective) ? "Compare written answers with the source excerpt." : "Attempt saved."}</p></div><Link className="button secondary" href={retry}><RotateCcw size={17}/>{attempt.quizId.startsWith("topic-") ? "Retake or build another" : "Try again"}</Link></section>
+    <section className="panel result-summary"><div><h2>{score === null ? "Ready for self-review" : score + "%"}</h2><p>{attempt.graded ? attempt.correct + " of " + attempt.graded + " answers correct. " : ""}{attempt.quiz.format === "short-answer" ? "Short answers marked by AI." : attempt.quiz.questions.some((item) => item.subjective) ? "Compare written answers with the source excerpt." : "Attempt saved."}</p></div><Link className="button secondary" href={retry}><RotateCcw size={17} aria-hidden />{attempt.quizId.startsWith("topic-") ? "Retake or build another" : "Try again"}</Link></section>
     <section className="panel spaced"><h2>Answer review</h2><ol className="review-list">{attempt.quiz.questions.map((question) => {
       const response = attempt.responses[question.id] ?? "";
       const correct = attempt.correctQuestionIds?.includes(question.id) ?? matches(response, question.answer);

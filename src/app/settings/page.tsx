@@ -12,8 +12,8 @@ export default function SettingsPage() {
   const { theme, setTheme, signOut, user } = useWorkspace();
   const router = useRouter();
   return <><PageHeading title="Settings" description="Choose how MindRaze looks and manage this session." />
-    <section className="panel form-panel"><h2>Appearance</h2><p>Your preference is saved on this browser.</p><div className="theme-options" role="group" aria-label="Theme preference">
-      {appearances.map(({ id, label, Icon }) => <button key={id} className="button secondary" aria-pressed={theme === id} onClick={() => setTheme(id)}><Icon size={18} />{label}</button>)}
+    <section className="panel form-panel appearance-panel"><h2>Appearance</h2><p>Your preference is saved on this browser.</p><div className="theme-options" role="group" aria-label="Theme preference">
+      {appearances.map(({ id, label, Icon }) => <button key={id} className="button secondary" aria-pressed={theme === id} onClick={() => setTheme(id)}><Icon size={18} aria-hidden />{label}</button>)}
     </div></section>
     {user && !user.demo && <section className="panel form-panel spaced"><h2>Account security</h2><p>Use a link sent to your account email to choose a new password.</p>
       <Link className="button secondary" href="/recover">Change password by email</Link></section>}

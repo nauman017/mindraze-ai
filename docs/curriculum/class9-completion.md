@@ -1,0 +1,21 @@
+# Punjab Board Class 9 completion checklist
+
+Use [the published outline](../../src/lib/punjab-outline.json), the supplied books under `Curriculum/Pakistan Punjab Board/9th Class/`, and [PECTAA’s curriculum catalog](https://pectaa.edu.pk/curriculum-compliance/) to identify the correct edition, printed pages, and exam scope. Coverage below concerns textbook end exercises unless a different category is named. Review the in-chapter activities, diagrams, and AI marking independently.
+
+| Published subject | Chapter or unit inventory | Worked-answer coverage and remaining review |
+| --- | --- | --- |
+| Mathematics | 13 chapters | All 37 numbered exercises, 12 reviews and standalone Exercise 8 have an in-app section or supplied worksheet. Item-by-item accuracy, MCQ and definition worksheet matching, diagrams and practical constructions still need review. |
+| Physics | 9 chapters | End exercises for 1–9 are present, including 70 worked numericals. The library also includes 67 in-chapter entries across Chapters 1–8, including 31 printed examples, activities, quick checks and graph interpretation. The book uses Example 4.5 twice, on pp. 93 and 98. The Tutor distinguishes these by page or the selected Solutions link. The full practical and 2027 scope mapping still needs review. |
+| Chemistry | 13 chapters | End exercises for Chapters 1–13 are present, along with 64 in-chapter entries across all 13 chapters. The explanations flag errors in the printed krypton calculation and water vapour enthalpy. The 2027 filter has 131 individually excluded exercise items and two fully excluded chapters. In-chapter exclusions and practicals still need review. |
+| Biology | 11 chapters | End exercises for Chapters 1–11 are present. Chapter 3 B14 lists all 14 expected labels. Animal pointer 4 is expected to identify smooth ER, with a scan-detail note. The exam filter hides 84 individually excluded questions and the full Biostatistics chapter. Seven Biostatistics examples remain available in textbook study. |
+| Computer Science and Entrepreneurship | 9 units in the active 2026–27 PECTAA book | End exercises for Units 1–9 are present, with 44 excluded entries marked from PECTAA notification 1255, including the full Unit 2. The library also includes 29 in-chapter activities across eight units from the active book, seven marked as excluded. Unit 6 MCQ 7 explains the discrepancy with the printed key. The supplied 12-unit book is the archived edition. |
+| English | 11 textbook units and 9 published grammar groupings | All units have worked resources, including vocabulary and verb-form practice, 16 letters, four applications, four invitation replies and five dialogues from the companion. The main text includes both reviews and 64 before- and during-reading entries. Unit 5 Oral E has timestamps from the linked video. Other in-text activities still need a coverage review. See the [curriculum coverage notes](README.md). |
+
+## Data and publication
+
+- [x] Inventory the published Class 9 subjects and distinguish active and archived Computer Science editions.
+- [x] Check the configured hosted Supabase catalog with a read-only count. It has 29 education-board reference rows and zero curriculum versions, chapters, topics, subtopics, learning objectives or course overrides. The visible Punjab Class 9 catalog and worked solutions are served from the repository, as confirmed by the [catalog code](../../src/lib/server/course-catalog.ts) and [solution index](../../src/lib/book-solutions.ts). A board reference row does not establish published coursework for that board.
+- [ ] For every remaining book section, compare the rendered pages to the text extraction. Record the exact exercise, question, edition and printed page, then verify the answer and method.
+- [ ] Confirm diagram labels, table cells, formula symbols and subparts where scanning is unclear. Treat each unconfirmed item as pending.
+- [x] Check every published Class 9 course and chapter for a worked entry or worksheet. Verified that stored answer references resolve and that the exam filter hides confirmed full chapters, exercises and individual question records.
+- [ ] Have an educator review generated marking and representative solutions before making a full exam-coverage claim.

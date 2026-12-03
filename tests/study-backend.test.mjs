@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { test } from "node:test";
@@ -11,7 +11,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 const modules = new Map();
 const source = resolve("src");
 function load(filename) {
-  const path = resolve(/\.tsx?$/.test(filename) ? filename : filename + ".ts");
+  const path = resolve(/\.tsx?$/.test(filename) ? filename : filename + (existsSync(filename + ".ts") ? ".ts" : ".tsx"));
   if (modules.has(path)) return modules.get(path).exports;
   const compiled = { exports: {} };
   modules.set(path, compiled);
@@ -39,6 +39,17 @@ const noteId = "20000000-0000-4000-8000-000000000001";
 const page = { id: "page1", name: "Page 1", text: "A cell membrane controls movement into and out of the cell." };
 const note = { id: noteId, subject: "Biology", title: "Cell structure", pages: [page], reviewed: true, revision: 1 };
 const context = { subject: "Physics", grade: "Class 9", topic: "Motion" };
+
+test("sign-in preserves study selections and only returns to local paths", () => {
+  const { signInLink, signInDestination } = load("src/lib/workspace-navigation.ts");
+  const query = "grade=9&subject=Computer+Science&chapter=punjab-2&file=exercise-2&exam=1";
+  const next = new URL(signInLink("/solutions", query), "https://mindraze.test").searchParams.get("next");
+  assert.equal(signInDestination(next), "/solutions?" + query);
+  assert.equal(signInDestination("/tutor?topic=Limits%3F+%26+Graphs"), "/tutor?topic=Limits%3F+%26+Graphs");
+  for (const invalid of [null, "https://example.com", "//example.com", "/\\example.com", "/%2Fexample.com", " /solutions", "/solutions\n"]) {
+    assert.equal(signInDestination(invalid), "/dashboard");
+  }
+});
 
 test("tutor markup renders fractions, scripts, escaped separators and continuous steps", () => {
   const { TutorMarkdown } = load("src/components/tutor-markdown.tsx");
@@ -105,10 +116,11 @@ function mockServices(t, respond, courseOverrides = () => Response.json([])) {
     if (url.pathname === "/auth/v1/user") {
       const token = options.headers.Authorization.slice(7);
       const staff = [admin, removedMfaAdmin, wrongUserAdmin, assuranceToken("aal1")].includes(token);
-      const owner = staff ? bob : { alice, bob }[token];
+      const owner = staff ? bob : { alice, bob, unverified: alice, anonymous: alice }[token];
       return owner ? Response.json({
         id: owner,
-        email_confirmed_at: "2026-11-25",
+        ...(token === "unverified" || token === "anonymous" ? {} : { email_confirmed_at: "2026-11-25" }),
+        ...(token === "anonymous" ? { is_anonymous: true } : {}),
         ...(staff ? { app_metadata: { role: "admin" }, factors: token === removedMfaAdmin ? [] : [{ status: "verified" }] }
           : { user_metadata: { role: "admin" } }),
       }) : new Response(null, { status: 401 });
@@ -166,6 +178,64 @@ test("curriculum attempts are graded against server keys and retry safely", asyn
   assert.equal(first.status, 200);
   assert.equal(first.data.attempt.correct, 1);
   assert.deepEqual(first, repeat);
+});
+
+test("student routes require a confirmed account before accessing study data", async (t) => {
+  mockServices(t, (url) => {
+    assert.equal(url.pathname, "/rest/v1/study_profiles");
+    return Response.json([]);
+  });
+  for (const identity of ["unverified", "anonymous"]) {
+    const response = await call("profile/get", {}, identity);
+    assert.equal(response.status, 403);
+    assert.match(response.data.error, /Confirm your email/);
+  }
+  assert.equal((await call("profile/get")).status, 200);
+});
+
+test("the review route accepts all eight pages of multilingual notes and still enforces page limits", async (t) => {
+  const { maxNotePages, maxNotePageCharacters } = load("src/lib/notes.ts");
+  const text = "\u0915".repeat(maxNotePageCharacters);
+  const pages = Array.from({ length: maxNotePages }, (_, index) => ({ ...page, id: String(index + 1) }));
+  let reviewed = 0;
+  mockServices(t, (url, _options, payload) => {
+    if (url.pathname.endsWith("study_notes")) return Response.json([{ ...note, reviewed: false, pages }]);
+    assert.equal(url.pathname, "/rest/v1/rpc/study_review_note");
+    assert.deepEqual(payload.p_pages.map((item) => item.text), pages.map(() => text));
+    reviewed++;
+    return Response.json(true);
+  });
+  const request = { noteId, revision: 1, pages: pages.map(() => text) };
+  assert.ok(Buffer.byteLength(JSON.stringify(request)) > 150_000);
+  assert.equal((await call("notes/review", request)).status, 200);
+  request.pages[0] += "a";
+  assert.equal((await call("notes/review", request)).status, 400);
+  request.pages[0] = "a".repeat(800_000);
+  assert.equal((await call("notes/review", request)).status, 413);
+  assert.equal(reviewed, 1);
+});
+
+test("original notes are returned as private binary files at the allowed upload size", async (t) => {
+  const { maxNoteUploadBytes } = load("src/lib/notes.ts");
+  const bytes = Buffer.alloc(maxNoteUploadBytes, 65);
+  bytes.write("%PDF-1.4");
+  mockServices(t, (url) => {
+    if (url.pathname.endsWith("study_note_images")) return Response.json([]);
+    assert.equal(url.pathname, "/rest/v1/study_note_documents");
+    assert.equal(url.searchParams.get("note_id"), "eq." + noteId);
+    const belongsToStudent = url.searchParams.get("student_id") === "eq." + alice;
+    return Response.json(belongsToStudent ? [{ mime_type: "application/pdf", bytes: "\\x" + bytes.toString("hex") }] : []);
+  });
+  const preview = (token) => POST(new Request("http://local/api/notes/image", {
+    method: "POST", headers: { Authorization: "Bearer " + token, Accept: "application/octet-stream", "Content-Type": "application/json" },
+    body: JSON.stringify({ noteId, page: 1 }),
+  }), { params: Promise.resolve({ service: ["notes", "image"] }) });
+  const response = await preview("alice");
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("cache-control"), "private, no-store");
+  assert.equal(response.headers.get("content-type"), "application/pdf");
+  assert.deepEqual(Buffer.from(await response.arrayBuffer()), bytes);
+  assert.equal((await preview("bob")).status, 404);
 });
 
 test("OCR saves originals and flags unclear text for ordered review", async (t) => {
@@ -355,6 +425,34 @@ test("tutor passes the evidence-adjusted level and enforces server quota", async
   assert.equal((await call("tutor", payload)).status, 429);
 });
 
+test("tutor handles greetings and retries unlabeled replies without exposing them", async (t) => {
+  let calls = 0;
+  let quota = 0;
+  const replies = ["## **EDUCATIONAL:** Velocity includes direction.", "Unlabeled first reply", "EDUCATIONAL: Acceleration is the change in velocity per unit time.", "Unlabeled first reply", "OFF_TOPIC", "Unlabeled first reply", "Another unlabeled reply"];
+  mockServices(t, (url, _options, payload) => {
+    if (url.pathname.endsWith("study_reserve_usage")) { quota++; return Response.json(true); }
+    if (url.hostname !== "ai.invalid") return Response.json([]);
+    const content = replies[calls++];
+    if ([3, 5, 7].includes(calls)) {
+      assert.match(payload.messages[0].content, /first line of your reply must be exactly EDUCATIONAL/);
+      assert.equal(payload.messages.length, 2);
+    }
+    return Response.json({ choices: [{ finish_reason: "stop", message: { content } }] });
+  });
+  const ask = (text) => call("tutor", { ...context, messages: [{ role: "student", text }] });
+  assert.match((await ask("Hi!")).data.text, /What would you like to study/);
+  assert.equal(calls, 0);
+  assert.equal(quota, 0);
+  assert.equal((await ask("What is velocity?")).data.text, "Velocity includes direction.");
+  assert.equal((await ask("Explain acceleration.")).data.text, "Acceleration is the change in velocity per unit time.");
+  assert.match((await ask("Write a dating profile.")).data.text, /Ask me a study question/);
+  const failure = await ask("What is displacement?");
+  assert.equal(failure.status, 502);
+  assert.doesNotMatch(failure.data.error, /Unlabeled reply/i);
+  assert.equal(calls, 7);
+  assert.equal(quota, 4);
+});
+
 test("the shared AI client uses Cloudflare Gemma fast mode and retries transient connections once", async (t) => {
   const { complete } = load("src/lib/server/provider.ts");
   let calls = 0;
@@ -402,9 +500,14 @@ test("Punjab topic lessons require enrollment and use the selected chapter's con
   assert.equal(first.personalization.difficulty, "Basic");
   quizResults = [{ quiz_id: "quiz-a", graded: 3, correct: 3 }, { quiz_id: "quiz-b", graded: 3, correct: 3 }];
   assert.equal((await call("tutor", learner)).data.personalization.difficulty, "Challenging");
+  assert.equal((await call("tutor", { ...learner, lessonPace: "Basic" })).data.personalization.difficulty, "Basic");
+  assert.equal((await call("tutor", { ...learner, lessonPace: "unknown" })).data.personalization.difficulty, "Challenging");
 });
 
 test("generated quizzes keep answers private, replay exactly, and vary fresh attempts", async (t) => {
+  const { initialCourses } = load("src/lib/study.ts");
+  const physics = structuredClone(initialCourses.find(({ id }) => id === "physics-9"));
+  physics.chapters.find(({ id }) => id === "punjab-2").subtopics = { Acceleration: ["Uniform acceleration", "Velocity change per second"] };
   let saved;
   let generation = 0;
   mockServices(t, (url, options, payload) => {
@@ -413,6 +516,7 @@ test("generated quizzes keep answers private, replay exactly, and vary fresh att
       assert.match(textbook, /Phyics 9/);
       assert.equal(assignments[0].chapter, "Kinematics");
       assert.equal(assignments[0].topic, "Acceleration");
+      assert.deepEqual(assignments[0].subtopics, ["Uniform acceleration", "Velocity change per second"]);
       generation++;
       const items = assignments.flatMap(({ targetIndex, count }) =>
         Array.from({ length: count }, (_, index) => ({ targetIndex: targetIndex + index, prompt: "Acceleration problem " + generation + "." + index,
@@ -425,7 +529,7 @@ test("generated quizzes keep answers private, replay exactly, and vary fresh att
     assert.equal(url.pathname, "/rest/v1/study_attempts");
     if (options.method === "POST") { saved = { ...payload, created_at: "2026-11-26T00:00:00Z" }; return new Response(null, { status: 201 }); }
     return Response.json(saved && url.searchParams.get("student_id") === "eq." + saved.student_id ? [saved] : []);
-  });
+  }, () => Response.json([{ course: physics }]));
   const request = { ...context, topic: "Acceleration", chapterId: "punjab-2" };
   assert.equal((await call("practice/generate-topic", { ...request, topic: "Measurement uncertainty" })).status, 400);
   assert.equal((await call("practice/generate-topic", { ...request, count: 2 })).status, 400);
@@ -599,6 +703,13 @@ test("a streak counts distinct study days and survives until the end of the next
   assert.equal(studyStreak(workspace, "2026-11-25T15:00:00").current, 2);
   assert.equal(studyStreak(workspace, "2026-11-26T15:00:00").current, 0);
   assert.equal(studyStreak(workspace, "2026-11-24T15:00:00").studiedToday, true);
+  const activity = studyStreak({
+    ...workspace,
+    completed: { ...workspace.completed, future: "2026-12-01T12:00:00", malformed: "invalid" },
+  }, "2026-11-25T15:00:00");
+  assert.deepEqual(activity.week.slice(-3).map(({ chapters, quizzes }) => [chapters, quizzes]), [[1, 0], [1, 1], [0, 0]]);
+  assert.deepEqual(activity.weeks.map(({ count }) => count), [0, 0, 0, 3]);
+  assert.equal(studyStreak(workspace, "").week.length, 0);
 });
 
 test("the second recommendation gathers evidence from a different quiz", async (t) => {
@@ -709,7 +820,7 @@ test("exercise help passes the exact problem and supports education beyond the s
     assert.notEqual(question, "Solve Exercise 2.3 question 4.", "A bare reference should not require an AI request");
     if (question === "A cyclist goes 30 m in 5 s. Find the average speed.") {
       assert.match(payload.messages[0].content, /Kinematics/);
-      assert.match(payload.messages[0].content, /latest message is in textbook exercise mode/);
+      assert.match(payload.messages[0].content, /Textbook exercise context is available/);
       reply = "EDUCATIONAL\nThe average speed is 6 m/s.";
     } else if (question === "Explain the Yoneda lemma at graduate level.") {
       reply = "EDUCATIONAL\nThe Yoneda lemma relates natural transformations to evaluation.";
@@ -823,4 +934,837 @@ test("authenticator setup produces an unpadded Base32 key and a local QR from th
   assert.equal(authenticatorSetup({ secret: key }).key, key);
   assert.throws(() => authenticatorSetup({ secret: "not:a:base320secret" }), /invalid setup key/);
   assert.throws(() => authenticatorSetup({ secret: "ABCDEFGHIJKLMNOP", uri: "otpauth://totp/test?secret=" + key }), /do not match/);
+});
+
+test("book solutions are keyed to the published edition and retain their printed references", () => {
+  const { bookSolution, chapterSolutions, bookConcept } = load("src/lib/book-solutions.ts");
+  const { initialCourses } = load("src/lib/study.ts");
+  const maths = chapterSolutions("mathematics-9", "punjab-2");
+  assert.deepEqual(maths.map(({ title, items }) => [title, items.length]), [
+    ["Exercise 2.1", 6], ["Exercise 2.2", 3], ["Exercise 2.3", 4], ["Exercise 2.4", 8], ["Review Exercise 2", 21],
+  ]);
+  assert.match(maths[2].items[3].answer, /22\{,\}704/);
+  assert.ok(maths[3].items.every((item) => item.excluded2027));
+  assert.deepEqual(maths[4].items.filter((item) => item.excluded2027).map((item) => item.number), ["1(iv)", "1(ix)", "1(x)", "6(ii)", "6(iii)", "7", "8", "9", "10"]);
+  const [physics] = chapterSolutions("physics-9", "punjab-1");
+  assert.equal(physics.items.length, 10);
+  assert.deepEqual(physics.items.filter((item) => item.excluded2027).map((item) => item.number), ["1.2", "1.5", "1.7", "1.9"]);
+  assert.equal(bookSolution("physics-9", "punjab-1", "math9-exercise-2-1:3"), undefined);
+  assert.equal(bookSolution("mathematics-9", "punjab-2", "math9-exercise-2-1:3").item.page, 23);
+  assert.match(bookConcept("mathematics-9", "punjab-2", "Logarithm"), /23/);
+  const realNumbers = chapterSolutions("mathematics-9", "punjab-1");
+  assert.deepEqual(realNumbers.map(({ title, items }) => [title, items.length]), [
+    ["Exercise 1.1", 6], ["Exercise 1.2", 5], ["Exercise 1.3", 9], ["Review Exercise 1", 10],
+  ]);
+  assert.match(realNumbers[0].items[0].answer, /incorrectly classifies \(x\)/);
+  assert.ok(realNumbers[2].items.every((item) => item.excluded2027));
+  assert.deepEqual(realNumbers[3].items.filter((item) => item.excluded2027).map((item) => item.number), ["3", "8", "9", "10"]);
+  const scopedConcepts = bookConcept("mathematics-9", "punjab-1", ["Radical Expressions"]);
+  assert.match(scopedConcepts, /rationalizing a denominator/);
+  assert.doesNotMatch(scopedConcepts, /percentage/);
+  for (const section of [...maths.filter((item) => !item.title.startsWith("Review")), physics]) {
+    const course = initialCourses.find(({ id }) => id === section.courseId);
+    assert.ok(course.chapters.find(({ id }) => id === section.chapterId)?.topics.includes(section.topic));
+  }
+});
+
+test("uploaded Mathematics PDFs are grouped by chapter and ordered by exercise", () => {
+  const { solutionDocument, chapterSolutionDocuments, solutionDocumentUrl } = load("src/lib/solution-documents.ts");
+  const documents = ["Chapter12_ReviewExercise.pdf", "Chapter12_Exercise12.2.pdf", "Chapter3_MCQ.pdf", "Chapter12_Exercise12.1.pdf"]
+    .map(solutionDocument);
+  assert.deepEqual(chapterSolutionDocuments(documents, "mathematics-9", "punjab-12").map((item) => item.title),
+    ["Exercise 12.1", "Exercise 12.2", "Review Exercise 12"]);
+  assert.equal(solutionDocumentUrl(chapterSolutionDocuments(documents, "mathematics-9", "punjab-3")[0].file),
+    "/solutions/files/Chapter3_MCQ.pdf");
+  assert.deepEqual(chapterSolutionDocuments(documents, "mathematics-10", "punjab-3"), []);
+  assert.equal(solutionDocument("Chapter3_Exercise12.1.pdf"), undefined);
+  assert.equal(solutionDocument("../Chapter3_MCQ.pdf"), undefined);
+});
+
+test("Class 10 Mathematics worksheets and worked exercises match the textbook numbering and exam scope", () => {
+  const { initialCourses } = load("src/lib/study.ts");
+  const { chapterSolutions, numberedBookSolution } = load("src/lib/book-solutions.ts");
+  const { chapterSolutionDocuments, solutionDocument } = load("src/lib/solution-documents.ts");
+  const { isPunjabExerciseExcluded, punjabWorksheetExcludedQuestions } = load("src/lib/punjab-exams.ts");
+  const { TutorMarkdown } = load("src/components/tutor-markdown.tsx");
+  const course = initialCourses.find(({ id }) => id === "mathematics-10");
+  const worksheets = readdirSync("Solutions/Mathematics 10th").map(solutionDocument).filter(Boolean);
+  assert.equal(worksheets.length, 24);
+  const counts = [5, 8, 7, 4, 6, 4, 5, 3, 3, 3, 3, 4];
+  for (const [index, expected] of counts.entries()) {
+    const unit = index + 1;
+    const chapterId = "punjab-" + unit;
+    const sections = chapterSolutions(course.id, chapterId);
+    const files = chapterSolutionDocuments(worksheets, course.id, chapterId);
+    assert.equal(new Set([...sections, ...files].map(({ title }) => title)).size, expected);
+    assert.ok(files.every(({ courseId }) => courseId === course.id));
+  }
+  for (const [unit, itemCounts] of [[3, [7, 8, 18, 12, 17, 15, 33]], [7, [21, 16, 13, 17, 21]], [11, [14, 17, 20]]]) {
+    const sections = chapterSolutions(course.id, "punjab-" + unit);
+    assert.deepEqual(sections.map(({ items }) => items.length), itemCounts);
+    for (const { title, items } of sections) {
+      assert.equal(new Set(items.map(({ number }) => number)).size, items.length);
+      for (const item of items) {
+        assert.ok(item.page > 0 && item.answer && item.working);
+        const html = renderToStaticMarkup(createElement(TutorMarkdown, { text: item.answer + "\n\n" + item.working }));
+        assert.doesNotMatch(html, /Formula could not be displayed/, title + " question " + item.number);
+        if (item.working.includes("\n\x60\x60\x60plot\n")) assert.match(html, /<svg[^>]+role="img"/);
+      }
+    }
+  }
+  assert.deepEqual(chapterSolutionDocuments(worksheets, "mathematics-9", "punjab-1"), []);
+  assert.equal(solutionDocument("Unit6-Review8-M-Tayyab.pdf"), undefined);
+  assert.equal(solutionDocument("../Unit6-Exercise6.1-M-Tayyab.pdf"), undefined);
+  assert.equal(isPunjabExerciseExcluded(course, "Exercise 6.3"), true);
+  assert.equal(isPunjabExerciseExcluded(course, "Exercise 7.4"), true);
+  assert.equal(isPunjabExerciseExcluded(course, "Exercise 10.2"), false);
+  assert.deepEqual(punjabWorksheetExcludedQuestions(course, "Review Exercise 6"), ["1(vii)", "6", "7", "8", "9", "10"]);
+  const direct = numberedBookSolution(course.id, "1", { title: "Exercise 5.4", part: "iv" });
+  assert.equal(direct.item.page, 106);
+  assert.equal(direct.item.excluded2027, true);
+  assert.match(numberedBookSolution(course.id, "13", { title: "Exercise 12.2" }).item.working, /cannot be their intersection/);
+  assert.match(numberedBookSolution(course.id, "1", { title: "Exercise 5.4", part: "i" }).item.answer, /\\sqrt/);
+  assert.match(numberedBookSolution(course.id, "8", { title: "Exercise 7.3" }).item.working, /160 m/);
+  assert.match(numberedBookSolution(course.id, "9", { title: "Review Exercise 11" }).item.answer, /57,100/);
+});
+
+test("Class 10 English covers the textbook model paper and all writing choices", () => {
+  const { chapterSolutions } = load("src/lib/book-solutions.ts");
+  const [objective, written] = chapterSolutions("english-10", "punjab-10").filter(({ id }) => id.startsWith("english-10-model-paper"));
+  assert.deepEqual(objective.items.map(({ number, page }) => [number, page]), Array.from({ length: 19 }, (_, index) => [String(index + 1), 118]));
+  assert.equal(written.items.length, 38);
+  assert.ok(written.items.every(({ page, answer, working }) => [119, 120].includes(page) && answer && working));
+  assert.match(written.items.find(({ number }) => number === "8 · Translation").answer, /Abraham Lincoln/);
+  assert.equal(written.items.find(({ number }) => number === "8 · Alternative").answer.split(". ").length, 10);
+  for (const item of written.items.filter(({ number }) => number.startsWith("5 ·"))) {
+    const wordCount = item.answer.trim().split(/\s+/u).length;
+    const [min, max] = item.number.includes("Essay") ? [150, 200] : [100, 150];
+    assert.ok(wordCount >= min && wordCount <= max, item.title + " (" + wordCount + " words)");
+  }
+});
+
+test("Punjab practical model solutions retain official references and chemistry exam scope", () => {
+  const { initialCourses } = load("src/lib/study.ts");
+  const { bookSolution, chapterSolutions } = load("src/lib/book-solutions.ts");
+  const { ChapterSolutions } = load("src/components/chapter-solutions.tsx");
+  const references = [
+    ["physics-9", 1, 37, 4], ["physics-10-matric", 14, 37, 4],
+    ["chemistry-9", 1, 70, 4], ["chemistry-10-matric", 15, 70, 4],
+    ["biology-9", 8, 47, 5], ["biology-10-matric", 3, 47, 5],
+    ["computer-science-9-2026", 6, 55, 4], ["computer science-10", 3, 55, 4],
+  ];
+  for (const [courseId, chapterNumber, page, count] of references) {
+    const course = initialCourses.find(({ id }) => id === courseId);
+    const chapter = course.chapters.find(({ id }) => id === "punjab-" + chapterNumber);
+    const section = chapterSolutions(courseId, chapter.id).find(({ kind }) => kind === "practical");
+    assert.equal(section.topic, chapter.topic);
+    assert.equal(section.items.length, count);
+    for (const item of section.items) {
+      assert.equal(item.page, page);
+      assert.ok(item.working && item.answer);
+      assert.equal(bookSolution(courseId, chapter.id, section.id + ":" + item.number).item, item);
+    }
+    for (const examFocus of [false, true]) {
+      const html = renderToStaticMarkup(createElement(ChapterSolutions, { course, chapter, sectionTitle: section.title, examFocus }));
+      assert.match(html, new RegExp("1257\\.pdf#page=" + page));
+      assert.doesNotMatch(html, /Formula could not be displayed/);
+      assert.match(html, /Explain this question/);
+      if (courseId === "chemistry-10-matric") {
+        assert.equal(html.includes("Compare the conductivity of supplied solutions"), !examFocus);
+        assert.match(html, /Find the concentration of the supplied hydrochloric acid/);
+      }
+    }
+  }
+});
+
+test("Class 10 Computer Science model paper answers every objective, short and long choice", () => {
+  const { bookSolution, chapterSolutions } = load("src/lib/book-solutions.ts");
+  const course = "computer science-10";
+  const chapter = "punjab-1";
+  const [objective, short, long] = chapterSolutions(course, chapter).filter(({ kind }) => kind === "model");
+  assert.deepEqual([objective, short, long].map(({ items }) => items.length), [10, 18, 3]);
+  assert.deepEqual(objective.items.map(({ page }) => page), [50, 50, 50, 50, 50, 50, 50, 51, 51, 51]);
+  assert.deepEqual(short.items.map(({ page }) => page), [...Array(9).fill(51), ...Array(9).fill(52)]);
+  assert.deepEqual(long.items.map(({ number, page }) => [number, page]), [["5", 52], ["6", 52], ["7", 52]]);
+  assert.match(bookSolution(course, chapter, long.id + ":6").item.answer, /range\(1, 21, 2\)/);
+});
+
+test("Physics 9 includes each printed exercise question and structured numerical working", () => {
+  const { chapterSolutions, numberedBookSolution } = load("src/lib/book-solutions.ts");
+  const { TutorMarkdown } = load("src/components/tutor-markdown.tsx");
+  const counts = [
+    [11, 11, 10, 5, 10], [10, 8, 6, 7, 10], [9, 10, 6, 6, 9],
+    [10, 10, 5, 4, 10], [9, 10, 9, 5, 13], [8, 10, 10, 5, 12],
+    [11, 15, 13, 5, 6], [8, 7, 5, 6], [11, 8, 10, 5],
+  ];
+  let excluded = 0;
+  for (const [chapterIndex, expected] of counts.entries()) {
+    const chapter = chapterIndex + 1;
+    const sections = chapterSolutions("physics-9", "punjab-" + chapter).filter(({ kind }) => !kind).sort((a, b) => a.title.localeCompare(b.title));
+    assert.deepEqual(sections.map(({ items }) => items.length), expected, "Chapter " + chapter);
+    for (const [sectionIndex, section] of sections.entries()) {
+      assert.deepEqual(section.items.map(({ number }) => number),
+        Array.from({ length: expected[sectionIndex] }, (_, i) => chapter + "." + (i + 1)));
+      for (const item of section.items) {
+        if (item.excluded2027) excluded += 1;
+        if (sectionIndex === 4) {
+          assert.ok(item.given && item.find && item.formula);
+          const html = renderToStaticMarkup(createElement(TutorMarkdown, { text: [item.given, item.find, item.formula, item.working, item.answer].join("\n\n") }));
+          assert.match(html, /<ol>/);
+          assert.doesNotMatch(html, /Formula could not be displayed/, "Numerical " + item.number);
+        }
+        assert.ok(item.answer && item.working && item.title && item.page > 0);
+      }
+    }
+  }
+  assert.match(numberedBookSolution("physics-9", "4.4", { sectionLetter: "E" }).item.answer, /600/);
+  assert.match(numberedBookSolution("physics-9", "4.4", { sectionLetter: "A" }).item.answer, /sum/);
+  assert.equal(numberedBookSolution("physics-9", "4.4", {}), undefined);
+  assert.equal(excluded, 162);
+  const { item: partial } = numberedBookSolution("physics-9", "6.1", { sectionLetter: "D" });
+  assert.equal(partial.excluded2027, undefined);
+  assert.match(partial.exam2027.note, /applications part/);
+  const checks = [1, 2, 3, 4, 5, 6, 7, 8].flatMap((chapter) => chapterSolutions("physics-9", "punjab-" + chapter).filter(({ kind }) => kind && kind !== "practical"));
+  assert.deepEqual(checks.map(({ items }) => items.length), [2, 8, 5, 6, 2, 6, 1, 5, 1, 2, 6, 4, 6, 6, 1, 1, 5]);
+  for (const { items } of checks) for (const item of items) {
+    assert.ok(item.title && item.page && item.working && item.answer);
+    const html = renderToStaticMarkup(createElement(TutorMarkdown, { text: [item.formula, item.working, item.answer].filter(Boolean).join("\n\n") }));
+    assert.doesNotMatch(html, /Formula could not be displayed/, item.title);
+  }
+});
+
+test("additional worked exercises belong to the published Class 9 book", () => {
+  const { bookSolution, chapterSolutions, numberedBookSolution } = load("src/lib/book-solutions.ts");
+  const { initialCourses } = load("src/lib/study.ts");
+  const { TutorMarkdown } = load("src/components/tutor-markdown.tsx");
+  for (const [id, chapter, counts] of [
+    ["biology-9", 1, [10, 6, 7, 2]], ["biology-9", 2, [10, 11, 7, 2]],
+    ["biology-9", 3, [14, 14, 10, 2]],
+    ["biology-9", 4, [10, 12, 5, 2]], ["biology-9", 5, [10, 8, 10, 2]],
+    ["biology-9", 6, [11, 9, 6, 2]], ["biology-9", 7, [10, 10, 5]],
+    ["biology-9", 8, [10, 13, 6, 1]], ["biology-9", 9, [11, 8, 9, 1]],
+    ["biology-9", 10, [15, 10, 6, 3]], ["biology-9", 11, [10, 5, 5]],
+    ["chemistry-9", 1, [10, 8, 8, 6, 2]], ["chemistry-9", 2, [10, 5, 5, 4, 2]],
+    ["chemistry-9", 3, [10, 6, 6, 6, 2]], ["chemistry-9", 4, [10, 5, 5, 7, 2]],
+    ["chemistry-9", 5, [10, 5, 3, 5, 2]], ["chemistry-9", 6, [10, 5, 5, 5, 2]],
+    ["chemistry-9", 7, [10, 5, 5, 6, 2]], ["chemistry-9", 8, [10, 10, 5, 6, 3]],
+    ["chemistry-9", 9, [10, 5, 7, 7, 3]], ["chemistry-9", 10, [10, 7, 5, 5, 3]],
+    ["chemistry-9", 11, [10, 9, 6, 5, 3]], ["chemistry-9", 12, [10, 8, 5, 5, 1]],
+    ["chemistry-9", 13, [8, 8, 5, 5, 1]],
+    ["computer-science-9-2026", 1, [10, 11, 6]], ["computer-science-9-2026", 2, [9, 10, 6]],
+    ["computer-science-9-2026", 3, [9, 10, 6]],
+    ["computer-science-9-2026", 4, [10, 8, 5]], ["computer-science-9-2026", 5, [8, 9, 5]],
+    ["computer-science-9-2026", 6, [7, 9, 6]], ["computer-science-9-2026", 7, [6, 6, 3]],
+    ["computer-science-9-2026", 8, [9, 8, 3]], ["computer-science-9-2026", 9, [8, 7, 5]],
+    ["english-9", 1, [11, 9, 4, 2, 7]], ["english-9", 2, [8, 5, 2, 2, 2, 4, 2, 6, 4, 6]],
+    ["english-9", 3, [8, 10, 6, 11, 7, 12]], ["english-9", 4, [7, 5, 5, 3, 3, 7]],
+    ["english-9", 5, [8, 5, 5, 4, 2, 10, 4]], ["english-9", 6, [2, 5, 6, 3, 5, 4, 5, 7, 4, 5]], ["english-9", 7, [7, 10, 3]],
+    ["english-9", 8, [8, 7, 2, 3, 6, 6]], ["english-9", 9, [6, 8, 8, 3, 2, 2, 3, 6]], ["english-9", 10, [3, 8, 5, 1, 1, 4, 6, 4]],
+    ["english-9", 11, [10, 5, 1, 7, 18, 7, 5, 15, 3, 7, 4]],
+  ]) {
+    const chapterId = "punjab-" + chapter;
+    assert.ok(initialCourses.some((course) => course.id === id && course.status === "published" && course.chapters[chapter - 1].id === chapterId));
+    const sections = chapterSolutions(id, chapterId).filter(({ kind }) => !kind);
+    assert.deepEqual(sections.map(({ items }) => items.length), counts);
+    for (const { items } of sections) {
+      assert.equal(new Set(items.map(({ number }) => number)).size, items.length);
+      for (const item of items) {
+        const html = renderToStaticMarkup(createElement(TutorMarkdown, { text: [item.formula, item.working, item.answer].filter(Boolean).join("\n\n") }));
+        assert.doesNotMatch(html, /Formula could not be displayed/, id + " question " + item.number);
+      }
+    }
+  }
+  const profile = numberedBookSolution("chemistry-9", "2", { chapterNumber: 5, sectionLetter: "B", part: "iv" }).item;
+  const wildlife = numberedBookSolution("english-9", "4", { chapterNumber: 10, sectionLetter: "A" });
+  assert.equal(wildlife.item.page, 124);
+  assert.match(wildlife.item.answer, /grazing pressure/);
+  const readingCheck = bookSolution("english-9", "punjab-1", "english9-chapter-1-p:During reading 1");
+  assert.equal(readingCheck.item.page, 2);
+  assert.match(readingCheck.item.answer, /38 years old/);
+  const video = bookSolution("english-9", "punjab-5", "english9-chapter-5-w:Oral E").item;
+  assert.equal(video.page, 70);
+  assert.match(video.answer, /Dayfa Khatun.*0:38/);
+  assert.match(video.working, /Rufayda, who appears seventh in the video/);
+  const chemistryResources = Array.from({ length: 13 }, (_, index) =>
+    chapterSolutions("chemistry-9", "punjab-" + (index + 1)).filter(({ kind }) => kind && kind !== "practical").flatMap(({ items }) => items));
+  assert.deepEqual(chemistryResources.map((items) => items.length), [4, 8, 5, 13, 6, 4, 8, 2, 2, 4, 3, 2, 3]);
+  const cellDiagram = numberedBookSolution("biology-9", "14", { chapterNumber: 3, sectionLetter: "B" }).item;
+  assert.equal(cellDiagram.page, 62);
+  assert.match(cellDiagram.answer, /Nucleus \(the line ends at the nucleolus\)/);
+  assert.match(cellDiagram.answer, /Smooth endoplasmic reticulum \(expected label\)/);
+  assert.match(cellDiagram.working, /limited detail/);
+  const biologyResources = chapterSolutions("biology-9", "punjab-11").find(({ kind }) => kind === "example");
+  assert.equal(biologyResources.items.length, 7);
+  for (const item of [...chemistryResources.flat(), ...biologyResources.items]) {
+    assert.ok(item.page > 0 && item.title && item.answer && item.working);
+    const html = renderToStaticMarkup(createElement(TutorMarkdown, { text: item.answer + "\n\n" + item.working }));
+    assert.doesNotMatch(html, /Formula could not be displayed/, item.title);
+  }
+  assert.match(numberedBookSolution("chemistry-9", "1", { chapterNumber: 2, kind: "example" }).item.answer, /83\.73/);
+  const computerSections = Array.from({ length: 9 }, (_, index) => chapterSolutions("computer-science-9-2026", "punjab-" + (index + 1)));
+  const computer = computerSections.map((sections) => sections.filter(({ kind }) => !kind).flatMap(({ items }) => items));
+  assert.deepEqual(computer.map((items) => items.filter(({ excluded2027 }) => excluded2027).length), [6, 25, 0, 1, 9, 0, 0, 3, 0]);
+  const computerActivities = computerSections.map((sections) => sections.filter(({ kind }) => kind === "activity").flatMap(({ items }) => items));
+  assert.deepEqual(computerActivities.map((items) => items.length), [4, 3, 8, 5, 2, 1, 3, 0, 3]);
+  assert.equal(computerActivities.flat().filter(({ excluded2027 }) => excluded2027).length, 7);
+  assert.ok(computerActivities.flat().every(({ page, working, answer }) => page > 0 && working && answer));
+  assert.equal(numberedBookSolution("computer-science-9-2026", "9", { chapterNumber: 5, sectionLetter: "B" }).item.excluded2027, true);
+  assert.equal(numberedBookSolution("computer-science-9-2026", "8", { chapterNumber: 5, sectionLetter: "B" }).item.excluded2027, undefined);
+  const reportedSpeech = bookSolution("english-9", "punjab-11", "english9-chapter-11-r2g:C3");
+  assert.equal(reportedSpeech.item.page, 161);
+  assert.match(reportedSpeech.item.answer, /would finish.*following day/);
+  const graph = renderToStaticMarkup(createElement(TutorMarkdown, { text: profile.working }));
+  assert.match(graph, /<svg/);
+  assert.match(graph, /Lower barrier/);
+  const energy = numberedBookSolution("chemistry-9", "4", { chapterNumber: 5, sectionLetter: "D", part: "i" }).item;
+  assert.match(energy.formula, /\\Delta H/);
+  assert.match(energy.working, /1456\.38.*1252/);
+  assert.match(energy.answer, /\+204\.38 kJ/);
+  const stoichiometry = numberedBookSolution("chemistry-9", "1", { chapterNumber: 4, sectionLetter: "A", part: "vi" }).item;
+  assert.match(stoichiometry.answer, /\\times10/);
+  const examples = chapterSolutions("biology-9", "punjab-11").find(({ id }) => id === "biology9-chapter-11-c").items;
+  assert.deepEqual(examples.map(({ number }) => number), ["1", "2", "3", "4", "5"]);
+  assert.match(examples[3].answer, /16\.57.*Median = 15.*Mode = 15/);
+  const chart = renderToStaticMarkup(createElement(TutorMarkdown, { text: examples[4].working }));
+  assert.match(chart, /<table/);
+  assert.match(chart, /Bananas.*45/);
+  const transfer = numberedBookSolution("computer-science-9-2026", "2", { chapterNumber: 3, sectionLetter: "C" }).item;
+  assert.match(transfer.working, /80,000 bits/);
+  assert.match(transfer.answer, /20 seconds.*160 seconds/);
+  const htmlExercise = numberedBookSolution("computer-science-9-2026", "3", { chapterNumber: 5, sectionLetter: "C" }).item;
+  const code = renderToStaticMarkup(createElement(TutorMarkdown, { text: htmlExercise.working }));
+  assert.match(code, /<pre><code>/);
+  assert.match(code, /&lt;caption&gt;Science club meeting times/);
+  const dataProcess = numberedBookSolution("computer-science-9-2026", "7", { chapterNumber: 6, sectionLetter: "A" }).item;
+  assert.match(dataProcess.working, /printed key on p\. 163/);
+});
+
+test("Class 10 worked exercises use published courses and render their notation", () => {
+  const { bookSolution, chapterSolutions, numberedBookSolution } = load("src/lib/book-solutions.ts");
+  const { initialCourses } = load("src/lib/study.ts");
+  const { TutorMarkdown } = load("src/components/tutor-markdown.tsx");
+  const { ChapterSolutions } = load("src/components/chapter-solutions.tsx");
+  for (const [id, chapterNumber, counts] of [
+    ["physics-10-matric", 10, [5, 5, 5, 5, 7]],
+    ["physics-10-matric", 11, [7, 8, 5, 5]],
+    ["physics-10-matric", 12, [8, 7, 5, 5, 6]],
+    ["physics-10-matric", 13, [7, 5, 6, 6, 6]],
+    ["physics-10-matric", 14, [7, 6, 5, 5, 9]],
+    ["physics-10-matric", 15, [5, 7, 5, 5, 7]],
+    ["physics-10-matric", 16, [6, 6, 5, 5, 5]],
+    ["physics-10-matric", 17, [6, 6, 3, 4]],
+    ["physics-10-matric", 18, [5, 5, 4, 5, 5]],
+    ["physics-10-matric", 19, [5, 9, 5, 6]],
+    ["physics-10-matric", 20, [8, 8, 5, 5, 7]],
+    ["physics-10-matric", 21, [7, 8, 5, 5]],
+    ["chemistry-10-matric", 14, [9, 10, 6, 3]],
+    ["chemistry-10-matric", 15, [8, 6, 5, 8]],
+    ["chemistry-10-matric", 16, [9, 7, 8, 7]],
+    ["chemistry-10-matric", 17, [5, 10, 6, 6]],
+    ["chemistry-10-matric", 18, [5, 5, 5, 5]],
+    ["chemistry-10-matric", 19, [8, 7, 5, 5]],
+    ["chemistry-10-matric", 20, [6, 9, 4, 5]],
+    ["chemistry-10-matric", 21, [8, 7, 5, 8]],
+    ["chemistry-10-matric", 22, [8, 6, 5, 5]],
+    ["chemistry-10-matric", 23, [8, 5, 3, 3]],
+    ["chemistry-10-matric", 24, [9, 7, 4, 5]],
+    ["chemistry-10-matric", 25, [6, 6, 5, 5]],
+    ["chemistry-10-matric", 26, [7, 5, 4, 5]],
+    ["biology-10-matric", 1, [10, 6, 4, 4]],
+    ["biology-10-matric", 2, [10, 9, 4, 4]],
+    ["biology-10-matric", 3, [10, 5, 5, 4]],
+    ["biology-10-matric", 4, [10, 13, 7, 4]],
+    ["biology-10-matric", 5, [10, 8, 6, 4]],
+    ["biology-10-matric", 6, [7, 9, 6, 3]],
+    ["biology-10-matric", 7, [10, 8, 5, 2]],
+    ["biology-10-matric", 8, [10, 6, 6, 3]],
+    ["biology-10-matric", 9, [8, 6, 4, 3]],
+    ["biology-10-matric", 10, [10, 4, 6, 3]],
+    ["computer science-10", 1, [8, 10, 5]],
+    ["computer science-10", 2, [8, 7, 5]],
+    ["computer science-10", 3, [9, 8, 10]],
+    ["computer science-10", 4, [10, 11, 10]],
+    ["computer science-10", 5, [10, 8, 4]],
+    ["computer science-10", 6, [9, 8, 4]],
+    ["computer science-10", 7, [9, 9, 3]],
+    ["computer science-10", 8, [10, 8, 4]],
+    ["english-10", 1, [6, 1, 6, 3, 4, 2]],
+    ["english-10", 2, [8, 6, 9, 8, 4, 4]],
+    ["english-10", 3, [7, 7, 6, 6, 2, 4]],
+    ["english-10", 4, [7, 7, 3, 2, 6, 7]],
+    ["english-10", 5, [8, 8, 8, 12, 2]],
+    ["english-10", 6, [8, 5, 5, 3]],
+    ["english-10", 7, [10, 5, 9, 3]],
+    ["english-10", 8, [9, 8, 13, 5]],
+    ["english-10", 9, [6, 10, 5, 4, 5, 5, 11, 12, 4]],
+    ["english-10", 10, [5, 5, 4, 10, 2, 6, 16, 6]],
+  ]) {
+    const chapterId = "punjab-" + chapterNumber;
+    const course = initialCourses.find((candidate) => candidate.id === id);
+    assert.equal(course?.status, "published");
+    const chapter = course.chapters.find((candidate) => candidate.id === chapterId);
+    assert.ok(chapter);
+    const sections = chapterSolutions(id, chapterId);
+    assert.deepEqual(sections.filter(({ kind }) => !kind).map(({ items }) => items.length), counts, id);
+    for (const section of sections) {
+      assert.ok(section.topic === chapter.topic || chapter.topics.includes(section.topic), section.topic);
+      assert.equal(new Set(section.items.map(({ number }) => number)).size, section.items.length);
+      for (const item of section.items) {
+        assert.ok(item.page > 0 && item.working && item.answer);
+        const html = renderToStaticMarkup(createElement(TutorMarkdown, { text: [item.formula, item.working, item.answer].filter(Boolean).join("\n\n") }));
+        assert.doesNotMatch(html, /Formula could not be displayed|Plot could not be displayed/, id + " question " + item.number);
+      }
+    }
+  }
+  const numerical = numberedBookSolution("physics-10-matric", "10.5", { sectionLetter: "E" });
+  const tableTrace = numberedBookSolution("computer science-10", "10", { chapterNumber: 4, sectionLetter: "C" });
+  const computerActivities = Array.from({ length: 8 }, (_, index) => chapterSolutions("computer science-10", "punjab-" + (index + 1)).filter(({ kind }) => kind === "activity").flatMap(({ items }) => items));
+  assert.deepEqual(computerActivities.map((items) => items.length), [2, 1, 0, 2, 6, 2, 10, 3]);
+  assert.deepEqual(computerActivities.flat().filter(({ excluded2027 }) => excluded2027).map(({ page }) => page), [9, 34, 82, 124]);
+  const scheduling = bookSolution("computer science-10", "punjab-1", "computer10-chapter-1-activities:p. 9").item;
+  assert.match(scheduling.answer, /12 s.*7 s/);
+  const sportChart = bookSolution("computer science-10", "punjab-5", "computer10-chapter-5-activities:p. 82").item;
+  assert.match(sportChart.answer, /126°.*108°.*90°.*36°/);
+  const physicsExamples = Array.from({ length: 12 }, (_, index) => chapterSolutions("physics-10-matric", "punjab-" + (index + 10)).filter(({ kind }) => kind === "example").flatMap(({ items }) => items)).flat();
+  assert.equal(physicsExamples.length, 22);
+  assert.equal(physicsExamples.filter(({ excluded2027 }) => excluded2027).length, 5);
+  for (const example of physicsExamples) {
+    assert.ok(example.page > 0 && example.formula && example.given && example.find);
+    assert.doesNotMatch(renderToStaticMarkup(createElement(TutorMarkdown, { text: example.formula })), /Formula could not be displayed/);
+  }
+  assert.match(numberedBookSolution("physics-10-matric", "14.4", { kind: "example", chapterNumber: 14 }).item.answer, /−4\.0 D/);
+  const chemistryCheck = numberedBookSolution("chemistry-10-matric", "15.7", { kind: "check", chapterNumber: 15 }).item;
+  assert.equal(chemistryCheck.page, 25);
+  assert.match(chemistryCheck.answer, /27\.75 g/);
+  const nephron = bookSolution("biology-10-matric", "punjab-4", "biology10-chapter-4-b:8(B)").item;
+  assert.match(nephron.answer, /Left, short line at the blue vessel \| Venule/);
+  assert.equal(tableTrace.item.page, 68);
+  const tableLines = tableTrace.item.answer.split("\n");
+  assert.equal(tableLines[1], "=== Multiplication Table (1-5) ===");
+  assert.equal(tableLines[2], Array.from({ length: 10 }, (_, index) => `2 × ${index + 1} = ${String(2 * (index + 1)).padStart(2)}`).join("  "));
+  assert.equal(tableLines[3], Array.from({ length: 10 }, (_, index) => `3 × ${index + 1} = ${String(3 * (index + 1)).padStart(2)}`).join("  "));
+  assert.match(numerical.item.formula, /Q=mc/);
+  assert.match(numerical.item.answer, /72 kJ/);
+  assert.match(numberedBookSolution("physics-10-matric", "10.5", { sectionLetter: "A" }).section.title, /^Section A/);
+  assert.match(numberedBookSolution("chemistry-10-matric", "15.7", { numerical: true }).item.answer, /17\.8%/);
+  assert.match(numberedBookSolution("physics-10-matric", "13.6", { numerical: true }).item.answer, /1029 m/);
+  assert.match(numberedBookSolution("physics-10-matric", "14.9", { numerical: true }).item.answer, /−10 cm/);
+  assert.match(numberedBookSolution("physics-10-matric", "15.6", { numerical: true }).item.answer, /0\.224 μC/);
+  assert.match(numberedBookSolution("physics-10-matric", "15.7", { numerical: true }).item.answer, /0\.387 μC/);
+  assert.match(numberedBookSolution("physics-10-matric", "18.2", { numerical: true }).item.answer, /0\.126 A clockwise/);
+  assert.match(numberedBookSolution("physics-10-matric", "20.5", { numerical: true }).item.answer, /360 MJ/);
+  assert.equal(numberedBookSolution("chemistry-10-matric", "17.5", { sectionLetter: "C" }), undefined);
+  assert.match(numberedBookSolution("computer science-10", "3", { chapterNumber: 6, sectionLetter: "C", part: "b" }).item.answer, /70%/);
+  assert.match(numberedBookSolution("biology-10-matric", "5", { chapterNumber: 3, sectionLetter: "D" }).item.answer, /LDL/);
+  assert.match(numberedBookSolution("english-10", "2", { chapterNumber: 2, sectionLetter: "B" }).item.answer, /^\(c\) A beacon/);
+  assert.match(numberedBookSolution("chemistry-10-matric", "26.4", { sectionLetter: "C" }).item.answer, /acrylonitrile/);
+  assert.match(numberedBookSolution("biology-10-matric", "8", { chapterNumber: 10, sectionLetter: "A" }).item.answer, /dolphin/);
+  assert.match(numberedBookSolution("english-10", "10", { chapterNumber: 10, sectionLetter: "D" }).item.answer, /advised/);
+  const readingCheck = bookSolution("english-10", "punjab-10", "english10-chapter-10-p:During reading 4");
+  assert.equal(readingCheck.item.page, 107);
+  assert.match(readingCheck.item.answer, /most important time is now/);
+  const english = initialCourses.find(({ id }) => id === "english-10");
+  for (const courseId of ["english-9", "english-10"]) {
+    const gradeCourse = initialCourses.find(({ id }) => id === courseId);
+    for (const [chapterId, counts] of [
+      ["punjab-grammar-parts-of-speech", [12, 10, 14, 15]],
+      ["punjab-grammar-tenses", courseId === "english-9" ? [
+        15, 15, 15, 10, 9, 10,
+        15, 14, 15, 15, 16, 20,
+        15, 15, 15, 15, 15,
+        15, 15, 15, 15, 15, 15,
+        15, 15, 14, 15, 22, 16, 29, 30,
+        14, 15, 15, 15, 15, 15, 16, 15, 15, 15, 15, 25, 25, 20, 15, 30,
+        15, 15, 15, 15, 15, 15, 15, 15, 15,
+        15, 15, 15, 15, 15, 14, 14, 12,
+        25, 40,
+      ] : [15, 15, 15, 10, 9, 10, 40]],
+      ...(courseId === "english-9" ? [
+        ["punjab-grammar-voice", [20]],
+        ["punjab-grammar-story-writing", [10]],
+        ["punjab-grammar-comprehension", [7, 5, 6, 5, 5, 6, 6, 7, 6, 5, 5, 7, 6, 7, 7]],
+      ] : []),
+    ]) {
+      const chapter = gradeCourse.chapters.find(({ id }) => id === chapterId);
+      assert.ok(chapter, courseId + " " + chapterId);
+      const workedSections = chapterSolutions(courseId, chapterId);
+      assert.deepEqual(workedSections.map(({ items }) => items.length), counts);
+      for (const workedSection of workedSections) {
+        assert.ok(chapter.topics.includes(workedSection.topic), workedSection.topic);
+        assert.equal(new Set(workedSection.items.map(({ number }) => number)).size, workedSection.items.length);
+        assert.ok(workedSection.items.every(({ answer, working, page }) => answer && working && page > 0));
+      }
+    }
+    const translationChapter = gradeCourse.chapters.find(({ id }) => id === "punjab-grammar-tenses");
+    const translationTitle = "Paragraphs · Urdu-to-English Translation";
+    const translation = numberedBookSolution(courseId, "40", { chapterId: translationChapter.id, title: translationTitle });
+    assert.equal(translation.item.page, 99);
+    assert.match(translation.item.answer, /The President urged writers/);
+    const translationHtml = renderToStaticMarkup(createElement(ChapterSolutions, { course: gradeCourse, chapter: translationChapter, sectionTitle: translationTitle }));
+    assert.match(translationHtml, /grammar-translation-paragraphs%3A40/);
+    if (courseId === "english-9") {
+      const continued = numberedBookSolution(courseId, "4", {
+        chapterId: translationChapter.id, title: "Lesson 4 · Simple Present Questions · Exercise 2",
+      });
+      assert.equal(continued.item.page, 28);
+      assert.match(continued.item.answer, /lavishly/);
+      const passive = numberedBookSolution(courseId, "8", {
+        chapterId: translationChapter.id, title: "Lesson 4 · Present Perfect Negative",
+      });
+      assert.equal(passive.item.page, 33);
+      assert.match(passive.item.answer, /have not been given certificates/);
+      const future = numberedBookSolution(courseId, "10", {
+        chapterId: translationChapter.id, title: "Lesson 6 · Future Perfect Active Questions",
+      });
+      assert.equal(future.item.page, 78);
+      assert.match(future.item.answer, /postmaster.*opened the post office/);
+    }
+  }
+  const speech = english.chapters.find(({ id }) => id === "punjab-grammar-reported-speech");
+  assert.deepEqual(chapterSolutions(english.id, speech.id).map(({ items }) => items.length), [25, 20, 15, 10, 10]);
+  const speechOptions = { title: "Exercise · Questions" };
+  assert.match(numberedBookSolution(english.id, "15", { ...speechOptions, chapterId: speech.id }).item.answer, /author/);
+  assert.equal(numberedBookSolution(english.id, "15", { ...speechOptions, chapterNumber: 4 }), undefined);
+  const speechHtml = renderToStaticMarkup(createElement(ChapterSolutions, { course: english, chapter: speech, sectionTitle: speechOptions.title }));
+  assert.match(speechHtml, /English Grammar and Composition 9–10/);
+  assert.match(speechHtml, /english10-grammar-reported-questions%3A15/);
+  assert.doesNotMatch(speechHtml, /Chapter undefined/);
+  const pairs = chapterSolutions(english.id, "punjab-grammar-pair-of-words");
+  assert.deepEqual(pairs.map(({ items }) => items.length), [78]);
+  assert.match(numberedBookSolution(english.id, "65", { chapterId: pairs[0].chapterId }).item.answer, /stationary.*stationery/);
+  const composition = chapterSolutions(english.id, "punjab-grammar-composition");
+  assert.deepEqual(composition.map(({ items }) => items.length), [8, 16]);
+  for (const [index, { items }] of composition.entries()) {
+    const [min, max] = index === 0 ? [100, 150] : [150, 200];
+    for (const { answer } of items) {
+      const words = answer.trim().split(/\s+/).length;
+      assert.ok(words >= min && words <= max);
+    }
+  }
+  assert.match(numberedBookSolution("computer science-10", "8", { chapterNumber: 3, sectionLetter: "C", part: "c" }).item.answer, /9\.0/);
+  const course = initialCourses.find(({ id }) => id === "chemistry-10-matric");
+  const chapter = course.chapters.find(({ id }) => id === "punjab-15");
+  const html = renderToStaticMarkup(createElement(ChapterSolutions, { course, chapter, sectionTitle: "Section D · Numerical Problems" }));
+  assert.match(html, /Textbook formula or rule/);
+  assert.match(html, /chemistry10-chapter-15-d%3A15\.7/);
+  assert.match(html, /17\.8% yield/);
+  assert.deepEqual(chapterSolutions("mathematics-10", "punjab-1"), []);
+});
+
+test("the tutor distinguishes a numerical from an MCQ with the same Physics number", async (t) => {
+  const sent = [];
+  mockServices(t, (url, _options, payload) => {
+    if (/study_(profiles|attempts|completions)$/.test(url.pathname)) return Response.json([]);
+    if (url.pathname.endsWith("study_reserve_usage")) return Response.json(true);
+    assert.equal(url.hostname, "ai.invalid");
+    sent.push(payload.messages[0].content);
+    return Response.json({ choices: [{ finish_reason: "stop", message: { content: "EDUCATIONAL\nUse the formula." } }] });
+  });
+  const request = (text, selection = {}) => call("tutor", { grade: "Class 9", subject: "Physics", courseId: "physics-9", ...selection, messages: [{ role: "student", text }] });
+  const numerical = await request("Explain numerical 2.6");
+  assert.equal(numerical.data.exerciseReference.solution, "physics9-chapter-2-numericals:2.6");
+  assert.match(sent.at(-1), /"formula".*third equation of motion/);
+  const mcq = await request("MCQ 2.6");
+  assert.equal(mcq.data.exerciseReference.solution, "physics9-chapter-2-a:2.6");
+  assert.match(sent.at(-1), /A’s line slopes upwards/);
+  assert.match((await request("Question 2.6")).data.text, /same question number/);
+  assert.equal(sent.length, 2);
+  const class10Physics = { grade: "Class 10", courseId: "physics-10-matric" };
+  assert.match((await request("Question 10.5", class10Physics)).data.text, /same question number/);
+  assert.match((await request("Question 22.5", class10Physics)).data.text, /paste the full exercise/);
+  const physics10 = await request("Numerical 10.5", class10Physics);
+  assert.equal(physics10.data.exerciseReference.solution, "physics10-chapter-10-e:10.5");
+  const chemistry10 = await request("Numerical 15.7", { grade: "Class 10", subject: "Chemistry", courseId: "chemistry-10-matric" });
+  assert.equal(chemistry10.data.exerciseReference.solution, "chemistry10-chapter-15-d:15.7");
+  assert.match(sent.at(-1), /17\.8% yield/);
+  const english10 = await request("Chapter 3 MCQ 2", { grade: "Class 10", subject: "English", courseId: "english-10" });
+  assert.equal(english10.data.exerciseReference.solution, "english10-chapter-3-b:2");
+  assert.match(sent.at(-1), /Hashtag/);
+});
+
+test("the Physics solutions screen applies full and partial exam exclusions", () => {
+  const { ChapterSolutions } = load("src/components/chapter-solutions.tsx");
+  const { initialCourses } = load("src/lib/study.ts");
+  const course = initialCourses.find(({ id }) => id === "physics-9");
+  const chapter = course.chapters.find(({ id }) => id === "punjab-6");
+  const render = (examFocus) => renderToStaticMarkup(createElement(ChapterSolutions, { course, chapter, examFocus }));
+  const full = render(false);
+  const exam = render(true);
+  assert.match(full, /A galvanometer uses a spring/);
+  assert.doesNotMatch(exam, /A galvanometer uses a spring/);
+  assert.match(exam, /Hooke’s law remains in scope/);
+  assert.match(full, /Maximum and minimum pressure of a brick/);
+  assert.match(exam, /Maximum and minimum pressure of a brick/);
+  assert.match(full, /Density from water displacement/);
+  assert.doesNotMatch(exam, /Density from water displacement/);
+  assert.match(exam, /Textbook formula or rule/);
+  assert.match(exam, /&amp;exam=1/);
+});
+
+test("the Computer Science solutions screen hides excluded activities and keeps in-scope exercises", () => {
+  const { ChapterSolutions } = load("src/components/chapter-solutions.tsx");
+  const { initialCourses } = load("src/lib/study.ts");
+  for (const [courseId, excluded, retained] of [
+    ["computer-science-9-2026", "Write a greeting function and rectangle-area function", "Purpose of a table"],
+    ["computer science-10", "Draw three charts from Table 5.6", "Identify the most and least popular sports"],
+  ]) {
+    const course = initialCourses.find(({ id }) => id === courseId);
+    const chapter = course.chapters.find(({ id }) => id === "punjab-5");
+    const render = (examFocus) => renderToStaticMarkup(createElement(ChapterSolutions, { course, chapter, examFocus }));
+    const full = render(false);
+    const exam = render(true);
+    assert.ok(full.includes(excluded));
+    assert.ok(!exam.includes(excluded));
+    assert.ok(exam.includes(retained));
+    assert.match(exam, /&amp;exam=1/);
+  }
+});
+
+test("quiz history resolves the saved course edition and treats ambiguous legacy records safely", () => {
+  const { courseForQuiz, initialCourses } = load("src/lib/study.ts");
+  const matric = initialCourses.find(({ id }) => id === "physics-10-matric");
+  assert.ok(matric);
+  const other = { ...matric, id: "another-physics-edition" };
+  const legacyQuiz = { subject: "Physics", grade: "Class 10", chapterId: "punjab-13" };
+  const quiz = { ...legacyQuiz, courseId: other.id };
+  assert.equal(courseForQuiz([matric, other], quiz, "Class 9"), other);
+  assert.equal(courseForQuiz([matric], quiz, "Class 9"), undefined);
+  assert.equal(courseForQuiz([matric], legacyQuiz, "Class 9"), matric);
+  assert.equal(courseForQuiz([other, matric], legacyQuiz, "Class 9"), undefined);
+});
+
+test("new Class 10 science resources retain printed identifiers and respect the exam filter", () => {
+  const { ChapterSolutions } = load("src/components/chapter-solutions.tsx");
+  const { initialCourses } = load("src/lib/study.ts");
+  const { chapterSolutions } = load("src/lib/book-solutions.ts");
+  const chemistry = initialCourses.find(({ id }) => id === "chemistry-10-matric");
+  const chapter = chemistry.chapters.find(({ id }) => id === "punjab-15");
+  const checks = chapterSolutions(chemistry.id, chapter.id).find(({ kind }) => kind === "check");
+  assert.deepEqual(checks.items.map(({ number }) => number), Array.from({ length: 9 }, (_, index) => "15." + (index + 1)));
+  assert.deepEqual(checks.items.filter(({ excluded2027 }) => excluded2027).map(({ number }) => number), ["15.8", "15.9"]);
+  const physics = initialCourses.find(({ id }) => id === "physics-10-matric");
+  const sound = physics.chapters.find(({ id }) => id === "punjab-13");
+  const render = (examFocus) => renderToStaticMarkup(createElement(ChapterSolutions, { course: physics, chapter: sound, sectionTitle: "Textbook Activities", examFocus }));
+  assert.match(render(false), /Explain the reflection of clock sounds/);
+  assert.doesNotMatch(render(true), /Explain the reflection of clock sounds/);
+  assert.match(render(true), /Connect tuning-fork vibration/);
+});
+
+test("every in-scope Punjab course unit has a working Solutions reference", () => {
+  const { initialCourses } = load("src/lib/study.ts");
+  const { chapterSolutions, bookSolution } = load("src/lib/book-solutions.ts");
+  const { chapterSolutionDocuments, solutionDocument } = load("src/lib/solution-documents.ts");
+  const worksheets = readdirSync("Solutions/Mathematics 9th").map(solutionDocument).filter(Boolean);
+  const courses = initialCourses.filter(({ status, textbook, id }) => status === "published" && textbook && id !== "mathematics-10");
+  assert.equal(courses.length, 11);
+  assert.equal(courses.flatMap(({ chapters }) => chapters).length, 134);
+  for (const course of courses) for (const chapter of course.chapters) {
+    const sections = chapterSolutions(course.id, chapter.id);
+    const files = chapterSolutionDocuments(worksheets, course.id, chapter.id);
+    assert.ok(sections.length || files.length, `${course.id} ${chapter.title}`);
+    assert.equal(new Set(sections.map(({ id }) => id)).size, sections.length);
+    for (const section of sections) for (const solution of section.items) {
+      assert.ok(solution.page > 0 && solution.answer && solution.working);
+      assert.equal(bookSolution(course.id, chapter.id, section.id + ":" + solution.number)?.item, solution);
+    }
+  }
+});
+
+test("the 2027 solutions filter handles complete sections, cross-unit reviews and partially excluded questions", () => {
+  const { ChapterSolutions } = load("src/components/chapter-solutions.tsx");
+  const { initialCourses } = load("src/lib/study.ts");
+  const { numberedBookSolution } = load("src/lib/book-solutions.ts");
+  const { solutionDocument } = load("src/lib/solution-documents.ts");
+  const render = (courseId, chapterId, examFocus, extra = {}) => {
+    const course = initialCourses.find(({ id }) => id === courseId);
+    const chapter = course.chapters.find(({ id }) => id === chapterId);
+    return renderToStaticMarkup(createElement(ChapterSolutions, { course, chapter, examFocus, ...extra }));
+  };
+  const review = render("english-10", "punjab-10", true);
+  assert.match(review, /How education and families help prevent harmful drug use/);
+  assert.doesNotMatch(review, /Emotions and imagery in Time|The king’s three questions/);
+  assert.match(render("biology-9", "punjab-11", true), /excludes this chapter/);
+  assert.match(render("mathematics-9", "punjab-8", true, { documents: [solutionDocument("Chapter8_ReviewExercise.pdf")] }), /excludes this chapter/);
+  const documents = [solutionDocument("Chapter3_Exercise3.3.pdf")];
+  assert.match(render("mathematics-9", "punjab-3", false, { documents }), /Chapter3_Exercise3\.3\.pdf/);
+  assert.doesNotMatch(render("mathematics-9", "punjab-3", true, { documents }), /Chapter3_Exercise3\.3\.pdf/);
+  const mechanisms = { sectionTitle: "Section B · Short Answer Questions" };
+  assert.match(render("physics-10-matric", "punjab-11", false, mechanisms), /Conduction, convection and radiation/);
+  const focused = render("physics-10-matric", "punjab-11", true, mechanisms);
+  assert.match(focused, /Conduction and convection are the mechanisms included/);
+  assert.doesNotMatch(focused, /Conduction, convection and radiation/);
+  const urinary = numberedBookSolution("biology-10-matric", "7", { chapterNumber: 4, sectionLetter: "B" }).item;
+  assert.match(urinary.exam2027.answer, /7\(iv\)/);
+  assert.doesNotMatch(urinary.exam2027.answer, /7\(v\)/);
+  assert.equal(numberedBookSolution("biology-9", "14", { chapterNumber: 3, sectionLetter: "B" }).item.excluded2027, true);
+  assert.equal(numberedBookSolution("chemistry-9", "1", { chapterNumber: 1, sectionLetter: "A", part: "i" }).item.excluded2027, true);
+  assert.equal(numberedBookSolution("chemistry-10-matric", "15.7", { chapterNumber: 15, numerical: true }).item.excluded2027, true);
+});
+
+test("Class 9 Mathematics has a displayed solution for each printed exercise", async () => {
+  const { chapterSolutions, numberedBookSolution } = load("src/lib/book-solutions.ts");
+  const { additionalClass9MathSolutions } = load("src/lib/class9-math-solutions.ts");
+  const { solutionDocument, chapterSolutionDocuments } = load("src/lib/solution-documents.ts");
+  const { TutorMarkdown } = load("src/components/tutor-markdown.tsx");
+  const directory = resolve("Solutions/Mathematics 9th");
+  const files = readdirSync(directory).map(solutionDocument).filter(Boolean);
+  assert.ok(files.length >= 59);
+  [3, 4, 3, 4, 2, 6, 3, 0, 4, 2, 2, 2, 2].forEach((exerciseCount, index) => {
+    const chapter = index + 1;
+    const chapterId = "punjab-" + chapter;
+    const visibleTitles = new Set([
+      ...chapterSolutionDocuments(files, "mathematics-9", chapterId),
+      ...chapterSolutions("mathematics-9", chapterId),
+    ].map(({ title }) => title));
+    for (let exercise = 1; exercise <= exerciseCount; exercise += 1) {
+      assert.ok(visibleTitles.has("Exercise " + chapter + "." + exercise));
+    }
+    assert.ok(visibleTitles.has(chapter === 8 ? "Exercise 8" : "Review Exercise " + chapter));
+  });
+  for (const section of additionalClass9MathSolutions) {
+    assert.deepEqual(section.items.map(({ number }) => number), section.items.map((_, index) => String(index + 1)));
+    for (const item of section.items) {
+      const html = renderToStaticMarkup(createElement(TutorMarkdown, { text: item.working + "\n\n" + item.answer }));
+      assert.match(html, /<ol>/);
+      assert.doesNotMatch(html, /Formula could not be displayed|<pre>/, section.title + " Question " + item.number);
+    }
+  }
+  const { item } = numberedBookSolution("mathematics-9", "6", { title: "Exercise 6.6" });
+  assert.match(item.answer, /50/);
+  const graph = numberedBookSolution("mathematics-9", "6", { title: "Exercise 10.2" });
+  const renderedGraph = renderToStaticMarkup(createElement(TutorMarkdown, { text: graph.item.answer }));
+  assert.equal((renderedGraph.match(/<polyline/g) ?? []).length, 2);
+  const count = 64;
+  const excerpt = await load("src/app/solutions/files/[file]/route.ts").GET(
+    new Request("http://local/solutions/files/Chapter3_Exercise3.2.pdf", { headers: { range: "bytes=0-" + (count - 1) } }),
+    { params: Promise.resolve({ file: "Chapter3_Exercise3.2.pdf" }) },
+  );
+  assert.equal(excerpt.status, 206);
+  assert.deepEqual(Buffer.from(await excerpt.arrayBuffer()),
+    readFileSync(resolve(directory, "Edited", "Chapter3_Exercise3.2.pdf")).subarray(0, count));
+});
+
+test("the tutor uses only the reviewed solution tied to the selected course and chapter", async (t) => {
+  mockServices(t, (url, _options, payload) => {
+    if (/study_(profiles|attempts|completions)$/.test(url.pathname)) return Response.json([]);
+    if (url.pathname.endsWith("study_reserve_usage")) return Response.json(true);
+    assert.equal(url.hostname, "ai.invalid");
+    assert.match(payload.messages[0].content, /Reviewed worked solution/);
+    assert.match(payload.messages[0].content, /"printedPage":23/);
+    assert.match(payload.messages[0].content, /"answerPage":261/);
+    return Response.json({ choices: [{ finish_reason: "stop", message: { content: "EDUCATIONAL\nExpand the power of ten and keep the unit." } }] });
+  });
+  const request = { grade: "Class 9", subject: "Mathematics", topic: "Scientific Notation", courseId: "mathematics-9", chapterId: "punjab-2", mode: "exercise",
+    solution: "math9-exercise-2-1:3", messages: [{ role: "student", text: "Explain the reviewed solution." }] };
+  assert.equal((await call("tutor", request)).status, 200);
+  assert.equal((await call("tutor", { ...request, solution: "physics9-chapter-1-numericals:1.1" })).status, 404);
+});
+
+test("typed exercise numbers preserve the correct textbook question and override a previous exercise", async (t) => {
+  const sent = [];
+  mockServices(t, (url, _options, payload) => {
+    if (/study_(profiles|attempts|completions)$/.test(url.pathname)) return Response.json([]);
+    if (url.pathname.endsWith("study_reserve_usage")) return Response.json(true);
+    assert.equal(url.hostname, "ai.invalid");
+    sent.push(payload.messages[0].content);
+    return Response.json({ choices: [{ finish_reason: "stop", message: { content: "EDUCATIONAL\nHere is the method." } }] });
+  });
+  const course = { grade: "Class 9", subject: "Mathematics", courseId: "mathematics-9" };
+  const request = (text, context = {}) => call("tutor", { ...course, ...context, messages: [{ role: "student", text }] });
+  const first = await request("Q3 of Ex. 2.1");
+  assert.equal(first.status, 200);
+  assert.deepEqual(first.data.exerciseReference, { solution: "math9-exercise-2-1:3", chapterId: "punjab-2", topic: "Logarithms" });
+  assert.match(sent.at(-1), /"section":"Exercise 2\.1","question":"3","printedPage":23/);
+
+  const linked = { mode: "exercise", solution: "math9-exercise-2-1:3", chapterId: "punjab-2", topic: "Logarithms" };
+  const changed = await request("Explain Exercise 1.1 Question 2 part ii", linked);
+  assert.equal(changed.data.exerciseReference.solution, "math9-exercise-1-1:2");
+  assert.match(sent.at(-1), /"section":"Exercise 1\.1","question":"2","requestedPart":"ii","printedPage":10/);
+  assert.doesNotMatch(sent.at(-1), /"section":"Exercise 2\.1"/);
+
+  assert.equal((await request("Review Exercise 2 Q1(vii)")).data.exerciseReference.solution, "math9-review-2:1(vii)");
+  assert.equal((await request("Review Exercise 2 Q1")).data.exerciseReference.solution, "math9-review-2:1");
+  assert.match(sent.at(-1), /1\(vii\)/);
+  assert.equal((await request("Why does that work?", { mode: "exercise", solution: "math9-review-2:1", chapterId: "punjab-2" })).status, 200);
+  assert.match(sent.at(-1), /"section":"Review Exercise 2","question":"1"/);
+
+  const count = sent.length;
+  assert.match((await request("Exercise 7.1 Q1", linked)).data.text, /paste the full exercise/);
+  assert.match((await request("Exercise 1.1 Q1", { grade: "Class 10", courseId: "mathematics-10" })).data.text, /paste the full exercise/);
+  assert.match((await request("Exercise 1.1 Q2 part xx")).data.text, /paste the full exercise/);
+  assert.equal(sent.length, count);
+  assert.equal((await request("Exercise 1.1 Q1: Find 12 + 4.")).status, 200);
+  assert.doesNotMatch(sent.at(-1), /Reviewed worked solution for this reference/);
+});
+
+test("Solutions links and independently typed questions resolve the same textbook and release stale references", async (t) => {
+  const sent = [];
+  let truncate = false;
+  let truncateNext = false;
+  mockServices(t, (url, _options, payload) => {
+    if (/study_(profiles|attempts|completions)$/.test(url.pathname)) return Response.json([]);
+    if (url.pathname.endsWith("study_reserve_usage")) return Response.json(true);
+    assert.equal(url.hostname, "ai.invalid");
+    sent.push(payload.messages[0].content);
+    const finish_reason = truncate || truncateNext ? "length" : "stop";
+    truncateNext = false;
+    return Response.json({ choices: [{ finish_reason, message: { content: "EDUCATIONAL\nHere is the method." } }] });
+  });
+  const { TutorLink } = load("src/components/ui.tsx");
+  const { bookSolution } = load("src/lib/book-solutions.ts");
+  const options = { grade: "Class 10", subject: "Physics", courseId: "physics-10-matric", chapterId: "punjab-10", exercise: true, solution: "physics10-chapter-10-e:10.5" };
+  const html = renderToStaticMarkup(createElement(TutorLink, options));
+  const url = new URL(html.match(/href="([^"]+)"/)[1].replaceAll("&amp;", "&"), "http://local");
+  assert.equal(url.pathname, "/tutor");
+  const linked = {
+    grade: "Class " + url.searchParams.get("grade"), subject: url.searchParams.get("subject"), courseId: url.searchParams.get("course"),
+    chapterId: url.searchParams.get("chapter"), mode: url.searchParams.get("mode"), solution: url.searchParams.get("solution"),
+  };
+  const general = { grade: "Class 9", subject: "Mathematics", courseId: "mathematics-9" };
+  const ask = (text, context = general) => call("tutor", { ...context, messages: [{ role: "student", text }] });
+  const expected = bookSolution(linked.courseId, linked.chapterId, linked.solution);
+  assert.equal((await ask("Explain this question step by step.", linked)).status, 200);
+  const typed = await ask("Could you walk me through Class 10 Physics, Ch. 10, Numerical 5 step by step?");
+  assert.deepEqual(typed.data.exerciseReference, { solution: linked.solution, chapterId: linked.chapterId, topic: "Thermal Physics", courseId: linked.courseId, subject: "Physics", grade: "Class 10" });
+  for (const prompt of sent.slice(-2)) assert.ok(prompt.includes('"printedPage":' + expected.item.page) && prompt.includes('"question":"10.5"'));
+  assert.equal((await ask("Why did you convert that unit?", linked)).status, 200);
+  assert.match(sent.at(-1), /"question":"10.5"/);
+  assert.equal((await ask("Chapter 11, MCQ 2", linked)).data.exerciseReference.solution, "physics10-chapter-11-a:11.2");
+  assert.equal((await ask("Class 9 Biology chapter 1 short question 3")).data.exerciseReference.solution, "biology9-chapter-1-b:3");
+  assert.equal((await ask("Class 9 Physics Example 2.6")).data.exerciseReference.solution, "physics9-chapter-2-examples:2.6");
+  assert.match(sent.at(-1), /"printedPage":46/);
+  assert.equal((await ask("Class 9 Physics Activity 1.2")).data.exerciseReference.solution, "physics9-chapter-1-activities:1.2");
+  assert.equal((await ask("Class 10 Computer Science chapter 6 activity on page 92")).data.exerciseReference.solution, "computer10-chapter-6-activities:p. 92");
+  assert.match((await ask("Class 10 Computer Science chapter 7 activity on page 111")).data.text, /several reviewed resources/);
+  assert.equal((await ask("Class 10 Physics chapter 12 example page 38")).data.exerciseReference.solution, "physics10-chapter-12-examples:p. 38");
+  assert.equal((await ask("Class 10 Chemistry Quick Check 15.7")).data.exerciseReference.solution, "chemistry10-chapter-15-checks:15.7");
+  const mirror = await ask("Class 10 Physics Activity 14.1");
+  assert.equal(mirror.data.exerciseReference.solution, "physics10-chapter-14-activities:14.1");
+  assert.match(sent.at(-1), /"printedPage":65/);
+  const mirrorLink = { grade: "Class 10", subject: "Physics", courseId: "physics-10-matric", chapterId: "punjab-14",
+    mode: "exercise", solution: "physics10-chapter-14-activities:14.1" };
+  assert.equal((await ask("Explain this question step by step.", mirrorLink)).status, 200);
+  assert.match(sent.at(-1), /"printedPage":65[^\n]*"question":"14.1"|"question":"14.1"[^\n]*"printedPage":65/);
+  assert.match((await ask("Class 9 Physics Example 4.5")).data.text, /93 or 98/);
+  assert.equal((await ask("Class 9 Physics Example 4.5 on page 98")).data.exerciseReference.solution, "physics9-chapter-4-examples-98:4.5");
+  assert.equal((await ask("Class 9 Physics Example 4.5 on page 93")).data.exerciseReference.solution, "physics9-chapter-4-examples-81:4.5");
+  assert.equal((await ask("Please explain Example 4.5", { grade: "Class 9", subject: "Physics", courseId: "physics-9",
+    chapterId: "punjab-4", mode: "exercise", solution: "physics9-chapter-4-examples-98:4.5" })).data.exerciseReference.solution,
+  "physics9-chapter-4-examples-98:4.5");
+  assert.equal((await ask("Class 9 Physics Numerical 2.6")).data.exerciseReference.solution, "physics9-chapter-2-numericals:2.6");
+  assert.equal((await ask("Class 10 Physics Chapter 10 Question 999", linked)).data.exerciseReference, null);
+  assert.equal((await ask("Numerical 11.2: A cup has 250 g of water. Find its mass in kilograms.", linked)).data.exerciseReference, null);
+  assert.doesNotMatch(sent.at(-1), /Reviewed worked solution/);
+  assert.equal((await ask("Can you explain quadratic equations?", linked)).status, 200);
+  assert.match(sent.at(-1), /Use the reference only for this exercise/);
+  assert.match(sent.at(-1), /changes to a different educational topic, answer that question directly/);
+  truncateNext = true;
+  assert.equal((await ask("How do I solve a quadratic equation?", linked)).status, 200);
+  assert.match(sent.at(-1), /complete core explanation first/);
+  truncate = true;
+  const fallback = await ask("Explain this question step by step.", linked);
+  assert.equal(fallback.status, 200);
+  assert.match(fallback.data.text, /saved textbook solution/);
+  assert.ok(fallback.data.text.includes("72 kJ") && fallback.data.text.includes("Printed p. " + expected.item.page));
+  assert.equal((await ask("Explain quadratic equations", linked)).status, 502);
 });

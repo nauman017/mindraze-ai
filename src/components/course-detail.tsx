@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { CheckCircle2, ChevronDown, Circle } from "lucide-react";
 import { Empty, PageHeading, SubjectIcon, TutorLink } from "./ui";
+import { ChapterSolutions } from "./chapter-solutions";
 import { TutorMarkdown } from "./tutor-markdown";
 import { topicQuizPath } from "./topic-practice";
 import { useWorkspace } from "./workspace";
@@ -12,9 +13,10 @@ import { curriculumQuizzes } from "@/lib/curriculum";
 import { isExcludedFromPunjabExam, pectaaCatalog, punjabExamResources, punjabExamTopics, punjabExamYear } from "@/lib/punjab-exams";
 import { courseStartingPoint } from "@/lib/personalization";
 import { nativeBackend, studyRequest, syncCourseStartingPoint } from "@/lib/services";
+import { chapterSolutionDocuments, type SolutionDocument } from "@/lib/solution-documents";
 import { courseConfidence, courseGoals, coursePath, type Chapter, type Course, type CourseStartingPoint, type Subject, type Workspace } from "@/lib/study";
 
-export function CourseDetail({ subject }: { subject: Subject }) {
+export function CourseDetail({ subject, solutionDocuments = [] }: { subject: Subject; solutionDocuments?: SolutionDocument[] }) {
   const { catalog, workspace, update, token, syncing } = useWorkspace();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -151,18 +153,21 @@ export function CourseDetail({ subject }: { subject: Subject }) {
         <div className="actions">
           {currentKey && !workspace.completed[currentKey] && <button className="button secondary" disabled={busy || syncing} onClick={() => void save(currentChapter.id)}>{busy ? "Saving…" : "Mark chapter complete"}</button>}
           {hasOutline && <Link className="button secondary" href={topicQuizPath(course, undefined, undefined, undefined, hideExclusions)}>Build a course quiz</Link>}
+          <Link className="text-link" href={"/solutions?" + new URLSearchParams({ grade: course.grade.slice(6), subject: course.subject, course: course.id, chapter: currentChapter.id, ...(hideExclusions ? { exam: "1" } : {}) })}>Textbook solutions</Link>
           {!editStartingPoint && <button className="text-link" type="button" onClick={() => setEditStartingPoint(true)}>Update starting point</button>}
         </div>
       </> : <p><a href="#course-check-in">Complete the enrollment check-in</a> to open the lesson and track your progress.</p>}
     </section>}
+    {currentChapter && enrolled && <ChapterSolutions course={course} chapter={currentChapter} examFocus={hideExclusions} documents={chapterSolutionDocuments(solutionDocuments, course.id, currentChapter.id)} />}
   </>;
 }
 
 function ChapterLesson({ chapter, course, topic, overview, examFocus, startingPoint, token }: { chapter: Chapter; course: Course; topic: string; overview: boolean; examFocus: boolean; startingPoint?: CourseStartingPoint; token: string }) {
   const [results, setResults] = useState<Record<string, { text: string; difficulty?: string }>>({});
+  const [pace, setPace] = useState("Auto");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const lesson = results[topic];
+  const lesson = results[pace];
   const hasOutline = Boolean(chapter.topics?.length);
   const hasPractice = curriculumQuizzes.some((quiz) => quiz.subject === course.subject && quiz.grade === course.grade && quiz.topic === topic);
   const practiceUrl = "/practice?" + new URLSearchParams({ subject: course.subject, grade: course.grade.slice(6), topic }).toString();
@@ -171,9 +176,9 @@ function ChapterLesson({ chapter, course, topic, overview, examFocus, startingPo
     setError("");
     try {
       const result = await studyRequest<{ text: string; personalization?: { difficulty: string } }>("tutor", {
-        mode: "lesson", courseId: course.id, chapterId: chapter.id, subject: course.subject, grade: course.grade, topic, overview, examFocus, startingPoint,
+        mode: "lesson", courseId: course.id, chapterId: chapter.id, subject: course.subject, grade: course.grade, topic, overview, examFocus, startingPoint, lessonPace: pace,
       }, token);
-      setResults((current) => ({ ...current, [topic]: { text: result.text, difficulty: result.personalization?.difficulty } }));
+      setResults((current) => ({ ...current, [pace]: { text: result.text, difficulty: result.personalization?.difficulty } }));
     } catch (failure) { setError(failure instanceof Error ? failure.message : "Could not open this lesson."); }
     finally { setBusy(false); }
   }
@@ -183,6 +188,11 @@ function ChapterLesson({ chapter, course, topic, overview, examFocus, startingPo
     {course.textbook && <p className="meta-line">Textbook reference{chapter.textbookPage ? ` · page ${chapter.textbookPage}` : ""} · {chapter.textbookSource ?? course.textbook}</p>}
     {chapter.lesson && <div className="lesson-text"><TutorMarkdown text={chapter.lesson} /></div>}
     {chapter.images?.length ? <div className="lesson-images">{chapter.images.map((image, index) => <img key={index} src={image} alt={chapter.title + " figure " + (index + 1)} />)}</div> : null}
+    {hasOutline && nativeBackend && token && <div className="filter-bar">
+      <label>Lesson pace<select value={pace} disabled={busy} onChange={(event) => { setPace(event.target.value); setError(""); }}>
+        <option value="Auto">Recommended for me</option><option value="Basic">Step by step</option><option value="Standard">Guided practice</option><option value="Challenging">Go deeper</option>
+      </select></label>
+    </div>}
     <div className="actions">
       {hasOutline && (nativeBackend && token ? <button className="button primary" disabled={busy || !!lesson} onClick={() => void openLesson()}>{busy ? "Preparing lesson…" : lesson ? "Lesson ready" : "Open personalized lesson"}</button> : <Link className="button secondary" href="/login">Sign in for personalized lessons</Link>)}
       {hasOutline ? <Link className="button secondary" href={topicQuizPath(course, chapter.id, overview ? undefined : topic, undefined, examFocus)}>{overview ? "Quiz this chapter" : "Quiz this topic"}</Link> : hasPractice && <Link className="button secondary" href={practiceUrl}>Practise this topic</Link>}

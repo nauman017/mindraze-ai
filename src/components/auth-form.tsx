@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { GraduationCap } from "lucide-react";
 import { authConfigured, authRequest, type Session } from "@/lib/services";
 import { useWorkspace } from "./workspace";
 import { grades, type Grade } from "@/lib/study";
+import { signInDestination } from "@/lib/workspace-navigation";
 
 type Mode = "login" | "register" | "recover" | "reset";
 const details = {
@@ -28,9 +28,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [confirmed, setConfirmed] = useState(false);
   const [passwordUpdated, setPasswordUpdated] = useState(false);
   const [pendingEmail, setPendingEmail] = useState("");
-  const path = query.get("next") ?? "";
-  const adminLogin = mode === "login" && path === "/admin";
-  const next = /^\/(?![\/\\])[\w/-]*$/.test(path) ? path : "/dashboard";
+  const next = signInDestination(query.get("next"));
+  const adminLogin = mode === "login" && /^\/admin\/?$/.test(next.split("?", 1)[0]);
 
   useEffect(() => {
     if (mode !== "login") return;
@@ -123,7 +122,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
   }
 
   const confirmEmail = Boolean(signupHash && !confirmed);
-  return <div className="auth-wrapper"><section className="panel auth-card"><span className="feature-icon"><GraduationCap size={24} /></span>
+  return <div className="auth-wrapper"><section className="panel auth-card">
     <h1>{confirmEmail ? "Confirm your email" : adminLogin ? "Administrator sign in" : details[mode][0]}</h1><p>{confirmEmail ? "Confirm the email address for your MindRaze AI account." : adminLogin ? "Sign in with your verified administrator account." : details[mode][1]}</p>
     {!authConfigured && <p className="notice warning">Account services are unavailable in this environment. The demo uses browser-local data.</p>}
     {(state.error || (mode === "login" && sessionNotice)) && <p className="notice error" role="alert">{state.error || sessionNotice}</p>}

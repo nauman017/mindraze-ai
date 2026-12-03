@@ -1,8 +1,13 @@
 ﻿import type { Metadata } from "next";
+import localFont from "next/font/local";
 import { Suspense } from "react";
 import { Shell } from "@/components/shell";
 import { WorkspaceProvider } from "@/components/workspace";
+import { WorkspaceLoading } from "@/components/ui";
 import "./globals.css";
+
+const interfaceFont = localFont({ src: "./fonts/dmsans-latin.woff2", weight: "400 800", display: "swap", variable: "--font-interface" });
+const headingFont = localFont({ src: "./fonts/sora-latin.woff2", weight: "400 800", display: "swap", variable: "--font-heading" });
 
 export const metadata: Metadata = {
   title: { default: "MindRaze AI", template: "%s | MindRaze AI" },
@@ -12,9 +17,9 @@ export const metadata: Metadata = {
 const themeScript = 'try{var mode=localStorage.getItem("mindraze.theme");if(mode==="light"||mode==="dark"||mode==="system")document.documentElement.dataset.theme=mode}catch{}';
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
-  return <html lang="en" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
+  return <html lang="en" className={interfaceFont.variable + " " + headingFont.variable} suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
     <body>
-      <Suspense fallback={<main className="center-screen">Loading workspace…</main>}>
+      <Suspense fallback={<WorkspaceLoading />}>
         <WorkspaceProvider><Shell>{children}</Shell></WorkspaceProvider>
       </Suspense>
     </body>

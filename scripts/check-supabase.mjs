@@ -30,25 +30,30 @@ async function check() {
   if (!auth.ok) throw new Error("Supabase Auth rejected the request (HTTP " + auth.status + "). Check the project URL and publishable key.");
   console.log("Supabase Auth accepted the publishable key.");
 
-  const profiles = "/rest/v1/study_profiles?select=student_id&limit=0";
   const serverHeaders = { apikey: secretKey };
   if (!secretKey.startsWith("sb_secret_")) serverHeaders.Authorization = "Bearer " + secretKey;
-  const server = await request(profiles, serverHeaders);
-  if (!server.ok) {
-    const code = (await server.json().catch(() => null))?.code;
-    if (code === "PGRST205" || code === "42P01") {
-      throw new Error("The study schema was not found. Apply the migration in this project and verify that the Data API exposes the public schema.");
+  const privateTables = ["study_profiles", "study_enrollments", "study_completions", "study_notes", "study_note_images",
+    "study_note_documents", "study_sets", "study_attempts", "study_note_attempts", "study_usage", "study_course_overrides"];
+  const browserHeaders = { apikey: publishableKey };
+  const failures = [];
+  for (const table of privateTables) {
+    const path = "/rest/v1/" + table + "?select=*&limit=0";
+    const [server, browser] = await Promise.all([request(path, serverHeaders), request(path, browserHeaders)]);
+    if (!server.ok) {
+      const code = (await server.json().catch(() => null))?.code;
+      failures.push(table + (code === "PGRST205" || code === "42P01"
+        ? " is unavailable to the server. Check its migration and Data API grants."
+        : " could not be queried with the server key (HTTP " + server.status + ")."));
     }
-    throw new Error("The server could not query the study schema (HTTP " + server.status + "). Check the server key and Data API settings.");
+    if (![401, 403].includes(browser.status)) {
+      failures.push(table + (browser.ok ? " is directly accessible with the publishable key. Review its grants."
+        : " returned unexpected HTTP " + browser.status + " in the publishable-key check."));
+    }
   }
-  console.log("The server key can query the study schema.");
+  if (failures.length) throw new Error(failures.join("\n"));
+  console.log("The server can query all " + privateTables.length + " study tables with a zero-row limit.");
+  console.log("The publishable key has no direct access to those study tables.");
 
-  const browser = await request(profiles, { apikey: publishableKey });
-  if (![401, 403].includes(browser.status)) {
-    throw new Error(browser.ok ? "The publishable key can access study_profiles. Review the database grants."
-      : "Unexpected response while checking publishable-key isolation (HTTP " + browser.status + ").");
-  }
-  console.log("The publishable key has no direct access to study profiles.");
   if (process.env.NEXT_PUBLIC_MINDRAZE_BACKEND !== "true") {
     throw new Error("Set NEXT_PUBLIC_MINDRAZE_BACKEND=true and restart Next.js to enable the built-in study API.");
   }
