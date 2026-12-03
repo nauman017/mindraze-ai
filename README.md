@@ -35,6 +35,8 @@ Open http://localhost:3000. **Explore demo** opens a browser-local workspace whe
 3. On an existing MindRaze project with the study schema, if `managed_catalog` is null, open [the catalog migration](supabase/migrations/20261127132543_managed_course_catalog.sql), copy its full contents into a new SQL Editor query, and click **Run**. If `admin_audit` is null, repeat with [the audit and catalog compatibility migration](supabase/migrations/20261127160745_admin_audit_and_catalog_compatibility.sql). Run them in that order. On a fresh project, apply all migrations in timestamp order. If your team manages migration history through the Supabase CLI, apply pending migrations with the same CLI workflow.
 4. Run the check again. Both admin table names should appear. Run the project's [Security Advisor](https://supabase.com/dashboard/project/tgbvjhnmubikcvzmrgey/advisors/security) and review any findings. [Supabase Advisors](https://supabase.com/docs/guides/observability/advisors)
 
+Make sure existing projects also have the [Computer Science subject migration](supabase/migrations/20261126102643_computer_science_subject.sql). Before launch, submit a Computer Science quiz and save a Computer Science note with a disposable student account. Both operations must persist.
+
 ### Create the first administrator
 
 1. In MindRaze, register a separate staff-only email address using a unique password. Open its confirmation email and confirm the account.
@@ -102,6 +104,16 @@ See [Vercel Git deployments](https://vercel.com/docs/git), [Vercel limits](https
 - The landing page, dashboard, and Subscription screen show the same Free, Study ($5), Practice Plus ($9), and Exam Prep ($15) offers. The Upgrade plan button shows a coming-soon message. Billing and paid entitlements are pending.
 - For a staff presentation, sign in at `/admin` and verify the authenticator, then use the sidebar to open the student study tools in the same tab. That session gets at least 1,000 monthly uses per feature for tutor replies, uploads and generation. Provider quotas and upload size and page limits still apply.
 - Check that an optional bio can be saved and cleared under Profile. It stays on the student's profile and is excluded from the tutor prompt.
+
+### Launch operations
+
+| Responsibility | Owner and handoff |
+| --- | --- |
+| Student support and content reports | MindRaze administrators triage the request and use the private backup contact when primary coverage is unavailable. Keep the contact and access instructions in the team's private handover. |
+| Account and data deletion | MindRaze administrators verify the requester through the account or another trusted channel. The authorized Supabase operator verifies the target UID, revokes its sessions, carries out the approved deletion, and checks that the associated study data is gone. Keep only a minimal request record. |
+| Backups and recovery | MindRaze administrators coordinate recovery with the Supabase project owner. The owner checks backup availability and retention in the hosted dashboard and runs a restore drill in an isolated project before signing off. A production restore requires separate authorization. |
+
+The Supabase project owner runs the hosted Security Advisor and records the findings and their resolution. A MindRaze administrator login grants access to the web app's admin screens. Project-level Advisor and restore permissions are managed in Supabase.
 
 ## Brand the account emails
 

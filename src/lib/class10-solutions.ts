@@ -30,7 +30,7 @@ const examExclusions: Partial<Record<keyof typeof books, Record<number, Record<s
   },
   chemistry: {
     14: { A: "2", B: "4", C: "4", D: "3" },
-    15: { A: "7 8", B: "5", C: "1 3", D: "6 7 8" },
+    15: { A: "7 8", B: "5", C: "1 3", D: "6 7 8", Examples: "16 17 18" },
     16: { A: "2 3 4 7", C: "4 8", D: "5 7" },
     17: { A: "3 5", B: "2 4 5 7 9 10", C: "2 4 6 7", D: "1 3 4 5" },
     18: { A: "5", B: "2 3 4", D: "4" },
@@ -1229,7 +1229,7 @@ const biology = [
     ["4(b)", 63, "Cerebrum compared with cerebellum", "The cerebrum supports perception, memory, thinking and voluntary motor control. The cerebellum helps refine movement and maintain balance.", "Planning to ride a bicycle involves the cerebrum. Coordinating movement and posture while riding depend in part on the cerebellum."],
     ["4(c)", 63, "Thalamus compared with hypothalamus", "The thalamus relays and processes much sensory information. The hypothalamus regulates internal conditions and links the nervous and endocrine systems.", "Temperature and hunger regulation involve the hypothalamus. Relaying visual input towards the cortex involves the thalamus."],
     ["5", 63, "Identify and label the neuron illustration", "This is a **myelinated motor neuron**.\n\n| Pointer | Label |\n| --- | --- |\n| Diagonal line at the far left branches | Axon near its terminal branches |\n| Vertical line above the gap | Node of Ranvier |\n| Lower line touching the orange interior | Myelin sheath |\n| Lower line touching the blue oval border | Schwann cell |\n| Diagonal line into the broad blue area | Cell body |\n| Horizontal line to the far-right branch | Dendrite |", "Compare Figure 5.1 on printed p. 50. The exercise flips the orientation of the model figure. The round structure inside the cell body is the nucleus. The nerve impulse travels from the cell body toward the axon terminals at the left."],
-    ["6", 63, "Label the spinal cord and nerve pathways", "This is a spinal cord cross-section with roots. Grey matter is the central butterfly shape and white matter is the outer region. The swellings on the dorsal roots are sensory ganglia.", "A sensory neuron enters through the dorsal root. A relay neuron lies in the central grey matter. A motor neuron has its cell body in the ventral grey matter and its axon leaves through the ventral root."],
+    ["6", 63, "Label the spinal cord and nerve pathways", "This is a spinal cord cross-section with roots. Grey matter is the central butterfly shape and white matter is the pale area around it. The swellings on the upper, dorsal roots are sensory ganglia.", "Follow the pink line from each dorsal-root swelling to locate the sensory neuron. The branches entirely inside the grey matter represent relay neurons. Follow the blue lines from the lower grey matter through each ventral root to locate the motor neurons. The two sides show the same anatomical arrangement."],
   ]),
   section("biology", 5, "C", "Detailed Answers", coordination, [
     ["1", 63, "Structure of a neuron with a labelled schematic", "A neuron has a cell body containing the nucleus, receiving processes and an axon that terminates in branches. Many axons have myelin.", "```text\nDendrites → Cell body [nucleus] → Axon → Axon terminals\n                              [myelin] gap [myelin]\n                                        ↑\n                                 node of Ranvier\n```\n\nThe axon carries electrical signals towards the terminals. Myelin insulates sections of the axon, and the gaps allow rapid signal conduction along many myelinated nerves."],
@@ -2443,6 +2443,15 @@ function chemistryChecks(chapter: number, topic: string, rows: Item[], excluded:
 }
 
 const chemistryInChapter = [
+  {
+    ...section("chemistry", 15, "Examples", "Worked Textbook Examples", stoichiometry, [
+      ["15.16", 26, "Find the mass of carbon dioxide from glucose and oxygen", "**Glucose is limiting. The reaction produces about 36.7 g of carbon dioxide.**", "Use the printed balanced equation for glucose oxidation. From 25 g of glucose, $n=25/180=0.13889$ mol, which can produce $6(25/180)=0.83333$ mol CO₂. From 40 g of oxygen, $n=40/32=1.25$ mol, which could produce 1.25 mol CO₂ if more glucose were available. The smaller amount controls the yield. Multiply 0.83333 mol by 44 g/mol. The printed working gives inconsistent intermediate values. The stated masses and the balanced equation give 36.7 g."],
+      ["15.17", 27, "Find the theoretical and percentage yields of zinc nitrate", "**The theoretical yield is about 144.85 g and the percentage yield is about 55.4%.**", math`Use the $1:1$ mole ratio of zinc to zinc nitrate and the printed molar masses. The theoretical yield is $(50/65.37)(189.38)=144.85$ g. With an actual yield of 80.2 g, the percentage is $100(80.2/144.85)\approx55.4\%$. The textbook obtains 55.7% by rounding the zinc amount to 0.76 mol early. The zinc-to-zinc-nitrate ratio is enough for this calculation; the printed byproduct should not be taken as a general rule for nitric acid.`],
+      ["15.18", 28, "Find the percentage of active ingredient by mass", "**96.4%** of the sample by mass is active ingredient.", math`Use $\text{percentage purity}=(\text{mass of pure component}/\text{total sample mass})\times100$. Substitute the given masses to get $(11.57/12.0)\times100=96.416\ldots\%$. Round to three significant figures.`],
+    ]),
+    kind: "example" as const,
+    title: "Worked Textbook Examples",
+  },
   chemistryChecks(14, phases, [
     ["14.1", 3, "Translational motion and temperature", "Translation means movement of a particle from one place to another. The school-level particle model associates the same temperature with the same average translational kinetic energy per particle.", "Do not infer that the two phases have equal internal energy. Particle interactions and potential energy differ, and a gas and a liquid can have different freedom of motion."],
   ]),
@@ -2472,6 +2481,11 @@ const chemistryInChapter = [
     ["20.1", 89, "Use the freezing point as evidence about water purity", "Under ordinary reference conditions pure water freezes near 0 °C. Dissolved substances commonly lower the freezing point.", "Measure the freezing plateau with a calibrated thermometer and compare it with pure water under the same conditions. A difference is evidence of a change in composition. A reading near zero alone cannot identify all impurities."],
     ["20.2", 89, "Compare the electrical conduction of tap and distilled water", "Tap water often conducts because mineral ions can move through it. Freshly distilled water has very few charge carriers and conducts poorly.", "An electric field moves positive and negative ions in opposite directions. The greater concentration of dissolved ions in ordinary tap water gives it greater conductivity. Even highly purified water has slight conductivity."],
   ]),
+  chemistryChecks(21, organicChemistry, [
+    ["21.4", 107, "Compare phenols with alcohols and identify the shared carbonyl group", "In a phenol, –OH attaches directly to an aromatic ring. In an alcohol, it attaches to a saturated carbon. Aldehydes and ketones both contain a C=O group.", "In an aldehyde, the carbonyl carbon is bonded to at least one hydrogen. In a ketone, it is bonded to two carbon groups."],
+    ["21.5", 110, "Name the two straight-chain alkanes", "**(i) Pentane. (ii) Heptane**, if the final group in (ii) is corrected to CH₃.", "Count five carbons in (i) and seven in (ii). Both drawings use single bonds along a straight chain, so use the suffix -ane. The second formula prints a terminal CH₂. For the intended neutral straight-chain alkane, that end carbon must have three hydrogens."],
+    ["21.6", 113, "Identify the eight organic compound families", "**(i)** alcohol, **(ii)** ketone, **(iii)** alkene, **(iv)** carboxylic acid, **(v)** alkene in the exercise’s open-chain context, **(vi)** alkane, **(vii)** aldehyde, **(viii)** ester.", "Read the defining group or bond: –OH, an internal C=O, C=C, –COOH, –CHO, or –C(=O)O–. In (v), C₃H₆ fits an alkene such as propene, but the formula alone also fits cyclopropane. A displayed structure would distinguish them."],
+  ], ["21.4", "21.6"]),
   chemistryChecks(25, "Biochemistry", [
     ["25.4", 147, "Describe hormones and protein denaturation", "Some hormones are peptides or proteins, while others are steroids or amino-acid derivatives. Denaturation changes a protein’s folded shape and can make it lose its function.", "Insulin is a peptide hormone and steroid hormones have a different chemical structure. During ordinary denaturation, heat or a change of pH disrupts interactions that maintain the shape. The primary sequence usually remains linked by peptide bonds."],
   ]),

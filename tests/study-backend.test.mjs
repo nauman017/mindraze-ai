@@ -1845,6 +1845,34 @@ test("new Class 10 science resources retain printed identifiers and respect the 
   assert.match(render(true), /Connect tuning-fork vibration/);
 });
 
+test("reviewed Class 10 Chemistry examples and Biology tables use the exact PECTAA scope", () => {
+  const { chapterSolutions } = load("src/lib/book-solutions.ts");
+  const { initialCourses } = load("src/lib/study.ts");
+  const { punjabExamTopics } = load("src/lib/punjab-exams.ts");
+  const chemistry = initialCourses.find(({ id }) => id === "chemistry-10-matric");
+  const stoichiometryExamples = chapterSolutions(chemistry.id, "punjab-15").find(({ kind }) => kind === "example");
+  assert.deepEqual(stoichiometryExamples.items.map(({ number, excluded2027 }) => [number, excluded2027]), [
+    ["15.16", true], ["15.17", true], ["15.18", true],
+  ]);
+  const checks = chapterSolutions(chemistry.id, "punjab-21").find(({ kind }) => kind === "check");
+  assert.deepEqual(checks.items.map(({ number, excluded2027 }) => [number, Boolean(excluded2027)]), [
+    ["21.4", true], ["21.5", false], ["21.6", true],
+  ]);
+  const organicExam = punjabExamTopics(chemistry, chemistry.chapters.find(({ id }) => id === "punjab-21"));
+  assert.ok(organicExam.includes("Naming Organic Compounds"));
+  assert.ok(!organicExam.includes("Naming Alcohols") && !organicExam.includes("Naming Esters") && !organicExam.includes("Naming Carboxylic Acids"));
+  const biology = initialCourses.find(({ id }) => id === "biology-10-matric");
+  for (const [chapterId, allowed, table] of [
+    ["punjab-5", "Endocrine System", "Table 5.2 – Major Endocrine Glands and Their Functions"],
+    ["punjab-9", "Immunity", "Table 9.1 – Types of Pathogens"],
+  ]) {
+    const chapter = biology.chapters.find(({ id }) => id === chapterId);
+    assert.ok(chapter.topics.includes(table));
+    const exam = punjabExamTopics(biology, chapter);
+    assert.ok(exam.includes(allowed) && !exam.includes(table));
+  }
+});
+
 test("every published Punjab course unit has a valid outline and a working Solutions reference", () => {
   const { initialCourses } = load("src/lib/study.ts");
   const { chapterSolutions, bookSolution } = load("src/lib/book-solutions.ts");

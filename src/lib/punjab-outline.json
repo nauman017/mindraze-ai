@@ -127,7 +127,10 @@
           "Homologous Series",
           "Isomerism",
           "Functional Groups",
-          "Naming Organic Compounds"
+          "Naming Organic Compounds",
+          "Naming Alcohols",
+          "Naming Carboxylic Acids",
+          "Naming Esters"
         ]
       },
       {
@@ -425,6 +428,7 @@
           "Neurons – The Units of the Nervous System",
           "Divisions of the Nervous System",
           "Endocrine System",
+          "Table 5.2 – Major Endocrine Glands and Their Functions",
           "Background Information"
         ]
       },
@@ -467,6 +471,7 @@
         "topics": [
           "Disease",
           "Pathogens",
+          "Table 9.1 – Types of Pathogens",
           "Immunity"
         ]
       },
