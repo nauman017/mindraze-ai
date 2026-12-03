@@ -1,17 +1,22 @@
 import type { BookSolution, SolutionSection } from "./book-solutions";
+import { punjabWorksheetExcludedQuestions } from "./punjab-exams";
+
+const edition = { id: "mathematics-9", textbook: "Mathematics 9, English medium (PCTB)" };
 
 function section(chapterNumber: number, title: string, topic: string, answerPage: number | undefined, concept: string, items: BookSolution[]): SolutionSection {
+  const excluded = punjabWorksheetExcludedQuestions(edition, title);
   return {
     id: "math9-" + title.toLowerCase().replace(/[ .]/g, "-"),
-    courseId: "mathematics-9",
+    courseId: edition.id,
     chapterId: "punjab-" + chapterNumber,
-    chapterNumber, title, topic, answerPage, concept, items,
-    book: "Mathematics 9, English medium (PCTB)",
+    chapterNumber, title, topic, answerPage, concept,
+    items: items.map((item) => excluded.includes(item.number) ? { ...item, excluded2027: true } : item),
+    book: edition.textbook,
   };
 }
 
-function worked(number: string, page: number, hint: string, steps: string[], answer: string): BookSolution {
-  return { number, page, hint, working: steps.map((step, index) => (index + 1) + ". " + step).join("\n"), answer };
+function worked(number: string, page: number, hint: string, steps: string[], answer: string, exam2027?: BookSolution["exam2027"]): BookSolution {
+  return { number, page, hint, working: steps.map((step, index) => (index + 1) + ". " + step).join("\n"), answer, ...(exam2027 ? { exam2027 } : {}) };
 }
 
 const r = String.raw;
@@ -60,7 +65,11 @@ const reviewFive = section(5, "Review Exercise 5", "Linear Equations and Inequal
       r`**(iv)** A vertical line gives a left and a right half-plane. **(v)** Replacing the inequality sign by $=$ gives the associated equation. **(vi)** The symbol $<$ makes $3x+4<0$ an inequality. **(vii)** A corner point is a vertex.`,
       r`**(viii)** Substituting $(0,0)$ gives $0>8$, $0>6$, $0<0$, and $0>4$, all false. The printed key lists (c), which would be true with $\le$ in place of $<$.`,
       r`**(ix)** The common solution region subject to the first-quadrant constraints is the feasible region. **(x)** The expression to optimize is the objective function.`,
-    ], "(i) c, (ii) c, (iii) c, (iv) d, (v) b, (vi) b, (vii) b, (viii) no valid printed option, (ix) b, (x) b."),
+    ], "(i) c, (ii) c, (iii) c, (iv) d, (v) b, (vi) b, (vii) b, (viii) no valid printed option, (ix) b, (x) b.", {
+      note: "PECTAA excludes parts (vii), (ix) and (x).",
+      working: r`**(i)–(vi)** Use the degree, solve the equation or inequality, and check the notation. A vertical line separates the plane into left and right halves. Replace the inequality sign with equality to find the associated equation. **(viii)** Substituting $(0,0)$ makes all four printed choices false. The key lists (c), which needs $\le$ rather than $<$ to hold.`,
+      answer: "(i) c, (ii) c, (iii) c, (iv) d, (v) b, (vi) b, (viii) no valid printed option.",
+    }),
     worked("2", 96, "Clear the denominators first. Reverse an inequality when dividing by a negative.", [
       r`**(i)** $x+5=3-3x$ gives $4x=-2$. Put a single filled point at $-1/2$.`,
       r`**(ii)** Multiply by 6 to get $4x+2+3=6-2(x-1)$. Thus $6x=3$. Put a single filled point at $1/2$.`,
@@ -299,10 +308,18 @@ const specialAngles = section(6, "Exercise 6.4", "Trigonometric Ratios of Specia
       r`**(i)** $2(\sqrt3/2)(1/2)$. **(ii)** $2(\sqrt3/2)(1/2)$. **(iii)** $2/\sqrt2+2/\sqrt2$.`,
       r`**(iv)** $3/4+1/4$. **(v)** $\sqrt3/4-\sqrt3/4$. **(vi)** $3/4-1/4$.`,
       r`**(vii)** $\sqrt3/4+\sqrt3/4$. **(viii)** $(1/\sqrt3)(\sqrt3)+1$.`,
-    ], r`(i) $\sqrt3/2$, (ii) $\sqrt3/2$, (iii) $2\sqrt2$, (iv) $1$, (v) $0$, (vi) $1/2$, (vii) $\sqrt3/2$, (viii) $2$.`),
+    ], r`(i) $\sqrt3/2$, (ii) $\sqrt3/2$, (iii) $2\sqrt2$, (iv) $1$, (v) $0$, (vi) $1/2$, (vii) $\sqrt3/2$, (viii) $2$.`, {
+      note: "PECTAA excludes parts (vii) and (viii).",
+      working: r`**(i)** $2(\sqrt3/2)(1/2)$. **(ii)** $2(\sqrt3/2)(1/2)$. **(iii)** $2/\sqrt2+2/\sqrt2$. **(iv)** $3/4+1/4$. **(v)** $\sqrt3/4-\sqrt3/4$. **(vi)** $3/4-1/4$.`,
+      answer: r`(i) $\sqrt3/2$, (ii) $\sqrt3/2$, (iii) $2\sqrt2$, (iv) $1$, (v) $0$, (vi) $1/2$.`,
+    }),
     worked("3", 113, "Both sine and cosine of 45° contribute the same factor.", [
       r`Factor out $1/\sqrt2$ in each expression. The resulting numerators are **(i)** $2-2$, **(ii)** $3+4$, and **(iii)** $5-3$.`,
-    ], r`(i) $0$, (ii) $7/\sqrt2$, (iii) $\sqrt2$.`),
+    ], r`(i) $0$, (ii) $7/\sqrt2$, (iii) $\sqrt2$.`, {
+      note: "PECTAA excludes part (iii).",
+      working: r`Factor out $1/\sqrt2$. The remaining numerators are **(i)** $2-2$ and **(ii)** $3+4$.`,
+      answer: r`(i) $0$, (ii) $7/\sqrt2$.`,
+    }),
   ],
 );
 
@@ -358,7 +375,11 @@ const reviewSix = section(6, "Review Exercise 6", "Trigonometry", 269,
       r`**(i)** $\tan^{-1}(2)\approx1.107$ radians. **(ii)** $13\sin30^\circ=6.5$. **(iii)** $50\tan45^\circ=50$.`,
       r`**(iv)** $\sec^2\theta-\tan^2\theta=1$. **(v)** $\cos^2\theta=1-(3/5)^2=16/25$. **(vi)** $5(180)/24=37.5$.`,
       r`**(vii)** $292.5\pi/180=1.625\pi$. **(viii)** $\cos(\pi/2-\theta)=\sin\theta$. **(ix)** $\sin60^\circ=\sqrt3/2$. **(x)** $c^2+s^2=1$ at every real angle.`,
-    ], "(i) d, (ii) a, (iii) a, (iv) b, (v) c, (vi) b, (vii) d, (viii) a, (ix) d, (x) a."),
+    ], "(i) d, (ii) a, (iii) a, (iv) b, (v) c, (vi) b, (vii) d, (viii) a, (ix) d, (x) a.", {
+      note: "PECTAA excludes part (iii).",
+      working: r`**(i)** $\tan^{-1}(2)\approx1.107$ radians. **(ii)** $13\sin30^\circ=6.5$. **(iv)** $\sec^2\theta-\tan^2\theta=1$. **(v)** $\cos^2\theta=16/25$. **(vi)** $5(180)/24=37.5$. **(vii)** $292.5\pi/180=1.625\pi$. **(viii)** $\cos(\pi/2-\theta)=\sin\theta$. **(ix)** $\sin60^\circ=\sqrt3/2$. **(x)** $\cos^2\theta+\sin^2\theta=1$.`,
+      answer: "(i) d, (ii) a, (iv) b, (v) c, (vi) b, (vii) d, (viii) a, (ix) d, (x) a.",
+    }),
     worked("2", 122, "Convert minutes to degrees before multiplying by π/180.", [
       r`**(a)** $255^\circ$, $75.75^\circ$, and $142.5^\circ$, multiplied by $\pi/180$, give $17\pi/12$, $101\pi/240$, and $19\pi/24$.`,
       r`**(b)** Multiply the radian coefficients by 180 to obtain $127.5^\circ$, $105^\circ$, $123.75^\circ$. Multiply the fractional degrees by 60 to get minutes.`,
@@ -370,7 +391,11 @@ const reviewSix = section(6, "Review Exercise 6", "Trigonometry", 269,
       r`**(iv)** $s/c+c/s=(s^2+c^2)/(sc)=1/(sc)$.`,
       r`**(v)** Use denominator $(c-s)(c+s)=c^2-s^2=1-2s^2$. The numerator $(c+s)^2+(c-s)^2=2(c^2+s^2)=2$.`,
       r`**(vi)** $(1+c)/(1-c)=(1+c)^2/(1-c^2)=((1+c)/s)^2=(\csc\theta+\cot\theta)^2$.`,
-    ], "All six identities follow on their common domains."),
+    ], "All six identities follow on their common domains.", {
+      note: "PECTAA excludes parts (iii)–(vi).",
+      working: r`Write $s=\sin\theta$ and $c=\cos\theta$. **(i)** Multiply $s/(1-c)$ by $(1+c)/(1+c)$ and replace $1-c^2$ with $s^2$ to get $(1+c)/s$. **(ii)** $s(1/s-s)=1-s^2=c^2=1/\sec^2\theta$.`,
+      answer: "Parts (i) and (ii) hold wherever the original expressions are defined.",
+    }),
     worked("4", 122, "From tangent, take the opposite leg as 3 and the adjacent leg as √2.", [
       r`The hypotenuse is $\sqrt{3^2+(\sqrt2)^2}=\sqrt{11}$. All ratios are positive in the first quadrant.`,
     ], r`$\sin=3/\sqrt{11},\ \cos=\sqrt{2/11},\ \csc=\sqrt{11}/3,\ \sec=\sqrt{11/2},\ \cot=\sqrt2/3$.`),
@@ -624,7 +649,11 @@ const reviewEleven = section(11, "Review Exercise 11", "Loci and Construction", 
       r`**(i)** The triangle inequality is strict. **(ii)** An equilateral triangle has at least two equal sides. **(iii)** If two angles sum to less than $90^\circ$, the third exceeds $90^\circ$.`,
       r`**(iv)** A median joins a vertex to a side midpoint. **(v)** The angle bisectors are concurrent at the incentre. **(vi)** A fixed distance from a point defines a circle.`,
       r`**(vii)** Equal distances to two points define their perpendicular bisector. **(viii)** A fixed distance from a line gives two parallels. **(ix)** Equal distances to intersecting lines give their angle bisectors. **(x)** The boundary of the region is the circle of radius 2 km.`,
-    ], "(i) b, (ii) a, (iii) c, (iv) a, (v) a, (vi) a, (vii) b, (viii) d, (ix) c, (x) c."),
+    ], "(i) b, (ii) a, (iii) c, (iv) a, (v) a, (vi) a, (vii) b, (viii) d, (ix) c, (x) c.", {
+      note: "PECTAA excludes part (x).",
+      working: "Apply the strict triangle inequality and use the 180° sum for triangle angles. A median joins a vertex to a side midpoint. Angle bisectors meet at the incentre. A fixed distance from a point gives a circle. Equal distances to two points give their perpendicular bisector. A fixed distance from a line gives two parallels, and equal distances to two intersecting lines give their angle bisectors.",
+      answer: "(i) b, (ii) a, (iii) c, (iv) a, (v) a, (vi) a, (vii) b, (viii) d, (ix) c.",
+    }),
     worked("2", 214, "The 10 cm side is the hypotenuse.", [
       r`Draw a 6 cm segment. Erect a perpendicular at one endpoint and mark 8 cm along it. Join the free endpoints. The third side is $\sqrt{6^2+8^2}=10$ cm.`,
     ], "Right triangle with legs 6 cm and 8 cm and hypotenuse 10 cm."),

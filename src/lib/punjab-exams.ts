@@ -89,7 +89,7 @@ const exclusions: Record<string, Record<string, true | string[]>> = {
     "punjab-7": ["Structure of Chromosome"],
     "punjab-8": ["Introduction of Biotechnology", "Potential Risks of Biotechnology"],
     "punjab-9": ["Pathogens"],
-    "punjab-10": ["Darwin?s Observations", "Species and Speciation"],
+    "punjab-10": ["Darwin’s Observations", "Species and Speciation"],
   },
   "physics-9": {
     "punjab-1": ["Mass Measuring Instruments", "Time Measuring Instruments", "Errors in Measurements", "Uncertainty in a Measurement", "Precision and Accuracy"],
@@ -134,24 +134,25 @@ const exclusions: Record<string, Record<string, true | string[]>> = {
     "punjab-1": ["Introduction to Real Numbers", "Applications of Real Numbers in Daily Life"],
     "punjab-2": ["Laws of Logarithms"],
     "punjab-3": ["Mathematics as the Study of Patterns, Structures and Relationships", "Binary Relations", "Relations as Tables, Ordered Pairs and Graphs", "Functions, Domain and Range", "Function Notation", "Linear and Quadratic Functions"],
-    "punjab-4": ["Square Root of an Algebraic Expression"],
-    "punjab-5": ["Feasible Solution"],
+    "punjab-4": ["Square Root of an Algebraic Expression", "Real-World Problems of Factorization"],
+    "punjab-5": ["Feasible Solution", "Maximum and Minimum Values in the Feasible Region"],
     "punjab-6": ["Angles of Elevation and Depression"],
     "punjab-7": ["Applications of Coordinate Geometry in Real-Life Situations"],
     "punjab-8": true,
     "punjab-9": ["Geometrical Properties of Polygons and their Applications"],
-    "punjab-10": ["Exponential Growth or Decay of a Practical Phenomenon through its Graph"],
+    "punjab-10": ["Exponential Growth or Decay of a Practical Phenomenon through its Graph", "Gradients of Curves by Drawing Tangents", "Applications of Graphs in Real Life"],
     "punjab-11": ["Intersection of Loci", "Real-Life Applications of Loci"],
+    "punjab-12": ["Weighted Mean"],
     "punjab-13": ["Expected Frequency", "Real-Life Applications of Expected Frequency"],
   },
   "mathematics-10": {
     "punjab-1": ["Properties of Complex Conjugate", "Properties of the Modulus of a Complex Number", "Simultaneous Linear Equations with Complex Coefficients"],
     "punjab-2": ["Solving Quadratic Equations by Graphs", "Graphical Intersection of Linear and Quadratic Functions", "Solving Quadratic Inequalities in One Unknown", "Applications of Quadratic Equations"],
-    "punjab-3": ["Applications of Matrices"],
-    "punjab-4": ["Real-Life Problems Involving Functions"],
-    "punjab-5": ["Real-World Problems"],
-    "punjab-6": ["Geometric Problems Involving Vectors"],
-    "punjab-7": ["Trigonometric Problems in Three Dimensions"],
+    "punjab-3": ["Associative Law of Matrix Multiplication", "Distributive Laws of Matrix Multiplication", "Applications of Matrices", "The Role of Mathematics in Scientific Theories and Technological Advancement"],
+    "punjab-4": ["Real-Life Problems Involving Functions", "Real-Life Problems Involving Absolute Value Functions"],
+    "punjab-5": ["Exponential Equations", "Reciprocal Equations", "Equations of the Form (x + a)(x + b)(x + c)(x + d) = k", "Real-World Problems"],
+    "punjab-6": ["Translation by a Vector", "Geometric Problems Involving Vectors"],
+    "punjab-7": ["Trigonometric Problems in Three Dimensions", "Three-Figure Bearings"],
     "punjab-8": ["Theorems on Congruent Arcs, Chords and Central Angles"],
     "punjab-10": ["Completing a Circle from a Given Arc Without Finding its Centre"],
     "punjab-11": ["Cumulative Frequency Polygon or Ogive", "Construction of an Ogive", "Variance and Standard Deviation for Grouped Data"],
@@ -180,6 +181,19 @@ function normalized(value: string) {
 
 // PECTAA notification 1238, PDF pp. 18–20. Logic is covered by the whole-chapter rule.
 const excludedMath9Exercises = new Set(["1.3", "2.4", "3.3", "4.4", "5.2", "6.6", "7.3", "9.4", "10.2", "11.2"]);
+const excludedMath9Items: Record<string, string> = {
+  "Review Exercise 1": "3 8 9 10",
+  "Review Exercise 2": "1(iv) 1(ix) 1(x) 6(ii) 6(iii) 7 8 9 10",
+  "Exercise 3.2": "9 11 12 13", "Review Exercise 3": "1(vii) 1(viii) 1(ix) 1(x) 10 11 12 13 14 15 16",
+  "Review Exercise 4": "1(vi) 4 5", "Review Exercise 5": "1(vii) 1(ix) 1(x) 3 4 5",
+  "Exercise 6.3": "10 11 12", "Exercise 6.4": "2(vii) 2(viii) 3(iii)", "Exercise 6.5": "5 6 9",
+  "Review Exercise 6": "1(iii) 3(iii) 3(iv) 3(v) 3(vi) 5 6",
+  "Exercise 7.1": "6 9 10", "Exercise 7.2": "2(iii) 2(iv) 12 13", "Review Exercise 7": "4 5 6 7 8 9 10",
+  "Exercise 9.1": "8 9", "Exercise 9.2": "5 8", "Review Exercise 9": "1(iv) 1(vi) 1(vii) 1(viii) 1(ix) 1(x) 2 4 7 8 9",
+  "Review Exercise 10": "3 5 6 7", "Review Exercise 11": "1(x) 2 3 4 5 6 7 8",
+  "Exercise 12.1": "8", "Exercise 12.2": "11(ii) 13 14 15 16 17 18 19 20", "Review Exercise 12": "7 12",
+  "Exercise 13.2": "5 6 7 8", "Review Exercise 13": "1(v) 2(ii) 3 4 5 6 7",
+};
 
 // PECTAA notification 1266, PDF pp. 14–16. Keep the whole exercises separate from item-level exclusions.
 const excludedMath10Exercises = new Set(["2.5", "2.7", "4.3", "5.5", "6.3", "7.4", "8.2", "12.3"]);
@@ -206,8 +220,8 @@ export function isPunjabExerciseExcluded(course: Pick<Course, "id" | "textbook">
 }
 
 export function punjabWorksheetExcludedQuestions(course: Pick<Course, "id" | "textbook">, title: string) {
-  return course.textbook && course.id === "mathematics-10" && Object.hasOwn(excludedMath10Items, title)
-    ? excludedMath10Items[title].split(" ") : [];
+  const rules = course.id === "mathematics-9" ? excludedMath9Items : course.id === "mathematics-10" ? excludedMath10Items : undefined;
+  return course.textbook && rules && Object.hasOwn(rules, title) ? rules[title].split(" ") : [];
 }
 
 // The English Review 2 spans five units and is stored under the final unit.

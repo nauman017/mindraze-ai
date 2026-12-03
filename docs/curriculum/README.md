@@ -102,6 +102,31 @@ The other 11 courses have worked material in all 134 published units, and 59 Cla
 
 ### Question-level checks for the student pilot
 
+- Class 10 Physics, 2027 theory model paper. Added original worked answers for all 12 MCQs, all 24 short-answer choices, and all six long-answer parts. The three sets appear in Solutions under Chapter 10, with the official page on every answer. The radiation protection question draws on Chapter 21’s Radiation Exposure section. [PECTAA notification 1266, model paper on PDF pp. 31–35](https://pectaa.edu.pk/wp-content/uploads/2026/11/Revised-ALP-Notification-Grade-10-1257.pdf#page=31)
+- Class 9 Physics, 2027 theory model paper. Added original worked answers for all 12 MCQs, 24 short-answer choices and six long-answer parts. The three sets appear in Solutions under Chapter 1. The solution for the equal-mass collision states the required elastic and head-on assumptions. Exam view hides the confirmed excluded technology topic and shows the surviving electromagnet examples in the mixed magnet-applications question. [PECTAA notification 1238, model paper on PDF pp. 5–9](https://pectaa.edu.pk/wp-content/uploads/2026/11/ALP-9-Notification-06.11.2026-F.pdf#page=5)
 - Class 10 Mathematics, Exercise 11.2, Questions 1–13 and all numbered parts. Compared printed pp. 192–194 with the key on p. 233 and recalculated the results. Question 10 now shows how the first wage bracket contributes to the sums, and why rounding the mean early changes the variance.
 - Class 10 Mathematics, Review Exercise 11, Questions 1–9 and all numbered parts. Checked pp. 194–195, including the plotted values, the grouped-data calculations and the answer key where available. Question 1(iii) records the expected option and explains the wording. Question 2 distinguishes the unrounded interquartile range from the result obtained by subtracting the rounded quartiles in the key.
 - The 83 edited Mathematics worksheets for Classes 9 and 10 render across 363 pages. Each copy has the same page count and dimensions as its supplied original. These PDF checks confirm the files open and the pages render. The answers in those worksheets still need an independent content review.
+- Class 9 Mathematics, Exercises 6.3–6.5 and Review Exercise 6. Checked printed pp. 110–111, 113, 116–118 and 120–122 against the worked entries, including exact trigonometric ratios, marked triangle sides, angle conversions, identity proofs and the difference from the printed key for Exercise 6.5 Question 2(i). The excluded subparts of Exercise 6.4 and Review Exercise 6 are omitted from the exam view while the complete solution remains available in textbook mode.
+- Checked the numbered Mathematics exercise exclusions on PDF pp. 18–20 of [Class 9 notification 1238](https://pectaa.edu.pk/wp-content/uploads/2026/11/ALP-9-Notification-06.11.2026-F.pdf#page=18) and pp. 14–16 of [Class 10 notification 1266](https://pectaa.edu.pk/wp-content/uploads/2026/11/Revised-ALP-Notification-Grade-10-1257.pdf#page=14). Class 9 now lists the excluded question and subpart numbers on mixed worksheets. A student can expand the full PDF from exam view if needed. In-app mixed questions have a scoped version, including when Tutor falls back to stored working. Confirmed missing topic labels such as Weighted Mean and Three-Figure Bearings are also marked.
+
+#### Published catalog audit
+
+| Subject | Class 9 units | Class 9 topic labels | Class 9 worked entries | Class 10 units | Class 10 topic labels | Class 10 worked entries |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Mathematics | 13 | 87 | 202 | 12 | 138 | 463 |
+| English | 20 | 166 | 1,747 | 16 | 126 | 777 |
+| Physics | 9 | 93 | 481 | 12 | 79 | 401 |
+| Chemistry | 13 | 69 | 452 | 13 | 98 | 344 |
+| Biology | 11 | 63 | 332 | 10 | 38 | 261 |
+| Computer Science | 9 | 60 | 232 | 8 | 59 | 248 |
+
+English unit counts include the published grammar companion groupings. Worked-entry counts include model papers, practical models and numbered parts. The 59 Class 9 and 24 Class 10 Mathematics worksheets are additional to the in-app entries.
+
+The cross-course checks confirmed a working Solutions reference or worksheet for all 146 units, resolved the in-app answer links, and checked that every configured topic exclusion matches a published heading. All 5,940 in-app answers and working blocks rendered without a formula error. The audit corrected corrupted scientific and mathematical notation in curriculum headings and built-in practice. Inventory, linking and rendering checks establish availability. Full question-level accuracy review and source mapping for the remaining textbook subsections, examples, diagrams and practicals are open.
+
+#### Live short-answer marking sample
+
+The configured Cloudflare model passed one synthetic quiz for each of the 12 published courses. Every quiz contained an exact answer, a correct alternative and a near miss. The app accepted the exact answer locally. The model correctly judged each of the 24 non-exact responses, and all 12 saved test scores matched the expected 2/3. Cases covered algebraic equivalence, direction and induction, atom counts and equation balance, cell transport and circulation, HTML and Python, and articles and passive voice. The test runs through the actual practice submission route with synthetic identities and in-memory attempt storage. Broader textbook, Urdu-language and hosted marking coverage remain open.
+
+To rerun in PowerShell with the configured provider, set `$env:MINDRAZE_LIVE_MARKING_CHECK='1'` and run `node --env-file=.env.local --test --test-name-pattern='short-answer marking keeps correct alternatives' tests/study-backend.test.mjs`. This makes 12 small provider requests. Clear the variable afterwards with `Remove-Item Env:MINDRAZE_LIVE_MARKING_CHECK`.

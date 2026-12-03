@@ -6,6 +6,8 @@ import { class10Solutions } from "./class10-solutions";
 import { class10MathSolutions } from "./class10-math-solutions";
 import { punjabPracticalSolutions } from "./punjab-practical-solutions";
 import { class10ComputerModelPaper } from "./class10-computer-model-paper";
+import { class10PhysicsModelPaper } from "./class10-physics-model-paper";
+import { class9PhysicsModelPaper } from "./class9-physics-model-paper";
 
 export type BookSolution = {
   number: string;
@@ -400,7 +402,7 @@ const logReview: SolutionSection = {
   ],
 };
 
-const sections = [realNumbers, radicals, applications, realNumbersReview, math, logarithms, commonLogs, logLaws, logReview, ...class9PhysicsSolutions, ...additionalClass9MathSolutions, ...class9OtherSolutions, ...class10Solutions, ...class10MathSolutions, ...englishGrammarSolutions, ...punjabPracticalSolutions, ...class10ComputerModelPaper];
+const sections = [realNumbers, radicals, applications, realNumbersReview, math, logarithms, commonLogs, logLaws, logReview, ...class9PhysicsSolutions, ...additionalClass9MathSolutions, ...class9OtherSolutions, ...class10Solutions, ...class10MathSolutions, ...englishGrammarSolutions, ...punjabPracticalSolutions, ...class10ComputerModelPaper, ...class10PhysicsModelPaper, ...class9PhysicsModelPaper];
 
 export function chapterSolutions(courseId: string, chapterId: string) {
   return sections.filter((section) => section.courseId === courseId && section.chapterId === chapterId);
@@ -418,7 +420,7 @@ export function numberedBookSolution(courseId: string, question: string, options
   const matches = sections.flatMap((section) => {
     if (section.courseId !== courseId || section.kind !== options.kind || (options.title && section.title !== options.title) ||
         (options.numerical && !section.title.endsWith(" · Numerical Problems")) ||
-        (options.multipleChoice && !section.title.includes("Multiple Choice")) ||
+        (options.multipleChoice && !section.title.includes("Multiple Choice") && !(section.kind === "model" && section.title.endsWith(" · MCQs"))) ||
         (options.sectionKind === "short" && !/Short (?:Questions|Answers?)|Constructed Response/i.test(section.title)) ||
         (options.sectionKind === "long" && !/Long (?:Questions|Answers?)|Descriptive|Detailed|Comprehensive/i.test(section.title)) ||
         (options.sectionLetter && !section.title.startsWith("Section " + options.sectionLetter + " · ")) ||

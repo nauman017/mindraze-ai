@@ -18,7 +18,7 @@ type Topic = [subject: Subject, grade: Grade, topic: string, basic: Item[], stan
 const topics: Topic[] = [
   ["Physics", "Class 9", "Motion",
     [["A cyclist covers 24 m in 6 s. Give the numerical speed in m/s.", "4", "Divide distance by time: 24 ÷ 6."], ["How many seconds are in 2 minutes?", "120", "Multiply 2 by 60."]],
-    [["A runner covers 90 m in 15 s, then stops for 5 s. What is the average speed in m/s over the full 20 s? Enter the number only.", "4.5", "Divide the full distance, 90 m, by the total elapsed time, including the stop."], ["A cart travels 12 m in 3 s and 18 m in 2 s. What is its overall average speed in m/s? Enter the number only.", "6", "Divide total distance (30 m) by total time (5 s)."]]],
+    [["A runner covers 90 m in 15 s, then stops for 5 s. What is the average speed in m/s over the full 20 s? Enter the number only.", "4.5", "Divide the full distance, 90 m, by the total elapsed time, including the stop."], ["A cart travels 12 m in 3 s and 18 m in 2 s. What is its overall average speed in m/s² Enter the number only.", "6", "Divide total distance (30 m) by total time (5 s)."]]],
   ["Physics", "Class 10", "Electric circuits",
     [["A 12 V source is connected across a 4 Ω resistor. Enter the current in A.", "3", "I = V/R = 12/4."], ["What is the unit of electric resistance?", "ohm", "Resistance is measured in ohms (Ω)."]],
     [["Two 3 Ω resistors are in series across a 12 V source. Enter the current in A.", "2", "Series resistances add to 6 Ω. I = 12/6."], ["A 9 V source produces a current of 0.5 A. Enter the resistance in Ω.", "18", "R = V/I = 9/0.5."]]],
@@ -75,19 +75,19 @@ const allTopics: Topic[] = [
 // Original questions keyed to topics shown on the Punjab course pages.
 const punjabPractice: { grade: Grade; subject: Subject; topic: string; levels: [Item[], Item[], Item[]] }[] = [
   { grade: "Class 9", subject: "Physics", topic: "Acceleration", levels: [
-    [["A cart speeds up from 2 m/s to 8 m/s in 3 s. Give its acceleration in m/s?.", "2", "Divide the velocity change of 6 m/s by 3 s."], ["A car maintains a constant velocity for 5 seconds. Give its acceleration in m/s?.", "0", "Velocity does not change."]],
-    [["Velocity falls from 20 m/s to 8 m/s in 4 s. Give acceleration in m/s?, including the sign.", "-3", "The change is ?12 m/s, over 4 s."], ["Starting at 5 m/s, an object accelerates at 2 m/s? for 4 s. Give its final velocity in m/s.", "13", "Add 2 ? 4 to the initial velocity."]],
-    [["Object A changes velocity from 0 to 12 m/s in 3 s. Object B changes from 4 to 20 m/s in 8 s. Give the difference between their accelerations in m/s?.", "2", "A accelerates at 4 m/s? and B at 2 m/s?."], ["A cyclist changes velocity from 2 to 8 m/s in 2 s, then from 8 to 4 m/s in 3 s. Give average acceleration over all 5 s in m/s?.", "0.4", "Use the overall change, 4 ? 2, divided by 5."]],
+    [["A cart speeds up from 2 m/s to 8 m/s in 3 s. Give its acceleration in m/s².", "2", "Divide the velocity change of 6 m/s by 3 s."], ["A car maintains a constant velocity for 5 seconds. Give its acceleration in m/s².", "0", "Velocity does not change."]],
+    [["Velocity falls from 20 m/s to 8 m/s in 4 s. Give acceleration in m/s², including the sign.", "-3", "The change is −12 m/s, over 4 s."], ["Starting at 5 m/s, an object accelerates at 2 m/s² for 4 s. Give its final velocity in m/s.", "13", "Add 2 × 4 to the initial velocity."]],
+    [["Object A changes velocity from 0 to 12 m/s in 3 s. Object B changes from 4 to 20 m/s in 8 s. Give the difference between their accelerations in m/s².", "2", "A accelerates at 4 m/s² and B at 2 m/s²."], ["A cyclist changes velocity from 2 to 8 m/s in 2 s, then from 8 to 4 m/s in 3 s. Give average acceleration over all 5 s in m/s².", "0.4", "Use the overall change, 4 − 2, divided by 5."]],
   ]},
   { grade: "Class 9", subject: "Mathematics", topic: "Laws of logarithms", levels: [
-    [["Find log??(100).", "2", "10? equals 100."], ["Find log?(8).", "3", "2? equals 8."]],
-    [["Evaluate log?(8) + log?(4).", "5", "The product rule gives log?(32), which is 5."], ["Evaluate log?(81) ? log?(9).", "2", "The quotient rule gives log?(9)."]],
-    [["Find x if log?(x) + log?(x ? 2) = 3.", "4", "The product is 8, and only x = 4 makes both arguments positive."], ["Evaluate log?(25?).", "6", "Apply the power rule to get 3 ? log?(25)."]],
+    [["Find log₁₀(100).", "2", "10² equals 100."], ["Find log₂(8).", "3", "2³ equals 8."]],
+    [["Evaluate log₂(8) + log₂(4).", "5", "The product rule gives log₂(32), which is 5."], ["Evaluate log₃(81) − log₃(9).", "2", "The quotient rule gives log₃(9)."]],
+    [["Find x if log₂(x) + log₂(x − 2) = 3.", "4", "The logarithm arguments must both be positive, so x > 2. The product rule gives x(x − 2) = 2³ = 8. Factoring gives (x − 4)(x + 2) = 0, so x = 4 is the only valid root."], ["Evaluate log₅(25³).", "6", "Apply the power rule to get 3 × log₅(25)."]],
   ]},
   { grade: "Class 10", subject: "Mathematics", topic: "Determinants", levels: [
-    [["Find the determinant of the 2 ? 2 matrix with rows (2, 0) and (0, 3).", "6", "The product along the main diagonal is 6 and the other product is 0."], ["Find the determinant of a 2 ? 2 identity matrix.", "1", "The main diagonal has two ones."]],
-    [["Find the determinant of the matrix with rows (4, 1) and (2, 3).", "10", "Apply ad ? bc = 12 ? 2."], ["Find the determinant of the matrix with rows (2, 4) and (1, 2).", "0", "The rows are proportional."]],
-    [["Find x if the matrix with rows (x, 2) and (3, 4) has determinant 14.", "5", "Solve 4x ? 6 = 14."], ["A matrix has determinant ?7. Give the new determinant after swapping its two rows.", "7", "One row swap reverses the determinant's sign."]],
+    [["Find the determinant of the 2 × 2 matrix with rows (2, 0) and (0, 3).", "6", "The product along the main diagonal is 6 and the other product is 0."], ["Find the determinant of a 2 × 2 identity matrix.", "1", "The main diagonal has two ones."]],
+    [["Find the determinant of the matrix with rows (4, 1) and (2, 3).", "10", "Apply ad − bc = 12 − 2."], ["Find the determinant of the matrix with rows (2, 4) and (1, 2).", "0", "The rows are proportional."]],
+    [["Find x if the matrix with rows (x, 2) and (3, 4) has determinant 14.", "5", "Solve 4x − 6 = 14."], ["A matrix has determinant −7. Give the new determinant after swapping its two rows.", "7", "One row swap reverses the determinant's sign."]],
   ]},
   { grade: "Class 9", subject: "Computer Science", topic: "Binary System", levels: [
     [["Convert binary 101 to decimal.", "5", "Use 4 + 0 + 1."], ["Convert decimal 6 to binary.", "110", "6 is 4 + 2."]],
@@ -102,14 +102,14 @@ const punjabPractice: { grade: Grade; subject: Subject; topic: string; levels: [
   { grade: "Class 9", subject: "Chemistry", topic: "Isotopes", levels: [
     [["Carbon-12 and carbon-13 each have six protons. How many neutrons does carbon-13 have?", "7", "Subtract the proton count from the mass number."], ["How many protons does carbon-12 have if carbon's atomic number is 6?", "6", "Atomic number counts protons."]],
     [["Two isotopes have mass numbers 35 and 37 and the same number of protons. By how many neutrons do they differ?", "2", "The proton count cancels, so subtract the mass numbers."], ["An isotope has mass number 24 and 12 neutrons. What is its atomic number?", "12", "Subtract the neutrons to find the number of protons."]],
-    [["In a sample, half the atoms have mass number 10 and half have mass number 11. Using mass numbers, what is the weighted mean?", "10.5", "Both groups have equal weight, so average 10 and 11."], ["Three quarters of a sample has mass number 35 and one quarter has 37. Using mass numbers, give the weighted mean.", "35.5", "Calculate 0.75 ? 35 + 0.25 ? 37."]],
+    [["In a sample, half the atoms have mass number 10 and half have mass number 11. Using mass numbers, what is the weighted mean?", "10.5", "Both groups have equal weight, so average 10 and 11."], ["Three quarters of a sample has mass number 35 and one quarter has 37. Using mass numbers, give the weighted mean.", "35.5", "Calculate 0.75 × 35 + 0.25 × 37."]],
   ]},
 ];
 
 const punjabQuizzes: CurriculumQuiz[] = punjabPractice.flatMap(({ grade, subject, topic, levels }) =>
   (["Basic", "Standard", "Challenging"] as const).map((difficulty, index) => ({
     id: ["punjab", grade.slice(6), subject, topic, difficulty].join("-").toLowerCase().replaceAll(" ", "-"),
-    title: topic + " ? " + difficulty, grade, subject, topic, difficulty,
+    title: topic + " · " + difficulty, grade, subject, topic, difficulty,
     questions: levels[index].map(([prompt, answer, explanation], question) => ({ id: String(question + 1), prompt, answer, explanation })),
   })),
 );

@@ -921,6 +921,100 @@ test("short-answer Physics marking accepts an equivalent speed but still checks 
   assert.deepEqual(result.data.attempt.correctQuestionIds, ["equivalent"]);
 });
 
+test("Class 9 Mathematics applies official partial exclusions to worksheets, worked answers and Tutor fallback", async (t) => {
+  const { initialCourses } = load("src/lib/study.ts");
+  const { punjabWorksheetExcludedQuestions } = load("src/lib/punjab-exams.ts");
+  const { bookSolution } = load("src/lib/book-solutions.ts");
+  const course = initialCourses.find(({ id }) => id === "mathematics-9");
+  assert.deepEqual(punjabWorksheetExcludedQuestions(course, "Exercise 7.2"), ["2(iii)", "2(iv)", "12", "13"]);
+  assert.deepEqual(punjabWorksheetExcludedQuestions(course, "Exercise 12.2"), ["11(ii)", "13", "14", "15", "16", "17", "18", "19", "20"]);
+  assert.equal(bookSolution(course.id, "punjab-6", "math9-exercise-6-5:5").item.excluded2027, true);
+  const { item } = bookSolution(course.id, "punjab-6", "math9-exercise-6-4:2");
+  assert.match(item.answer, /\(viii\)/);
+  assert.doesNotMatch(item.exam2027.answer, /\(vii\)|\(viii\)/);
+  let requests = 0;
+  mockServices(t, (url) => {
+    if (/study_(profiles|attempts|completions)$/.test(url.pathname)) return Response.json([]);
+    if (url.pathname.endsWith("study_reserve_usage")) return Response.json(true);
+    assert.equal(url.hostname, "ai.invalid");
+    requests++;
+    return Response.json({ choices: [{ finish_reason: "length", message: { content: "Truncated" } }] });
+  });
+  const context = { grade: "Class 9", subject: "Mathematics", courseId: course.id, chapterId: "punjab-6", mode: "exercise", examFocus: true };
+  const excluded = await call("tutor", { ...context, messages: [{ role: "student", text: "Exercise 6.4 question 2(viii)" }] });
+  assert.equal(excluded.status, 200);
+  assert.match(excluded.data.text, /PECTAA excludes that part/);
+  assert.equal(requests, 0);
+  const mixed = await call("tutor", { ...context, solution: "math9-exercise-6-4:2", messages: [{ role: "student", text: "Explain this question step by step." }] });
+  assert.equal(mixed.status, 200);
+  assert.match(mixed.data.text, /live tutor is unavailable/);
+  assert.match(mixed.data.text, /\(vi\)/);
+  assert.doesNotMatch(mixed.data.text, /\(vii\)|\(viii\)/);
+});
+
+test("short-answer marking keeps correct alternatives and rejects near misses in every published course", async (t) => {
+  // Set MINDRAZE_LIVE_MARKING_CHECK=1 with the configured provider to use its real judgement.
+  // Auth, quiz tickets and attempt storage use synthetic test data in both modes.
+  const live = process.env.MINDRAZE_LIVE_MARKING_CHECK === "1";
+  const realFetch = globalThis.fetch;
+  const provider = {
+    MINDRAZE_AI_API_KEY: process.env.MINDRAZE_AI_API_KEY,
+    MINDRAZE_AI_TUTOR_MODEL: process.env.MINDRAZE_AI_TUTOR_MODEL,
+    MINDRAZE_AI_BASE_URL: process.env.MINDRAZE_AI_BASE_URL || "https://api.openai.com/v1",
+  };
+  if (live) assert.ok(provider.MINDRAZE_AI_API_KEY && provider.MINDRAZE_AI_TUTOR_MODEL, "Configure the live marking provider.");
+  const saved = new Map();
+  let subject;
+  let grade;
+  mockServices(t, (url, options, payload) => {
+    if (url.hostname !== "supabase.invalid") {
+      assert.ok(payload.messages[0].content.includes("Subject rubric for " + subject + " (" + grade + ")"));
+      assert.deepEqual(JSON.parse(payload.messages[1].content).map(({ id }) => id), ["alternative", "near-miss"]);
+      if (live) return realFetch(url, options);
+      return Response.json({ choices: [{ finish_reason: "stop", message: { content: '["alternative"]' } }] });
+    }
+    assert.equal(url.pathname, "/rest/v1/study_attempts");
+    if (options.method === "POST") {
+      saved.set(payload.submission_id, { ...payload, created_at: "2026-12-02T00:00:00Z" });
+      return new Response(null, { status: 201 });
+    }
+    const attempt = saved.get(url.searchParams.get("submission_id")?.slice(3));
+    return Response.json(attempt ? [attempt] : []);
+  });
+  if (live) Object.assign(process.env, provider);
+  const fixtures = [
+    ["Class 9", "Mathematics", "Solve 3x − 7 = 8 and show how.", "Add 7 to get 3x = 15, then divide by 3 to get x = 5.", "The equation must balance at each step.", "3x = 8 + 7 = 15, so x = 15 ÷ 3 = 5.", "3x = 8 − 7 = 1, so x = 1/3."],
+    ["Class 10", "Mathematics", "Give both roots of x² − 5x + 6 = 0.", "x = 2 or x = 3.", "Accept the same two roots in either order.", "The solution set is {3, 2}.", "The roots are 2 and −3."],
+    ["Class 9", "Physics", "State the velocity of a trolley that moves 20 m east in 4 s.", "5 m/s east.", "Require magnitude, unit and eastward direction.", "It travels east at five metres per second.", "5 m/s west."],
+    ["Class 10", "Physics", "Explain why the current stops being induced when a magnet stops moving relative to a coil.", "The magnetic flux through the coil stops changing, so the induced emf is zero.", "Link constant flux to zero induced emf.", "There is no change of magnetic flux once it is stationary, so there is no emf to drive a current.", "The magnet stops producing a magnetic field."],
+    ["Class 9", "Chemistry", "Give the number of protons and neutrons in chlorine-37, whose atomic number is 17.", "17 protons and 20 neutrons.", "Both counts and their labels are required.", "Protons: 17. Neutrons: 37 − 17 = 20.", "20 protons and 17 neutrons."],
+    ["Class 10", "Chemistry", "Balance the equation H₂ + O₂ → H₂O.", "2H₂ + O₂ → 2H₂O", "Use a balanced ratio and retain molecular subscripts.", "2 H2 + 1 O2 -> 2 H2O", "H₂ + O₂ → H₂O"],
+    ["Class 9", "Biology", "Explain the role of the cell membrane in moving substances into and out of a cell.", "It acts as a selectively permeable barrier that regulates entry and exit.", "Describe selective passage in both directions.", "The membrane allows some materials to enter or leave while restricting others.", "It allows all substances to pass freely in either direction."],
+    ["Class 10", "Biology", "Why do valves in veins help circulation?", "They prevent backflow and maintain movement of blood towards the heart.", "Require prevention of backflow or one-way movement towards the heart.", "They stop blood flowing backwards, keeping it moving towards the heart.", "They pump blood away from the heart."],
+    ["Class 9", "Computer Science", "Give an HTML element that displays a paragraph containing the word Hello.", "<p>Hello</p>", "Use a paragraph element and retain Hello as text. Allow valid HTML tag case.", "<P>Hello</P>", "<h1>Hello</h1>"],
+    ["Class 10", "Computer Science", "Write a Python print expression that prints the value 6, using power or multiplication.", "print(2 * 3)", "Accept valid Python with the correct output. The builtin name print is case-sensitive.", "print(6 ** 1)", "Print(2 * 3)"],
+    ["Class 9", "English", "Complete this sentence with the correct article: ___ owl hooted.", "An owl hooted.", "An is required before the vowel sound in owl.", "An", "A owl hooted."],
+    ["Class 10", "English", "Rewrite in the passive voice without changing the past tense: The teacher checked the books.", "The books were checked by the teacher.", "Require books as subject, were checked, and the original agent.", "By the teacher, the books were checked.", "The books are checked by the teacher."],
+  ];
+  const { sealTopicQuiz } = load("src/lib/server/topic-quiz.ts");
+  for (const [index, fixture] of fixtures.entries()) {
+    const [fixtureGrade, fixtureSubject, prompt, answer, explanation, alternative, nearMiss] = fixture;
+    await t.test(fixtureGrade + " " + fixtureSubject, async () => {
+      grade = fixtureGrade;
+      subject = fixtureSubject;
+      const submissionId = "30000000-0000-4000-8000-" + String(index + 100).padStart(12, "0");
+      const quiz = { id: "topic-" + submissionId, grade, subject, title: "Marking check", topic: "Marking check", format: "short-answer",
+        questions: ["exact", "alternative", "near-miss"].map((id) => ({ id, prompt, answer, explanation })) };
+      const result = await call("practice/submit", { quizId: quiz.id, submissionId, ticket: sealTopicQuiz(alice, quiz, submissionId),
+        responses: { exact: answer, alternative, "near-miss": nearMiss } });
+      assert.equal(result.status, 200, result.data.error);
+      assert.deepEqual(result.data.attempt.correctQuestionIds, ["exact", "alternative"]);
+      assert.equal(result.data.attempt.correct, 2);
+      assert.equal(result.data.attempt.graded, 3);
+    });
+  }
+});
+
 test("authenticator setup produces an unpadded Base32 key and a local QR from the same enrollment", () => {
   const { authenticatorSetup } = load("src/lib/authenticator-setup.ts");
   const key = "JBSWY3DPEHPK3PXP";
@@ -988,7 +1082,7 @@ test("Class 10 Mathematics worksheets and worked exercises match the textbook nu
   const { isPunjabExerciseExcluded, punjabWorksheetExcludedQuestions } = load("src/lib/punjab-exams.ts");
   const { TutorMarkdown } = load("src/components/tutor-markdown.tsx");
   const course = initialCourses.find(({ id }) => id === "mathematics-10");
-  const worksheets = readdirSync("Solutions/Mathematics 10th").map(solutionDocument).filter(Boolean);
+  const worksheets = readdirSync("Solutions/Mathematics 10th/Edited").map(solutionDocument).filter(Boolean);
   assert.equal(worksheets.length, 24);
   const counts = [5, 8, 7, 4, 6, 4, 5, 3, 3, 3, 3, 4];
   for (const [index, expected] of counts.entries()) {
@@ -1089,6 +1183,37 @@ test("Class 10 Computer Science model paper answers every objective, short and l
   assert.match(bookSolution(course, chapter, long.id + ":6").item.answer, /range\(1, 21, 2\)/);
 });
 
+test("both Physics model papers answer every printed choice with separate numbered parts", () => {
+  const { bookSolution, chapterSolutions } = load("src/lib/book-solutions.ts");
+  const { TutorMarkdown } = load("src/components/tutor-markdown.tsx");
+  const { initialCourses } = load("src/lib/study.ts");
+  const { ChapterSolutions } = load("src/components/chapter-solutions.tsx");
+  for (const [id, chapterId, pages] of [["physics-9", "punjab-1", [8, 8, 9, 9, 9, 9]], ["physics-10-matric", "punjab-10", [34, 35, 35, 35, 35, 35]]]) {
+    const [objective, short, long] = chapterSolutions(id, chapterId).filter(({ kind }) => kind === "model");
+    assert.deepEqual([objective, short, long].map(({ items }) => items.length), [12, 24, 6]);
+    assert.deepEqual(long.items.map(({ number }) => number), ["5(a)", "5(b)", "6(a)", "6(b)", "7(a)", "7(b)"]);
+    assert.deepEqual(long.items.map(({ page }) => page), pages);
+    for (const section of [objective, short, long]) {
+      assert.match(section.sourceUrl, new RegExp("#page=" + section.items[0].page + "$"));
+      for (const item of section.items) {
+        assert.equal(bookSolution(id, chapterId, section.id + ":" + item.number)?.item, item);
+        const html = renderToStaticMarkup(createElement(TutorMarkdown, { text: item.answer + "\n\n" + item.working }));
+        assert.doesNotMatch(html, /Formula could not be displayed/);
+        if (id === "physics-10-matric" && item.number === "7(a)") assert.match(html, /<table\b/);
+      }
+    }
+    const course = initialCourses.find((entry) => entry.id === id);
+    const chapter = course.chapters.find((entry) => entry.id === chapterId);
+    const exam = (sectionTitle) => renderToStaticMarkup(createElement(ChapterSolutions, { course, chapter, sectionTitle, examFocus: true }));
+    if (id === "physics-9") {
+      assert.doesNotMatch(exam(objective.title), /Identify the science highlighted/);
+      assert.doesNotMatch(exam(short.title), /magnetic catches/);
+      assert.match(exam(short.title), /lifting electromagnet/);
+    }
+    assert.match(long.items.at(-1).answer, id === "physics-9" ? /310.15 K/ : /140 days/);
+  }
+});
+
 test("Physics 9 includes each printed exercise question and structured numerical working", () => {
   const { chapterSolutions, numberedBookSolution } = load("src/lib/book-solutions.ts");
   const { TutorMarkdown } = load("src/components/tutor-markdown.tsx");
@@ -1124,7 +1249,7 @@ test("Physics 9 includes each printed exercise question and structured numerical
   const { item: partial } = numberedBookSolution("physics-9", "6.1", { sectionLetter: "D" });
   assert.equal(partial.excluded2027, undefined);
   assert.match(partial.exam2027.note, /applications part/);
-  const checks = [1, 2, 3, 4, 5, 6, 7, 8].flatMap((chapter) => chapterSolutions("physics-9", "punjab-" + chapter).filter(({ kind }) => kind && kind !== "practical"));
+  const checks = [1, 2, 3, 4, 5, 6, 7, 8].flatMap((chapter) => chapterSolutions("physics-9", "punjab-" + chapter).filter(({ kind }) => kind === "example" || kind === "check" || kind === "activity"));
   assert.deepEqual(checks.map(({ items }) => items.length), [2, 8, 5, 6, 2, 6, 1, 5, 1, 2, 6, 4, 6, 6, 1, 1, 5]);
   for (const { items } of checks) for (const item of items) {
     assert.ok(item.title && item.page && item.working && item.answer);
@@ -1550,15 +1675,24 @@ test("new Class 10 science resources retain printed identifiers and respect the 
   assert.match(render(true), /Connect tuning-fork vibration/);
 });
 
-test("every in-scope Punjab course unit has a working Solutions reference", () => {
+test("every published Punjab course unit has a valid outline and a working Solutions reference", () => {
   const { initialCourses } = load("src/lib/study.ts");
   const { chapterSolutions, bookSolution } = load("src/lib/book-solutions.ts");
   const { chapterSolutionDocuments, solutionDocument } = load("src/lib/solution-documents.ts");
-  const worksheets = readdirSync("Solutions/Mathematics 9th").map(solutionDocument).filter(Boolean);
-  const courses = initialCourses.filter(({ status, textbook, id }) => status === "published" && textbook && id !== "mathematics-10");
-  assert.equal(courses.length, 11);
-  assert.equal(courses.flatMap(({ chapters }) => chapters).length, 134);
+  const { isExcludedFromPunjabExam, punjabExcludedTopics, punjabExamTopics } = load("src/lib/punjab-exams.ts");
+  const worksheets = ["9th", "10th"].flatMap((grade) => readdirSync(`Solutions/Mathematics ${grade}/Edited`)).map(solutionDocument).filter(Boolean);
+  const courses = initialCourses.filter(({ status, textbook }) => status === "published" && textbook);
+  assert.equal(courses.length, 12);
+  assert.equal(new Set(courses.map(({ grade, subject }) => `${grade}/${subject}`)).size, 12);
+  assert.equal(courses.flatMap(({ chapters }) => chapters).length, 146);
+  assert.equal(worksheets.length, 83);
+  const headingKey = (value) => value.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
   for (const course of courses) for (const chapter of course.chapters) {
+    assert.ok(chapter.textbookSource && chapter.topics?.length, `${course.id} ${chapter.title}`);
+    for (const excluded of punjabExcludedTopics(course, chapter)) {
+      assert.ok(chapter.topics.some((topic) => headingKey(topic) === headingKey(excluded)), `${course.id} ${chapter.title}: ${excluded}`);
+    }
+    assert.ok(punjabExamTopics(course, chapter).every((topic) => !isExcludedFromPunjabExam(course, chapter, topic)));
     const sections = chapterSolutions(course.id, chapter.id);
     const files = chapterSolutionDocuments(worksheets, course.id, chapter.id);
     assert.ok(sections.length || files.length, `${course.id} ${chapter.title}`);
@@ -1606,7 +1740,7 @@ test("Class 9 Mathematics has a displayed solution for each printed exercise", a
   const { additionalClass9MathSolutions } = load("src/lib/class9-math-solutions.ts");
   const { solutionDocument, chapterSolutionDocuments } = load("src/lib/solution-documents.ts");
   const { TutorMarkdown } = load("src/components/tutor-markdown.tsx");
-  const directory = resolve("Solutions/Mathematics 9th");
+  const directory = resolve("Solutions/Mathematics 9th/Edited");
   const files = readdirSync(directory).map(solutionDocument).filter(Boolean);
   assert.ok(files.length >= 59);
   [3, 4, 3, 4, 2, 6, 3, 0, 4, 2, 2, 2, 2].forEach((exerciseCount, index) => {
@@ -1641,7 +1775,7 @@ test("Class 9 Mathematics has a displayed solution for each printed exercise", a
   );
   assert.equal(excerpt.status, 206);
   assert.deepEqual(Buffer.from(await excerpt.arrayBuffer()),
-    readFileSync(resolve(directory, "Edited", "Chapter3_Exercise3.2.pdf")).subarray(0, count));
+    readFileSync(resolve(directory, "Chapter3_Exercise3.2.pdf")).subarray(0, count));
 });
 
 test("the tutor uses only the reviewed solution tied to the selected course and chapter", async (t) => {
@@ -1738,6 +1872,10 @@ test("Solutions links and independently typed questions resolve the same textboo
   assert.match((await ask("Class 10 Computer Science chapter 7 activity on page 111")).data.text, /several reviewed resources/);
   assert.equal((await ask("Class 10 Physics chapter 12 example page 38")).data.exerciseReference.solution, "physics10-chapter-12-examples:p. 38");
   assert.equal((await ask("Class 10 Chemistry Quick Check 15.7")).data.exerciseReference.solution, "chemistry10-chapter-15-checks:15.7");
+  assert.equal((await ask("Class 10 Physics 2027 model paper question 7(b)")).data.exerciseReference.solution, "physics10-model-2027-long:7(b)");
+  assert.match(sent.at(-1), /"printedPage":35/);
+  assert.equal((await ask("Class 9 Physics 2027 model paper MCQ 1(ix)")).data.exerciseReference.solution, "physics9-model-2027-objective:1(ix)");
+  assert.match(sent.at(-1), /"printedPage":6/);
   const mirror = await ask("Class 10 Physics Activity 14.1");
   assert.equal(mirror.data.exerciseReference.solution, "physics10-chapter-14-activities:14.1");
   assert.match(sent.at(-1), /"printedPage":65/);
