@@ -353,6 +353,7 @@ progress::-moz-progress-bar { background: var(--accent); border-radius: 99px; }
 .auth-card > .demo-button { margin-top: 16px; }
 .auth-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 10px; margin-top: 8px; font-weight: 600; font-size: .875rem; }
 .auth-links a { display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; }
+@media (max-width: 360px) { .auth-links { column-gap: 6px; font-size: .8125rem; } }
 .demo-button { width: 100%; }
 .form-panel { max-width: 720px; }
 .profile-editor form { margin-top: 0; grid-template-columns: minmax(0, 1fr); }
