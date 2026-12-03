@@ -66,6 +66,6 @@ export async function extractCourseOutline(admin: string, request: Request) {
   if (!(file instanceof File) || file.size > 2 * 1024 * 1024 || !(await validImage(file))) {
     throw new ApiError(400, "Choose a JPEG or PNG outline image up to 2 MiB.");
   }
-  await reserveUsage(admin, "uploads");
+  await reserveUsage(admin, "uploads", true);
   return { text: await transcribeImage(file.type, Buffer.from(await file.arrayBuffer()).toString("base64")) };
 }

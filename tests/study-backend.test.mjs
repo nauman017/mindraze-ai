@@ -476,6 +476,30 @@ test("tutor passes the evidence-adjusted level and enforces server quota", async
   assert.equal((await call("tutor", payload)).status, 429);
 });
 
+test("only staff with verified MFA get the higher monthly study allowance", async (t) => {
+  const requests = [];
+  mockServices(t, (url, _options, payload) => {
+    if (url.pathname.endsWith("study_reserve_usage")) {
+      requests.push([payload.p_student, payload.p_limit]);
+      return Response.json(payload.p_limit >= 1000);
+    }
+    if (url.hostname === "ai.invalid") return Response.json({ choices: [{ finish_reason: "stop", message: { content: "EDUCATIONAL\nDivide distance by time." } }] });
+    return Response.json([]);
+  });
+  const input = { ...context, messages: [{ role: "student", text: "How do I calculate speed?" }], verifiedStaff: true };
+  const previous = process.env.MINDRAZE_MONTHLY_TUTOR;
+  process.env.MINDRAZE_MONTHLY_TUTOR = "30";
+  t.after(() => {
+    if (previous === undefined) delete process.env.MINDRAZE_MONTHLY_TUTOR;
+    else process.env.MINDRAZE_MONTHLY_TUTOR = previous;
+  });
+  for (const token of ["alice", assuranceToken("aal1"), removedMfaAdmin, wrongUserAdmin]) {
+    assert.equal((await call("tutor", input, token)).status, 429);
+  }
+  assert.equal((await call("tutor", input, admin)).status, 200);
+  assert.deepEqual(requests, [[alice, 30], [bob, 30], [bob, 30], [bob, 30], [bob, 1000]]);
+});
+
 test("tutor handles greetings and retries unlabeled replies without exposing them", async (t) => {
   let calls = 0;
   let quota = 0;

@@ -64,18 +64,18 @@ export async function multipart(request: Request) {
   } finally { reader.releaseLock(); }
 }
 
-export async function extract(student: string, request: Request) {
+export async function extract(student: string, request: Request, verifiedStaff = false) {
   const form = await multipart(request);
   const entries = form.getAll("pages");
   if (!entries.length || entries.length > maxNotePages || entries.some((entry) => !(entry instanceof File))) throw new ApiError(400, "Upload one to eight page images.");
   const files = entries as File[];
   if (exceedsNoteUploadLimit(files)) throw new ApiError(413, noteUploadTooLarge);
   const document = files.length === 1 && /\.(pdf|docx)$/i.test(files[0].name);
-  if (document) return extractDocument(student, form, files[0]);
+  if (document) return extractDocument(student, form, files[0], verifiedStaff);
   if (!(await Promise.all(files.map(validImage))).every(Boolean)) throw new ApiError(400, "Each page must be a JPEG or PNG image.");
   const title = validText(form.get("title"), 90, "document title");
   const subject = subjectValue(form.get("subject"));
-  await reserveUsage(student, "uploads");
+  await reserveUsage(student, "uploads", verifiedStaff);
   const images = await Promise.all(files.map(async (file) => ({ mime: file.type, base64: Buffer.from(await file.arrayBuffer()).toString("base64") })));
   const pages: NotePage[] = files.map((file, index) => ({ id: crypto.randomUUID(), name: file.name.slice(0, 180) || "Page " + (index + 1), text: "" }));
   await Promise.all(pages.map(async (page, index) => {
@@ -138,7 +138,7 @@ async function readPdfPages(bytes: Buffer, previous?: NotePage[], forceOcr = fal
   } finally { await loading.destroy(); }
 }
 
-async function extractDocument(student: string, form: FormData, file: File) {
+async function extractDocument(student: string, form: FormData, file: File, verifiedStaff: boolean) {
   const title = validText(form.get("title"), 90, "document title");
   const subject = subjectValue(form.get("subject"));
   const bytes = Buffer.from(await file.arrayBuffer());
@@ -146,7 +146,7 @@ async function extractDocument(student: string, form: FormData, file: File) {
   if (isPdf ? bytes.subarray(0, 5).toString() !== "%PDF-" : bytes.subarray(0, 4).toString("hex") !== "504b0304") {
     throw new ApiError(400, "The file content does not match its extension.");
   }
-  await reserveUsage(student, "uploads");
+  await reserveUsage(student, "uploads", verifiedStaff);
   let textPages: string[];
   const pageWarnings: Record<number, string> = {};
   try {
@@ -178,7 +178,7 @@ async function extractDocument(student: string, form: FormData, file: File) {
   return { note: noteView({ id, title, subject, pages, reviewed: false, revision: 0 }), pages };
 }
 
-export async function retryExtraction(student: string, input: Record<string, unknown>) {
+export async function retryExtraction(student: string, input: Record<string, unknown>, verifiedStaff = false) {
   const row = await readNote(student, validId(input.noteId, "document ID"));
   if (row.reviewed || input.revision !== row.revision) throw new ApiError(409, "This document has changed or has already been reviewed.");
   const images = await db<{ page_number: number; mime_type: string; bytes: string }[]>("study_note_images", { query: {
@@ -188,7 +188,7 @@ export async function retryExtraction(student: string, input: Record<string, unk
     student_id: "eq." + student, note_id: "eq." + row.id, mime_type: "eq.application/pdf", select: "bytes", limit: "1",
   } });
   if (!pdf && images.length !== row.pages.length) throw new ApiError(400, "The original PDF or images are unavailable for transcription.");
-  await reserveUsage(student, "uploads");
+  await reserveUsage(student, "uploads", verifiedStaff);
   const pages = pdf ? await readPdfPages(Buffer.from(pdf.bytes.slice(2), "hex"), row.pages) : await Promise.all(row.pages.map(async (page, index) => {
     if (page.text.trim() && !page.warning) return page;
     try {
@@ -268,7 +268,7 @@ const formatInstructions: Record<Format, string> = {
   "Revision notes": "Write only revision notes. Use a short concept title as prompt and a concise revision point as answer. Omit options.",
 };
 
-export async function generate(student: string, input: Record<string, unknown>) {
+export async function generate(student: string, input: Record<string, unknown>, verifiedStaff = false) {
   const row = await readNote(student, validId(input.noteId, "document ID"));
   if (!row.reviewed) throw new ApiError(409, "Confirm the reviewed source text before generating.");
   const pages = input.pages;
@@ -291,7 +291,7 @@ export async function generate(student: string, input: Record<string, unknown>) 
   }).map((source, index) => ({ ...source, sourceId: "S" + (index + 1) }));
   if (!sources.length) throw new ApiError(422, unavailable);
   const model = modelFor("tutor");
-  await reserveUsage(student, "generation");
+  await reserveUsage(student, "generation", verifiedStaff);
 
   const questions: Question[] = [];
   const promptKey = (prompt: string) => prompt.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();

@@ -10,7 +10,7 @@ web
 
 - Punjab Board Class 9 and 10 students preparing for Matric exams, following their own syllabus and studying at their own pace.
 - Authorized staff who manage the course catalog and review student progress in a separate admin workspace.
-- Project teammates and academic evaluators who use the demo to try the tutor and Notes Studio workflows.
+- Project teammates and academic evaluators who try the tutor and Notes Studio with a signed-in account.
 
 ## Product Purpose
 
@@ -25,7 +25,7 @@ One study workspace connects the student's selected curriculum, textbook exercis
 - The current web release focuses on Punjab Board Classes 9 and 10 across Mathematics, English, Physics, Chemistry, Biology, and Computer Science. Additional boards and a native Android app are future expansion.
 - Students study by course, chapter, topic, and textbook exercise number. They can generate fresh practice or retake a saved quiz. Recorded quiz results and chapter completions inform progress.
 - Students upload photos, PDFs, or Word documents to Notes Studio, review the extracted text, then generate MCQs or written questions and answers from the selected pages or sections. They can return to the supporting passage for each generated answer.
-- The browser-local demo shows the study workflows. Signed-in student accounts save private study data. Staff use a separate admin sign-in with authenticator verification.
+- Signed-in student accounts save private study data. Staff use a separate admin sign-in with authenticator verification. A browser-local demo is available on the development server.
 
 ## Capabilities and Constraints
 

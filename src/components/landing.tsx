@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { StudyPlans } from "./study-plans";
+import { demoEnabled } from "@/lib/services";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowRight, BookOpen, BrainCircuit, ListChecks, RotateCcw, ScanLine } from "lucide-react";
@@ -71,7 +72,7 @@ export function Landing() {
         <p className="landing-scope">Punjab Board &middot; Classes 9 and 10</p>
         <h1 id="landing-title">Study for Matric at your own pace</h1>
         <p>Work through your textbook with a tutor that adapts to your progress. Turn handwritten notes into exam practice with answers you can check against the source.</p>
-        <div className="actions">{user ? <Link className="button primary" href="/dashboard">Open dashboard<ArrowRight size={16} aria-hidden /></Link> : <><Link className="button primary" href="/register">Create an account<ArrowRight size={16} aria-hidden /></Link><button type="button" className="button secondary" onClick={() => { openDemo(); router.push("/dashboard"); }}>Explore demo</button></>}</div>
+        <div className="actions">{user ? <Link className="button primary" href="/dashboard">Open dashboard<ArrowRight size={16} aria-hidden /></Link> : <><Link className="button primary" href="/register">Create an account<ArrowRight size={16} aria-hidden /></Link>{demoEnabled && <button type="button" className="button secondary" onClick={() => { openDemo(); router.push("/dashboard"); }}>Explore demo</button>}</>}</div>
       </div>
       <StudyPreview />
     </section>

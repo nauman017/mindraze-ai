@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { authRequest, identityFrom, nativeBackend, studyRequest, type Identity, type Session } from "@/lib/services";
+import { authRequest, demoEnabled, identityFrom, nativeBackend, studyRequest, type Identity, type Session } from "@/lib/services";
 import { emptyWorkspace, initialCourses, plans, type Attempt, type Course, type Plan, type Profile, type StudyNote, type StudySet, type Workspace } from "@/lib/study";
 
 const demoUser: Identity = { id: "demo", name: "Student", email: "", demo: true, admin: false };
@@ -163,7 +163,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           localStorage.removeItem(authKey);
           setSessionNotice("Your session has expired. Please sign in again.");
         }
-      } else if (read(demoKey, false)) {
+      } else if (demoEnabled && read(demoKey, false)) {
         loadIdentity(demoUser, null);
       }
       if (active) setReady(true);
@@ -211,6 +211,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   }, [ready, user, workspace]);
 
   function openDemo() {
+    if (!demoEnabled) return;
     setReady(true);
     localStorage.removeItem(authKey);
     write(demoKey, true);

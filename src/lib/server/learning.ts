@@ -139,7 +139,7 @@ function jsonArray(text: string, field?: string): unknown[] {
   return items;
 }
 
-export async function generateTopicQuiz(student: string, input: Record<string, unknown>) {
+export async function generateTopicQuiz(student: string, input: Record<string, unknown>, verifiedStaff = false) {
   const grade = gradeValue(input.grade);
   const subject = subjectValue(input.subject);
   const course = (await publishedCourses()).find((item) => item.grade === grade && item.subject === subject && item.status === "published" && (input.courseId === undefined || item.id === input.courseId));
@@ -208,7 +208,7 @@ export async function generateTopicQuiz(student: string, input: Record<string, u
   const seen = new Set(recentPrompts.map(normalize));
   const model = modelFor("tutor");
   const exam = punjabExamResources(course);
-  await reserveUsage(student, "generation");
+  await reserveUsage(student, "generation", verifiedStaff);
   for (let round = 0; round < 2 && questions.length < count; round++) {
     const workload = remaining.flatMap((amount, index) => Array.from({ length: amount }, () => index));
     const batches = Array.from({ length: Math.ceil(workload.length / 8) }, (_, index) => workload.slice(index * 8, index * 8 + 8));
@@ -459,7 +459,7 @@ function textbookChapter(course: Course, chapterId: string) {
     ? chapter : undefined;
 }
 
-export async function tutor(student: string, input: Record<string, unknown>) {
+export async function tutor(student: string, input: Record<string, unknown>, verifiedStaff = false) {
   const selectedSubject = subjectValue(input.subject);
   const selectedGrade = gradeValue(input.grade);
   const requestedTopic = validText(input.topic, 200, "topic", true);
@@ -589,7 +589,7 @@ export async function tutor(student: string, input: Record<string, unknown>) {
     ? { ...recommended, difficulty: lessonPace, reason: "Using the pace you selected for this lesson." }
     : recommended;
   const difficulty = level.difficulty;
-  await reserveUsage(student, "tutor");
+  await reserveUsage(student, "tutor", verifiedStaff);
   const chapterOverview = isLesson && (input.overview === true || (input.overview === undefined && topic === chapter?.topic));
   const lessonTopics = chapterOverview && course && chapter && input.examFocus === true
     ? punjabExamTopics(course, chapter)

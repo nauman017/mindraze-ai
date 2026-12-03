@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { authConfigured, authRequest, type Session } from "@/lib/services";
+import { authConfigured, authRequest, demoEnabled, type Session } from "@/lib/services";
 import { useWorkspace } from "./workspace";
 import { grades, type Grade } from "@/lib/study";
 import { signInDestination } from "@/lib/workspace-navigation";
@@ -124,7 +124,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const confirmEmail = Boolean(signupHash && !confirmed);
   return <div className="auth-wrapper"><section className="panel auth-card">
     <h1>{confirmEmail ? "Confirm your email" : adminLogin ? "Administrator sign in" : details[mode][0]}</h1><p>{confirmEmail ? "Confirm the email address for your MindRaze AI account." : adminLogin ? "Sign in with your verified administrator account." : details[mode][1]}</p>
-    {!authConfigured && <p className="notice warning">Account services are unavailable in this environment. The demo uses browser-local data.</p>}
+    {!authConfigured && <p className="notice warning">Account services are unavailable in this environment.</p>}
     {(state.error || (mode === "login" && sessionNotice)) && <p className="notice error" role="alert">{state.error || sessionNotice}</p>}
     {state.success && <p className="notice success" role="status">{state.success}</p>}
     {confirmEmail ? <div className="actions"><button type="button" className="button primary" disabled={state.busy || !authConfigured} onClick={() => void confirmSignup()}>{state.busy ? "Confirming…" : "Confirm email"}</button></div> : pendingEmail ? <div className="actions">
@@ -143,6 +143,6 @@ export function AuthForm({ mode }: { mode: Mode }) {
     <div className="auth-links">{confirmEmail ? <Link href="/login">Back to sign in</Link> : mode === "login" ? <><Link href="/recover">Forgot password?</Link><Link href="/register">Create an account</Link></> : <>
       <Link href="/login">Back to sign in</Link>{mode === "reset" && !passwordUpdated && <Link href="/recover">Request a new link</Link>}
     </>}</div>
-    {!confirmEmail && !adminLogin && (mode === "login" || mode === "register") && <button className="button secondary demo-button" onClick={() => { openDemo(); router.replace(next); }}>Continue in demo mode</button>}
+    {demoEnabled && !confirmEmail && !adminLogin && (mode === "login" || mode === "register") && <button className="button secondary demo-button" onClick={() => { openDemo(); router.replace(next); }}>Continue in demo mode</button>}
   </section></div>;
 }

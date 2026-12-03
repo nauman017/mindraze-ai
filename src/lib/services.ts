@@ -9,12 +9,13 @@ export type Session = { access_token: string; refresh_token: string; expires_in:
 const authUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
 const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 export const nativeBackend = process.env.NEXT_PUBLIC_MINDRAZE_BACKEND === "true";
+export const demoEnabled = process.env.NODE_ENV === "development";
 const serviceUrl = nativeBackend ? "/api" : process.env.NEXT_PUBLIC_MINDRAZE_API_URL?.replace(/\/$/, "");
 export const authConfigured = Boolean(authUrl && publicKey);
 export const serviceConfigured = Boolean(serviceUrl);
 
 export async function authRequest<T>(path: string, method: string, data?: object, token?: string): Promise<T> {
-  if (!authConfigured) throw new Error("Account services are unavailable. You can open the demo workspace.");
+  if (!authConfigured) throw new Error("Account services are unavailable.");
   const response = await fetch(authUrl + "/auth/v1/" + path, {
     method, cache: "no-store", headers: { apikey: publicKey!, "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
     body: data ? JSON.stringify(data) : undefined,

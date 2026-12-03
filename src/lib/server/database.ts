@@ -29,10 +29,13 @@ export async function authenticate(request: Request, admin = false) {
     throw new ApiError(403, "Verified administrator access is required.");
   }
   // Auth has verified this exact bearer token and returned the current account.
-  if (admin && (!hasMfaClaim(auth.slice(7), student.id) || !student.factors?.some((factor) => factor.status === "verified"))) {
+  const verifiedStaff = student.app_metadata?.role === "admin" &&
+    hasMfaClaim(auth.slice(7), student.id) &&
+    !!student.factors?.some((factor) => factor.status === "verified");
+  if (admin && !verifiedStaff) {
     throw new ApiError(403, "Verify your authenticator before opening administration.");
   }
-  return student.id;
+  return { student: student.id, verifiedStaff };
 }
 
 export async function adminAuth<T>(path: string): Promise<T> {
@@ -70,10 +73,11 @@ export async function db<T>(resource: string, options: { method?: string; query?
 
 export function rpc<T>(name: string, data: object) { return db<T>("rpc/" + name, { method: "POST", data }); }
 
-export async function reserveUsage(student: string, feature: "tutor" | "uploads" | "generation") {
+export async function reserveUsage(student: string, feature: "tutor" | "uploads" | "generation", verifiedStaff = false) {
   const defaults = { tutor: 30, uploads: 10, generation: 30 };
   const raw = Number(process.env["MINDRAZE_MONTHLY_" + feature.toUpperCase()]);
-  const limit = Number.isInteger(raw) && raw > 0 && raw <= 10000 ? raw : defaults[feature];
+  const studentLimit = Number.isInteger(raw) && raw > 0 && raw <= 10000 ? raw : defaults[feature];
+  const limit = verifiedStaff ? Math.max(1000, studentLimit) : studentLimit;
   if (!await rpc<boolean>("study_reserve_usage", { p_student: student, p_feature: feature, p_limit: limit })) throw new ApiError(429, "You have reached this month's usage allowance.");
 }
 

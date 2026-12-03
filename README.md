@@ -9,7 +9,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. **Explore demo** opens the optional browser-local workspace. Follow the setup below to test a real account and saved study data.
+Open http://localhost:3000. **Explore demo** opens a browser-local workspace when running the development server. Hosted builds require an account. Follow the setup below to test saved study data.
 
 ## Configure the backend
 
@@ -97,7 +97,8 @@ See [Vercel Git deployments](https://vercel.com/docs/git), [Vercel limits](https
 - For each Class 9 and 10 subject, have a reviewer compare the class, track, chapter and topic list, official exam exclusions, and representative generated lessons and quiz marking against the published PECTAA material. See [curriculum provenance and review](docs/curriculum/README.md).
 - Review which data the app stores for students, who can access it, retention and deletion, consent requirements, and how to respond to account or content reports. Confirm backups, restore procedures and a support contact before accepting real student data.
 - Use the Tutor's **Textbook exercise** action for published courses. Paste the exact question, numbers, and any diagram labels. For a photo, use Notes Studio to extract and review the text, then paste it into the Tutor. Compare answers with official marking guidance where available.
-- The landing page, dashboard, and Subscription screen display the same Free, Study ($5), Practice Plus ($9), and Exam Prep ($15) offers. Real accounts keep the server-configured testing limits, and plan switching is available in the demo. Billing and paid entitlements still need integration.
+- The landing page, dashboard, and Subscription screen show the same Free, Study ($5), Practice Plus ($9), and Exam Prep ($15) offers. The Upgrade plan button shows a coming-soon message. Billing and paid entitlements are pending.
+- For a staff presentation, sign in at `/admin` and verify the authenticator, then use the sidebar to open the student study tools in the same tab. That session gets at least 1,000 monthly uses per feature for tutor replies, uploads and generation. Provider quotas and upload size and page limits still apply.
 - Check that an optional bio can be saved and cleared under Profile. It stays on the student's profile and is excluded from the tutor prompt.
 
 ## Brand the account emails

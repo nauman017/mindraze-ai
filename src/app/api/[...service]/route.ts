@@ -47,15 +47,15 @@ export async function POST(request: Request, context: RouteContext<"/api/[...ser
   try {
     const route = (await context.params).service.join("/");
     if (route !== "notes/extract" && route !== "admin/extract-outline" && !Object.hasOwn(handlers, route)) return Response.json({ error: "Study endpoint not found." }, { status: 404, headers });
-    const student = await authenticate(request, route.startsWith("admin/"));
+    const { student, verifiedStaff } = await authenticate(request, route.startsWith("admin/"));
     if (route === "notes/image" && request.headers.get("accept") === "application/octet-stream") {
       const file = await image(student, await body(request));
       return new Response(Uint8Array.from(file.data), { headers: { ...headers, "Content-Type": file.mime, "X-Content-Type-Options": "nosniff" } });
     }
     const result = route === "notes/extract"
-      ? await extract(student, request)
+      ? await extract(student, request, verifiedStaff)
       : route === "admin/extract-outline" ? await extractCourseOutline(student, request)
-      : await handlers[route as keyof typeof handlers](student, await body(request, bodyLimits[route]));
+      : await handlers[route as keyof typeof handlers](student, await body(request, bodyLimits[route]), verifiedStaff);
     return Response.json(result, { headers });
   } catch (error) {
     if (error instanceof ApiError) return Response.json({ error: error.message }, { status: error.status, headers });
