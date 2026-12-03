@@ -48,7 +48,7 @@ export function StudyActivityChart({ days, weeks, loading }: { days: Activity[];
   </div>;
 }
 
-export function QuizScoreChart({ attempts, loading, limit = 8 }: { attempts: Attempt[]; loading: boolean; limit?: number }) {
+export function QuizScoreChart({ attempts, loading, limit = 8, staff = false }: { attempts: Pick<Attempt, "id" | "title" | "date" | "correct" | "graded">[]; loading: boolean; limit?: number; staff?: boolean }) {
   const [activeAttempt, setActiveAttempt] = useState("");
   const recent = attempts.filter(({ graded, date }) => graded > 0 && Number.isFinite(Date.parse(date)))
     .sort((first, second) => Date.parse(second.date) - Date.parse(first.date)).slice(0, limit).reverse();
@@ -62,8 +62,8 @@ export function QuizScoreChart({ attempts, loading, limit = 8 }: { attempts: Att
   return <div className="score-chart" aria-busy={loading}>
     {loading ? <p className="chart-placeholder" role="status">Loading saved quiz scores…</p>
       : !selected ? <div className="chart-placeholder">
-        <p>Submit a graded quiz to see your first score here.</p>
-        <Link className="text-link" href="/practice">Find a quiz <ArrowUpRight size={15} aria-hidden /></Link>
+        <p>{staff ? "This student has no graded curriculum quizzes yet." : "Submit a graded quiz to see your first score here."}</p>
+        {!staff && <Link className="text-link" href="/practice">Find a quiz <ArrowUpRight size={15} aria-hidden /></Link>}
       </div> : <>
         <p className="chart-caption">{recent.length === 1 ? "Most recent graded quiz" : "Last " + recent.length + " graded quizzes, oldest to newest"}</p>
         <div className="score-plot">
@@ -84,7 +84,7 @@ export function QuizScoreChart({ attempts, loading, limit = 8 }: { attempts: Att
         </div>
         <div className="score-selection">
           <p role="status"><strong>{percent(selected.correct, selected.graded)}%</strong><span>{selected.title} <small>· {selected.correct}/{selected.graded} correct</small><small className="score-result-date">{dateLabel(selected.date)}</small></span></p>
-          <Link className="text-link" href={"/practice?" + new URLSearchParams({ attempt: selected.id })}>Review answers <ArrowUpRight size={15} aria-hidden /></Link>
+          {!staff && <Link className="text-link" href={"/practice?" + new URLSearchParams({ attempt: selected.id })}>Review answers <ArrowUpRight size={15} aria-hidden /></Link>}
         </div>
       </>}
   </div>;

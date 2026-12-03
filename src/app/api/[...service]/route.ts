@@ -1,4 +1,4 @@
-import { extractCourseOutline, listStudents, studentDetails } from "@/lib/server/admin";
+import { adminActivity, extractCourseOutline, listStudents, studentDetails } from "@/lib/server/admin";
 import { loadCourses, publishedCourses, saveCourse } from "@/lib/server/course-catalog";
 import { ApiError, authenticate, body } from "@/lib/server/database";
 import { courseProgress, curriculumCatalog, generateTopicQuiz, gradeAttempt, loadProfile, retakeTopicQuiz, saveProfile, storedAttempts, suggestPractice, tutor, updateCourseProgress } from "@/lib/server/learning";
@@ -13,6 +13,7 @@ const handlers = {
   "curricula/list": curriculumCatalog,
   "courses/catalog": async () => ({ courses: await publishedCourses() }),
   "admin/overview": async () => ({ courses: await loadCourses(), plans: [], users: [] }),
+  "admin/activity": adminActivity,
   "admin/courses": saveCourse,
   "admin/students": listStudents,
   "admin/student": studentDetails,

@@ -1,10 +1,12 @@
 ﻿"use client";
 
 import Link from "next/link";
+import { BookOpen, ChartNoAxesCombined, Users, Wallet } from "lucide-react";
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { AdminMfa } from "@/components/admin-mfa";
 import { hasMfaClaim } from "@/lib/auth-assurance";
 import { AdminStudents } from "@/components/admin-students";
+import { AdminOverview } from "@/components/admin-overview";
 import { Empty, PageHeading } from "@/components/ui";
 import { useWorkspace } from "@/components/workspace";
 import { serviceConfigured, studyRequest } from "@/lib/services";
@@ -14,6 +16,12 @@ type SupportUser = { id: string; name: string; role: string; status: string };
 type AdminData = { courses: Course[]; plans: Plan[]; users: SupportUser[] };
 const emptyChapter = { title: "", topic: "", objective: "", lesson: "" };
 const makeCourse = (): Course => ({ id: crypto.randomUUID(), subject: "Mathematics", grade: "Class 9", status: "draft", description: "", chapters: [] });
+const sections = [
+  { id: "overview", label: "Overview", icon: ChartNoAxesCombined },
+  { id: "users", label: "Students", icon: Users },
+  { id: "courses", label: "Courses", icon: BookOpen },
+  { id: "plans", label: "Plans", icon: Wallet },
+] as const;
 
 function outlineTopics(text: string) {
   const topics: string[] = [];
@@ -42,11 +50,15 @@ export default function AdminPage() {
 function AdminWorkspace() {
   const { user, token, catalog, saveCatalog, planOptions, savePlans } = useWorkspace();
   const [remote, setRemote] = useState<AdminData | null>(null);
+  const [catalogError, setCatalogError] = useState("");
+  const [catalogRevision, setCatalogRevision] = useState(0);
   const [outline, setOutline] = useState("");
   const [topicOutline, setTopicOutline] = useState("");
   const [notice, setNotice] = useState("");
   const [pending, setPending] = useState(false);
-  const [tab, setTab] = useState<"courses" | "plans" | "users">("courses");
+  const [section, setSection] = useState<(typeof sections)[number]["id"] | null>(null);
+  const tab = section ?? (user?.demo ? "courses" : "overview");
+  const [courseQuery, setCourseQuery] = useState("");
   const [draft, setDraft] = useState<Course | null>(null);
   const [chapterDraft, setChapterDraft] = useState<Chapter>({ ...emptyChapter, id: "" });
   const [editedPlans, setEditedPlans] = useState<Plan[] | null>(null);
@@ -59,9 +71,11 @@ function AdminWorkspace() {
   useEffect(() => {
     if (!canConnect) return;
     let active = true;
-    void studyRequest<AdminData>("admin/overview", {}, token).then((data) => { if (active) setRemote(data); }).catch((error) => { if (active) setNotice(error.message); });
+    void studyRequest<AdminData>("admin/overview", {}, token).then((data) => { if (active) setRemote(data); }).catch((error: unknown) => {
+      if (active) setCatalogError(error instanceof Error ? error.message : "The course catalog could not load.");
+    });
     return () => { active = false; };
-  }, [canConnect, token]);
+  }, [canConnect, catalogRevision, token]);
 
   if (!user?.admin && !user?.demo) return <Empty title="Administrator access required" action={<Link className="button primary" href="/dashboard">Back to dashboard</Link>}>Administration is available to authorized accounts.</Empty>;
 
@@ -155,12 +169,24 @@ function AdminWorkspace() {
     setNotice("Chapters added to the editor. Review the headings before saving.");
   }
 
-  return <><PageHeading title="Administration" description="Manage course outlines and review student progress." action={user.demo && <span className="status-pill">Demo administration</span>} />
+  function openSection(id: (typeof sections)[number]["id"]) {
+    setSection(id);
+    setNotice("");
+  }
+
+  const visibleCourses = courses.filter((course) => [course.subject, course.grade, course.status].join(" ").toLowerCase().includes(courseQuery.trim().toLowerCase()));
+  return <><PageHeading title="Administration" description="Track student learning and manage the course catalog." action={user.demo && <span className="status-pill">Demo administration</span>} />
     {notice && <p className="notice" role="status">{notice}</p>}
     {!user.demo && !canConnect ? <p className="notice warning">The administration service is unavailable in this environment.</p> : <>
-      <div className="actions admin-tabs" role="group" aria-label="Administration sections">{(["courses", "plans", "users"] as const).filter((item) => item !== "plans" || user.demo).map((item) => <button key={item} className="button secondary" aria-pressed={tab === item} onClick={() => { setTab(item); setNotice(""); }}>{item === "users" ? "Students" : item[0].toUpperCase() + item.slice(1)}</button>)}</div>
-      {tab === "courses" && <div className="notes-layout"><section className="panel"><div className="section-heading"><h2>Catalog</h2><div className="actions"><button className="button secondary" disabled={pending} onClick={() => { setDraft(makeCourse()); setChapterDraft({ ...emptyChapter, id: "" }); setOutline(""); setTopicOutline(""); }}>New course</button><label className="button secondary" style={{ cursor: "pointer" }}>Import course JSON<input type="file" accept="application/json" className="sr-only" onChange={(event) => void importCourse(event)} /></label></div></div>
-        {courses.map((course) => <button key={course.id} className="document-button" aria-pressed={draft?.id === course.id} disabled={pending} onClick={() => { setDraft(course); setChapterDraft({ ...emptyChapter, id: "" }); setOutline(""); setTopicOutline(""); }}><span><strong>{course.subject} · {course.grade}</strong><small>{course.status} · {course.chapters.length} chapters</small></span></button>)}
+      <div className="admin-tabs" role="group" aria-label="Administration sections">{sections.filter(({ id }) => user.demo ? id !== "overview" : id !== "plans").map(({ id, label, icon: Icon }) => <button key={id} id={"admin-section-" + id} type="button" className="button" aria-pressed={tab === id} onClick={() => openSection(id)}><Icon size={17} aria-hidden />{label}</button>)}</div>
+      {tab === "overview" && <AdminOverview token={token} courses={remote?.courses ?? null} openStudents={() => { openSection("users"); document.getElementById("admin-section-users")?.focus(); }} openCourses={() => { openSection("courses"); document.getElementById("admin-section-courses")?.focus(); }} />}
+      {tab === "courses" && <div className="admin-work-columns"><section className="panel admin-directory"><h2>Course catalog</h2><div className="actions"><button className="button secondary" disabled={pending} onClick={() => { setDraft(makeCourse()); setChapterDraft({ ...emptyChapter, id: "" }); setOutline(""); setTopicOutline(""); }}>New course</button><label className="button secondary admin-file-action">Import JSON<input type="file" accept="application/json" className="sr-only" onChange={(event) => void importCourse(event)} /></label></div>
+        <label className="admin-search">Filter courses<input type="search" value={courseQuery} onChange={(event) => setCourseQuery(event.target.value)} placeholder="Subject, class or status" /></label>
+        {!user.demo && !remote && (catalogError
+          ? <><p className="notice error" role="alert">{catalogError}</p><button type="button" className="button secondary" onClick={() => { setCatalogError(""); setCatalogRevision(catalogRevision + 1); }}>Retry catalog</button></>
+          : <p role="status">Loading the course catalog…</p>)}
+        {(user.demo || remote) && !visibleCourses.length && <p>No courses match this filter.</p>}
+        {visibleCourses.map((course) => <button key={course.id} className="document-button" aria-pressed={draft?.id === course.id} disabled={pending} onClick={() => { setDraft(course); setChapterDraft({ ...emptyChapter, id: "" }); setOutline(""); setTopicOutline(""); }}><span><strong>{course.subject} · {course.grade}</strong><small>{course.status} · {course.chapters.length} chapters</small></span></button>)}
       </section><div className="dashboard-main">{draft ? <><section className="panel"><h2>Course details</h2><form className="form-stack" onSubmit={storeCourse}>
         <div className="grid two"><label>Subject<select value={draft.subject} onChange={(event) => setDraft({ ...draft, subject: event.target.value as Course["subject"] })}>{subjects.map((value) => <option key={value}>{value}</option>)}</select></label><label>Class<select value={draft.grade} onChange={(event) => setDraft({ ...draft, grade: event.target.value as Course["grade"] })}>{grades.map((value) => <option key={value}>{value}</option>)}</select></label></div>
         <label>Description<textarea rows={3} required value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} /></label>

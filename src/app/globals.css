@@ -539,7 +539,53 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); width
 .help-list details, .admin-chapter { padding: 10px 0; border-bottom: 1px solid var(--line); }
 .help-list details:last-child { border-bottom: 0; }
 .help-list p { margin-top: 6px; }
-.admin-tabs { margin: 0 0 17px; }
+.admin-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 22px; padding: 4px; width: fit-content; max-width: 100%; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-subtle); }
+.admin-tabs .button { padding-inline: 12px; background: transparent; color: var(--muted); }
+.admin-tabs .button:hover { color: var(--ink); }
+.admin-tabs .button[aria-pressed="true"] { color: var(--accent-text); background: var(--surface); border-color: var(--line-strong); }
+.admin-overview, .admin-report { display: grid; align-content: start; gap: 16px; min-width: 0; }
+.admin-insights, .admin-work-columns { display: grid; gap: 16px; align-items: start; }
+.admin-insights { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.admin-work-columns { grid-template-columns: minmax(250px, 1fr) minmax(0, 2fr); }
+.admin-section-heading { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 12px; }
+.admin-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border-block: 1px solid var(--line); }
+.admin-metrics > div { padding: 14px; }
+.admin-metrics > div + div { border-inline-start: 1px solid var(--line); }
+.admin-metrics dt { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: .84rem; }
+.admin-metrics dt svg { color: var(--accent-text); }
+.admin-metrics dd { margin: 5px 0 0; font-size: 1.8rem; font-weight: 650; line-height: 1.2; }
+.admin-chart-note { font-size: .83rem; }
+.admin-no-data { padding: 16px; background: var(--surface-subtle); border-radius: 8px; }
+.admin-bars { display: grid; gap: 12px; padding: 0; margin: 8px 0 0; list-style: none; }
+.admin-bars li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(40px, .7fr) 3.1rem; gap: 10px; align-items: center; padding-block: 6px; border-bottom: 1px solid var(--line); }
+.admin-bars li > strong { text-align: end; }
+.admin-bars li div > span { display: block; color: var(--muted); font-size: .8rem; }
+.admin-bars progress { width: 100%; height: 8px; border: 0; border-radius: 5px; background: var(--surface-subtle); accent-color: var(--accent); }
+.admin-bars progress::-webkit-progress-bar { border-radius: inherit; background: var(--surface-subtle); }
+.admin-bars progress::-webkit-progress-value { border-radius: inherit; background: var(--accent); }
+.admin-bars progress::-moz-progress-bar { border-radius: inherit; background: var(--accent); }
+.admin-jump { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; text-align: start; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); }
+.admin-jump:hover strong, .admin-jump svg { color: var(--accent-text); }
+.admin-jump small { display: block; color: var(--muted); }
+.admin-search { display: grid; gap: 5px; margin: 16px 0 8px; color: var(--muted); font-size: .85rem; }
+.admin-directory .document-button { overflow-wrap: anywhere; }
+.admin-directory .document-button span { min-width: 0; }
+.admin-file-action { cursor: pointer; }
+.admin-file-action:focus-within { outline: 3px solid var(--accent); outline-offset: 3px; }
+.admin-pagination { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; color: var(--muted); font-size: .85rem; }
+.admin-student-report { scroll-margin-block-start: 72px; }
+.admin-student-report > section { border-top: 1px solid var(--line); padding-top: 15px; }
+.admin-student-report h3 { margin-bottom: 7px; }
+@media (max-width: 860px) {
+  .admin-insights, .admin-work-columns { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 620px) {
+  .admin-tabs .button { padding-inline: 8px; gap: 5px; }
+  .admin-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-metrics > div { padding: 10px 8px; }
+  .admin-metrics > div:nth-child(3) { border-inline-start: 0; }
+  .admin-metrics > div:nth-child(n+3) { border-top: 1px solid var(--line); }
+}
 
 @media (max-width: 1150px) {
   .app-shell { grid-template-columns: 210px minmax(0,1fr); }

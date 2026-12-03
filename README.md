@@ -63,6 +63,8 @@ Open http://localhost:3000. **Explore demo** opens a browser-local workspace whe
    limit 20;
    ```
 
+The Admin Overview shows the last 28 UTC days of saved chapter completions and curriculum quizzes, including staff practice. It counts each active account once and calculates accuracy from all graded questions in the reported activity. Open **Students** to view a specific student's course progress and quiz results.
+
 Enable MFA separately on the [Supabase dashboard account](https://supabase.com/docs/guides/platform/multi-factor-authentication). In the project's Auth settings, make sure TOTP enrollment and verification are enabled. MindRaze verifies the current user through Supabase Auth, then requires an `aal2` session and a verified factor for every admin API request. Administrator sessions stay in memory, so use a fresh sign-in and code after reloading the tab. Keep an owner-only process for revoking a staff role and handling a lost authenticator. Remove the app metadata role and revoke existing sessions when staff leave. For a lost app factor, verify the staff member's identity and use the [trusted Auth Admin factor reset](https://supabase.com/docs/reference/javascript/auth-admin-deletefactor), then have them reenroll.
 
 ## Create a protected Vercel preview

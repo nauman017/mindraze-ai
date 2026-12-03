@@ -476,6 +476,38 @@ test("tutor passes the evidence-adjusted level and enforces server quota", async
   assert.equal((await call("tutor", payload)).status, 429);
 });
 
+test("the admin overview aggregates study activity without returning student records", async (t) => {
+  const now = new Date();
+  const earlier = new Date(now.getTime() - 8 * 86_400_000).toISOString();
+  let reads = 0;
+  mockServices(t, (url) => {
+    reads++;
+    assert.equal(url.searchParams.get("limit"), "500");
+    assert.match(url.searchParams.get("and"), /\.gte\..*\.lte\./);
+    if (url.pathname.endsWith("study_completions")) return Response.json([
+      { student_id: alice, completed_at: now.toISOString() },
+      { student_id: bob, completed_at: earlier },
+    ]);
+    assert.ok(url.pathname.endsWith("study_attempts"));
+    return Response.json([
+      { student_id: alice, subject: "Physics", correct: 1, graded: 2, created_at: now.toISOString() },
+      { student_id: alice, subject: "Physics", correct: 9, graded: 10, created_at: earlier },
+    ]);
+  });
+  for (const [identity, status] of [["", 401], ["alice", 403], [assuranceToken("aal1"), 403]]) {
+    assert.equal((await call("admin/activity", {}, identity)).status, status);
+  }
+  assert.equal(reads, 0);
+  const result = await call("admin/activity", {}, admin);
+  assert.equal(result.status, 200);
+  const { activeAccounts, correct, graded, quizzes, chapters, days, weeks, subjects } = result.data;
+  assert.deepEqual([activeAccounts, correct, graded, quizzes, chapters], [2, 10, 12, 2, 2]);
+  assert.equal(days.length, 7);
+  assert.deepEqual(weeks.map((week) => week.count), [0, 0, 2, 2]);
+  assert.deepEqual(subjects, [{ subject: "Physics", attempts: 2, correct: 10, graded: 12 }]);
+  assert.doesNotMatch(JSON.stringify(result.data), new RegExp(alice + "|" + bob));
+});
+
 test("only staff with verified MFA get the higher monthly study allowance", async (t) => {
   const requests = [];
   mockServices(t, (url, _options, payload) => {
