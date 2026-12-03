@@ -415,6 +415,16 @@ test("generation requires ownership, review, and evidence from selected pages", 
   assert.equal(quotaUsed, 1);
 });
 
+test("long-answer evidence keeps adjacent source paragraphs together without using uncertain text", () => {
+  const { sourceLines } = load("src/lib/notes.ts");
+  const reviewed = "Binary search starts at the middle of a sorted list.\n\nCompare the target with the middle item to decide which half to search.";
+  const unsure = "Repeat in the remaining half.\n\nSkip this sentence with [?].";
+  const document = { pages: [{ text: reviewed }, { text: unsure }] };
+  assert.deepEqual(sourceLines(document, [1], true), [{ page: 1, excerpt: reviewed }]);
+  assert.equal(sourceLines(document, [1]).length, 2);
+  assert.deepEqual(sourceLines(document, [2], true), [{ page: 2, excerpt: "Repeat in the remaining half." }]);
+});
+
 test("notes generation recovers from malformed responses and saves only verified items", async (t) => {
   let generations = 0;
   let validations = 0;

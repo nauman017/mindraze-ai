@@ -88,7 +88,9 @@ export function deleteImages(owner: string, ids: string[]) {
 export function sourceLines(note: StudyNote, pages: number[], fullPassages = false) {
   const sentenceBreak = /(?<=[.!?])\s+(?=[\p{Lu}\p{N}])|\n+/u;
   return note.pages.flatMap((page, index) => pages.includes(index + 1) ? (fullPassages
-    ? page.text.split(/\n\s*\n/u).flatMap((paragraph) => paragraph.includes("[?]") ? paragraph.split(sentenceBreak) : [paragraph])
+    ? page.text.includes("[?]")
+      ? page.text.split(/\n\s*\n/u).flatMap((paragraph) => paragraph.includes("[?]") ? paragraph.split(sentenceBreak) : [paragraph])
+      : [page.text]
     : page.text.split(sentenceBreak)).map((text) => ({
     page: index + 1, excerpt: text.trim(),
   })).filter(({ excerpt }) => excerpt.length >= 18 && !excerpt.includes("[?]")) : []);

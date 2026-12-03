@@ -262,7 +262,7 @@ function noteQuestion(item: unknown, format: Format, sources: { page: number; ex
 const formatInstructions: Record<Format, string> = {
   MCQ: "Write only multiple-choice questions. Put exactly four distinct, unlettered options in the options array, never in the prompt. The answer must match one option exactly.",
   "Short answer": "Write only direct, open-ended questions. Answer each in a phrase or one or two sentences. Do not write multiple choice, true-or-false, or fill-in-the-blank items. Omit options.",
-  "Long answer": "Write only open-ended descriptive questions that ask for a clear explanation. Provide a model answer with the key details supported by the passage. Omit options, and do not use blanks or true/false.",
+  "Long answer": "Write only open-ended descriptive questions that ask for a clear explanation. Frame the question around a process, comparison, or concept explained in a single supplied passage. Ask only for details the passage supplies. Provide a model answer using those details. Omit options, blanks, and true/false.",
   "Fill in the blank": "Write only fill-in-the-blank items. Use exactly one blank written ____ in the prompt. The answer is the text for that blank. Omit options.",
   "True or false": "Write only true-or-false items. Use a declarative statement as the prompt and True or False as the answer. Omit options.",
   "Revision notes": "Write only revision notes. Use a short concept title as prompt and a concise revision point as answer. Omit options.",
@@ -337,7 +337,9 @@ export async function generate(student: string, input: Record<string, unknown>, 
   }
   if (!questions.length) {
     if (failure instanceof ApiError) throw failure;
-    throw new ApiError(422, unavailable);
+    throw new ApiError(422, format === "Long answer"
+      ? "No long-answer question could be verified from the selected text. Select a page that explains a topic in detail, or try Short answer."
+      : "No questions could be verified from the selected text. Check the extraction or select more reviewed pages.");
   }
   const set: StudySet = { id: crypto.randomUUID(), title: row.title + " · " + format, noteId: row.id, subject: row.subject, format, count, difficulty, pages, questions };
   if (!await rpc<boolean>("study_save_set", { p_student: student, p_note: row.id, p_revision: row.revision, p_id: set.id, p_payload: set })) throw new ApiError(409, "This document changed. Review it before generating again.");
