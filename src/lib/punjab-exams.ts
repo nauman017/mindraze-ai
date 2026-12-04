@@ -121,11 +121,23 @@ const exclusions: Record<string, Record<string, true | string[]>> = {
     "punjab-13": true,
   },
   "biology-9": {
-    "punjab-1": ["Relation of Biology with Other Sciences", "Careers in Biology", "Science as a Collaborative Field", "Malaria - An Example of Biological Method"],
-    "punjab-2": ["Advantages of Classification", "History of Classification"],
-    "punjab-3": ["Structural Advantages of Plant and Animal Cells", "Division of Labour within and across Cells"],
-    "punjab-4": ["Comparison between Meiosis and Mitosis"],
-    "punjab-5": ["Emergent Properties", "Role of Organ System in Homeostasis"],
+    "punjab-1": [
+      "Relation of Biology with Other Sciences", "Careers in Biology", "Science as a Collaborative Field",
+      "Malaria - An Example of Biological Method", "The Science of Biology Key Points (pp. 21–22)",
+    ],
+    "punjab-2": [
+      "Advantages of Classification", "History of Classification",
+      "Classification of Fruit Fly, Human and Pea Table (p. 28)", "Different Classification Systems Comparison (p. 31)",
+      "Characteristics of the Domains and Kingdoms Table (p. 35)", "COVID-19 Box (p. 36)", "Biodiversity Key Points (p. 38)",
+    ],
+    "punjab-3": [
+      "Structural Advantages of Plant and Animal Cells", "Division of Labour within and across Cells",
+      "Cilia and Flagella Side Box (p. 52)", "Plant and Animal Cell Comparison Table (pp. 52–53)", "The Cell Key Points (p. 59)",
+    ],
+    "punjab-4": ["Comparison between Meiosis and Mitosis", "G0 Phase Side Box (p. 65)", "Cell Cycle Key Points (p. 76)"],
+    "punjab-5": ["Emergent Properties", "Role of Organ System in Homeostasis", "Tissues, Organs and Organ Systems Key Points (p. 90)"],
+    "punjab-6": ["Biomolecules Key Points (pp. 105–106)"],
+    "punjab-7": ["Enzymes Key Points (p. 116)"],
     "punjab-8": [
       "Use of Respiratory Energy in Body",
       "Table Comparing Aerobic and Anaerobic Respiration (p. 128)",
@@ -133,7 +145,8 @@ const exclusions: Record<string, Record<string, true | string[]>> = {
       "Figure 8.8 – ATP Yield (p. 129)",
       "Bioenergetics Key Points (p. 130)",
     ],
-    "punjab-9": ["Roles of Nitrogen and Magnesium"],
+    "punjab-9": ["Roles of Nitrogen and Magnesium", "Plant Physiology Key Points (p. 148)"],
+    "punjab-10": ["Reproduction in Plants Key Points (p. 163)"],
     "punjab-11": true,
   },
   "biology-10-matric": {

@@ -43,6 +43,8 @@ Keep published topic/exercise scope specific to the exam year and track. The 202
 
 Class 9 Biology, Chapter 8. The textbook view lists the two comparison tables, Figure 8.8 and the Key Points on printed pp. 128–130. The exam view filters those entries and the confirmed question numbers on pp. 131–132. ATP, photosynthesis and cellular respiration remain available as study topics. [PECTAA notification 1238, PDF p. 31](https://pectaa.edu.pk/wp-content/uploads/2026/11/ALP-9-Notification-06.11.2026-F.pdf#page=31)
 
+Class 9 Biology, Chapters 1–10. Checked the notice against the textbook's printed pages. Mapped the remaining Key Points and the identified tables and boxes in Biodiversity, The Cell and Cell Cycle. The notice calls the comparison on p. 31 a table and the textbook labels it Figure 2.2. The G0 sidebar is listed by the notice, while the adjacent cell-cycle phases table stays in scope. Compared the existing A–C numbered exclusions with the notice. The supplied Enzymes exercise ends with Section C and has no Inquisitive section to hide. Biostatistics is excluded as a whole, and the glossary has no standalone course item. [PECTAA notification 1238, pp. 29–31](https://pectaa.edu.pk/wp-content/uploads/2026/11/ALP-9-Notification-06.11.2026-F.pdf#page=29)
+
 Use the regular Matric notice for the active Punjab courses. The Class 10 PDF filename contains 1257, but the notice on PDF page 1 is the revised notification 1266 dated 20 November 2026.
 
 | Official notice | Checked against the app |

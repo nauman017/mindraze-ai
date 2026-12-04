@@ -1,11 +1,11 @@
 import { ApiError, body, validText } from "@/lib/server/database";
+import { accountOrigin } from "@/lib/server/account-origin";
 
 const headers = { "Cache-Control": "private, no-store" };
 
 export async function POST(request: Request) {
   try {
-    const origin = new URL(request.url).origin;
-    if (request.headers.get("origin") !== origin) throw new ApiError(403, "Open the MindRaze registration page to create an account.");
+    const origin = accountOrigin(request, "Open the MindRaze registration page to create an account.");
     const input = await body(request, 8_000);
     const email = validText(input.email, 254, "email address");
     const name = validText(input.name, 60, "display name");

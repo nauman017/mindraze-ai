@@ -10,9 +10,10 @@ import { deleteImages, exceedsNoteUploadLimit, generateQuestions, getImage, maxN
 import { nativeBackend, serviceConfigured, studyFile, studyRequest } from "@/lib/services";
 import { formats, incrementUsage, subjects, usageAllowance, type Format, type NotePage, type StudyNote, type StudySet, type Subject } from "@/lib/study";
 
-function NoteImage({ owner, page, remote }: { owner: string; page: NotePage; remote?: { token: string; noteId: string; pageNumber: number } }) {
+function NoteImage({ owner, page, remote, wholeDocument = false }: { owner: string; page: NotePage; remote?: { token: string; noteId: string; pageNumber: number }; wholeDocument?: boolean }) {
   const [url, setUrl] = useState("");
   const [mime, setMime] = useState("");
+  const [unavailable, setUnavailable] = useState(false);
   const token = remote?.token;
   const noteId = remote?.noteId;
   const pageNumber = remote?.pageNumber;
@@ -22,9 +23,12 @@ function NoteImage({ owner, page, remote }: { owner: string; page: NotePage; rem
     const source = token && noteId ? studyFile("notes/image", { noteId, page: pageNumber }, token) : getImage(owner, page.id);
     void source.then((image) => {
       if (active && image) { objectUrl = URL.createObjectURL(image); setMime(image.type); setUrl(objectUrl); }
-    }).catch(() => {});
+      else if (active) setUnavailable(true);
+    }).catch(() => { if (active) setUnavailable(true); });
     return () => { active = false; if (objectUrl) URL.revokeObjectURL(objectUrl); };
   }, [owner, page.id, token, noteId, pageNumber]);
+  if (wholeDocument) return url ? <a href={url} target="_blank" rel="noreferrer" className="button secondary">Open original document</a>
+    : <p className="meta-line" role="status">{unavailable ? "The original document could not be loaded." : "Loading original document…"}</p>;
   // These URLs are generated from browser-local files.
   // eslint-disable-next-line @next/next/no-img-element
   return url ? <a href={url} target="_blank" rel="noreferrer" className="note-image">{mime.startsWith("image/") ? <img src={url} alt={"Open " + page.name} /> : <span>Open document</span>}</a> : <span className="note-image image-unavailable"><FileImage size={24}/></span>;
@@ -294,9 +298,11 @@ function Extraction({ owner, note, busy, remoteToken, onSave }: { owner: string;
   const [pages, setPages] = useState(note.pages);
   const pending = note.status === "Queued" || note.status === "Processing";
   const isEdited = pages.some((page, index) => page.text !== note.pages[index].text);
+  const documentToken = pages.length && /^(PDF page \d+|Word section \d+|Word document)$/.test(pages[0].name) ? remoteToken : undefined;
   return <section className="panel"><h2>Extraction review</h2><p>Compare extracted text with your source. Word files are divided into text sections. Leave unreadable passages blank or mark uncertain text with [?]. Changing reviewed text removes its generated sets and linked attempts.</p>
-    {pages.map((page, index) => <div className="extraction-row" key={page.id}>
-      <NoteImage owner={owner} page={page} remote={remoteToken ? { token: remoteToken, noteId: note.id, pageNumber: index + 1 } : undefined} /><div className="form-stack">
+    {documentToken && <div className="actions"><NoteImage wholeDocument owner={owner} page={pages[0]} remote={{ token: documentToken, noteId: note.id, pageNumber: 1 }} /></div>}
+    {pages.map((page, index) => <div className={documentToken ? "extraction-row document-page" : "extraction-row"} key={page.id}>
+      {!documentToken && <NoteImage owner={owner} page={page} remote={remoteToken ? { token: remoteToken, noteId: note.id, pageNumber: index + 1 } : undefined} />}<div className="form-stack">
       <ExtractionText label={`Page ${index + 1} · ${page.name}`} text={page.text} disabled={pending || busy} onChange={(text) => setPages((current) => current.map((item) => item.id === page.id ? { ...item, text } : item))} />
       {page.warning && <p className="notice warning">{page.warning.startsWith("Automatic extraction is unavailable.") ? "Sign in with your student account and upload this image again to use automatic transcription." : page.warning}</p>}</div>
     </div>)}

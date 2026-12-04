@@ -2,6 +2,8 @@
 
 MindRaze AI is a Next.js and Supabase learning workspace for Class 9 and Class 10 Mathematics, English, Physics, Chemistry, Biology, and Computer Science. The repository includes starter lessons and practice items. Confirm the examination board and syllabus before treating them as a complete curriculum.
 
+Start with the [MindRaze AI development guide](docs/MINDRAZE-DEVELOPMENT.md) for a beginner-friendly history, architecture map and explanation of the technology stack.
+
 ## Run the web app
 
 ```sh
@@ -105,6 +107,18 @@ See [Vercel Git deployments](https://vercel.com/docs/git), [Vercel limits](https
 - For a staff presentation, sign in at `/admin` and verify the authenticator, then use the sidebar to open the student study tools in the same tab. That session gets at least 1,000 monthly uses per feature for tutor replies, uploads and generation. Provider quotas and upload size and page limits still apply.
 - Check that an optional bio can be saved and cleared under Profile. It stays on the student's profile and is excluded from the tutor prompt.
 
+### Performance and failure diagnosis
+
+After a successful production build, start the local server with `npm run start`. In a second terminal run:
+
+```sh
+node scripts/check-load.mjs --users 10 --rounds 5
+```
+
+The loopback check measures the landing, sign-in and courses pages and verifies that signed-out requests cannot list notes. It reports p50, p95 and unexpected responses per endpoint. Use `--max-p95-ms` to set a latency budget. To include signed-in notes and course progress reads, set `MINDRAZE_LOAD_STUDENT_TOKEN` for that shell with a disposable account from an isolated development project. The check runs no AI jobs or writes. Use a separately controlled staging test to measure OCR capacity and a live deployment's latency.
+
+For a Study API failure, copy the response's `X-Request-Id` header from the browser Network panel and search the deployed runtime logs for that ID or the `study_api_failure` event. Each event records the operation, HTTP status and duration. Student text and credentials stay out of that event. The response also includes `Server-Timing` for the route duration.
+
 ### Launch operations
 
 | Responsibility | Owner and handoff |
@@ -139,6 +153,14 @@ In the hosted project's **Authentication → Emails** settings, paste the full H
 Turn on **Confirm email** in the Email provider settings if every signup should be verified. Enable the **Password changed** notification separately to send a security alert after a successful update. Settings opens the password-reset flow, which verifies access to the account inbox. These changes take effect in the hosted Auth project when the templates and settings are saved. [Supabase email templates](https://supabase.com/docs/guides/auth/auth-email-templates)
 
 Configure a custom SMTP sender before distributing signup to external students if the project still uses Supabase's built-in test sender. Use the actual demo or production domain in the Auth redirect allowlist. [Supabase custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
+
+### Diagnose missing confirmation and recovery mail
+
+Students can open **Resend confirmation** from Sign in, from an expired confirmation screen, or immediately after registration. A resend needs an existing unconfirmed signup. Password recovery requests a separate reset email. Both forms use the same-origin MindRaze API and show a neutral acknowledgement because the request alone cannot verify inbox delivery.
+
+1. Test with an approved mailbox and a disposable unconfirmed student account. Wait for the configured resend interval before requesting another confirmation. Check the inbox and spam folder, then open the newest link and confirm in MindRaze.
+2. If MindRaze reports a failure, record the timestamp and the response's `X-Request-Id` in the Network panel. Search Vercel logs for `auth_email_failure` and compare the timestamp in Supabase Auth logs. A 429 indicates an Auth rate limit or cooldown. Check the actual project settings before changing those limits. [Supabase Auth rate limits](https://supabase.com/docs/guides/auth/rate-limits)
+3. If Auth accepted the request and the message is missing, check the SMTP provider's delivery or suppression records and verify the configured sender. If the message arrived and its link fails, check the hosted template and exact `/login` and `/reset-password` redirect URLs. Check that email click tracking is disabled for these one-time links. [Supabase production guidance](https://supabase.com/docs/guides/deployment/going-into-prod)
 
 ## Run the tutor and image transcription locally
 

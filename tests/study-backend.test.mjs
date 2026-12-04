@@ -220,6 +220,33 @@ test("student routes require a confirmed account before accessing study data", a
   assert.equal((await call("profile/get")).status, 200);
 });
 
+test("study failures log a correlatable request ID without request or student data", async (t) => {
+  mockServices(t, () => { throw new Error("private note text"); });
+  const log = t.mock.method(console, "error", () => {});
+  const request = new Request("http://local/api/notes/list?private=student", {
+    method: "POST", headers: { authorization: "Bearer alice" }, body: JSON.stringify({ text: "private note text" }),
+  });
+  const response = await POST(request, { params: Promise.resolve({ service: ["notes", "list"] }) });
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get("cache-control"), "private, no-store");
+  assert.match(response.headers.get("server-timing"), /^study;dur=\d+$/);
+  assert.equal(log.mock.callCount(), 1);
+  const [message] = log.mock.calls[0].arguments;
+  const entry = JSON.parse(message);
+  assert.equal(entry.requestId, response.headers.get("x-request-id"));
+  assert.match(entry.requestId, /^[a-f0-9-]{36}$/);
+  assert.equal(entry.operation, "notes/list");
+  assert.equal(entry.status, 503);
+  assert.doesNotMatch(message, /alice|private|student/);
+
+  const denied = await POST(new Request("http://local/api/notes/list", { method: "POST" }), {
+    params: Promise.resolve({ service: ["notes", "list"] }),
+  });
+  assert.equal(denied.status, 401);
+  assert.notEqual(denied.headers.get("x-request-id"), entry.requestId);
+  assert.equal(log.mock.callCount(), 1);
+});
+
 test("the review route accepts all eight pages of multilingual notes and still enforces page limits", async (t) => {
   const { maxNotePages, maxNotePageCharacters } = load("src/lib/notes.ts");
   const text = "\u0915".repeat(maxNotePageCharacters);
@@ -438,7 +465,9 @@ test("notes generation recovers from malformed responses and saves only verified
       if (Array.isArray(input)) {
         validations++;
         assert.ok(input.every((item) => item.page === 2 && evidence.includes(item.excerpt)));
-        return completion(JSON.stringify({ supported: [input[0].id] }));
+        return completion(JSON.stringify({ supported: [
+          " " + input[0].id.toLowerCase() + " ", "S1", input[1].id, { id: input[1].id, supported: false },
+        ] }));
       }
       generations++;
       assert.ok(input.sources.every((source) => source.page === 2));
@@ -589,6 +618,66 @@ test("signup forwards only validated fields and maps hosted email errors", async
   const failed = await submit();
   assert.equal(failed.status, 503);
   assert.match((await failed.json()).error, /Confirmation emails are unavailable/);
+});
+
+test("confirmation resend and recovery use fixed redirects and report mail failures without exposing account details", async (t) => {
+  const { POST: sendEmail } = load("src/app/api/auth/email/[action]/route.ts");
+  const origin = "https://mindraze.test";
+  let reply = () => new Response(null, { status: 204 });
+  let calls = 0;
+  mockServices(t, (url, request, payload) => {
+    calls++;
+    assert.equal(request.headers.apikey, "public");
+    assert.equal(request.redirect, "error");
+    const resend = url.pathname === "/auth/v1/resend";
+    assert.ok(resend || url.pathname === "/auth/v1/recover");
+    assert.equal(url.searchParams.get("redirect_to"), origin + (resend ? "/login" : "/reset-password"));
+    assert.deepEqual(payload, resend ? { email: "student@example.test", type: "signup" } : { email: "student@example.test" });
+    return reply();
+  });
+  const log = t.mock.method(console, "warn", () => {});
+  const callEmail = (action, email = "student@example.test", from = origin) => sendEmail(new Request(origin + "/api/auth/email/" + action, {
+    method: "POST", headers: { Origin: from, "Content-Type": "application/json" },
+    body: JSON.stringify({ email, type: "email_change", redirect_to: "https://unrelated.example" }),
+  }), { params: Promise.resolve({ action }) });
+  assert.equal((await callEmail("invite")).status, 404);
+  assert.equal((await callEmail("resend", "student@example.test", "https://unrelated.example")).status, 403);
+  assert.equal((await callEmail("recover", "invalid")).status, 400);
+  assert.equal(calls, 0);
+  for (const action of ["resend", "recover"]) {
+    const response = await callEmail(action);
+    assert.equal(response.headers.get("cache-control"), "private, no-store");
+    assert.deepEqual(await response.json(), { accepted: true });
+  }
+  for (const code of ["user_not_found", "email_already_confirmed"]) {
+    reply = () => Response.json({ error_code: code, message: "student@example.test" }, { status: 422 });
+    assert.deepEqual(await (await callEmail("resend")).json(), { accepted: true });
+  }
+  reply = () => Response.json({ error_code: "over_email_send_rate_limit" }, { status: 429 });
+  const limited = await callEmail("resend");
+  assert.equal(limited.status, 429);
+  assert.match((await limited.json()).error, /wait a few minutes/);
+  reply = () => Response.json({ error_code: "unexpected_failure", message: "private SMTP diagnostic" }, { status: 500 });
+  const unavailable = await callEmail("recover");
+  assert.equal(unavailable.status, 503);
+  assert.doesNotMatch((await unavailable.json()).error, /private SMTP/);
+  assert.equal(log.mock.callCount(), 2);
+  for (const [index, response] of [limited, unavailable].entries()) {
+    const [message] = log.mock.calls[index].arguments;
+    assert.equal(JSON.parse(message).requestId, response.headers.get("x-request-id"));
+    assert.doesNotMatch(message, /example\.test|private SMTP/);
+  }
+});
+
+test("account email origin accepts the browser's loopback address without allowing a different host or port", () => {
+  const { accountOrigin } = load("src/lib/server/account-origin.ts");
+  const read = (origin, host) => accountOrigin(new Request("http://localhost:4319/api/auth/email/resend", {
+    headers: { Origin: origin, Host: host },
+  }), "Rejected origin");
+  assert.equal(read("http://127.0.0.1:4319", "127.0.0.1:4319"), "http://127.0.0.1:4319");
+  assert.throws(() => read("http://127.0.0.1:4319", "localhost:4319"), /Rejected origin/);
+  assert.throws(() => read("http://127.0.0.1:4320", "127.0.0.1:4320"), /Rejected origin/);
+  assert.throws(() => read("http://unrelated.test:4319", "unrelated.test:4319"), /Rejected origin/);
 });
 
 test("the admin overview aggregates study activity without returning student records", async (t) => {
@@ -2007,6 +2096,44 @@ test("Class 9 Bioenergetics scope preserves the core topics and hides only the c
     const section = sections.find(({ id }) => id === "biology9-chapter-8-" + suffix);
     assert.deepEqual(section.items.filter(({ excluded2027 }) => excluded2027).map(({ number }) => number), expected);
   }
+});
+
+test("Class 9 Biology keeps the official excluded boxes, tables, summaries and exercise numbers out of exam practice", () => {
+  const { chapterSolutions } = load("src/lib/book-solutions.ts");
+  const { initialCourses } = load("src/lib/study.ts");
+  const { isExcludedFromPunjabExam, punjabExamTopics } = load("src/lib/punjab-exams.ts");
+  const course = initialCourses.find(({ id }) => id === "biology-9");
+  const exercises = [
+    ["9 10", "3 5", "1 2 3 6 7"], ["8 9 10", "1 2 4", "1 2"],
+    ["4 11 14", "4 10 14", "8 9"], ["3 8", "8 10", "2"],
+    ["1 3 7", "5 7", "6 9 10"], ["1 8", "1 4", "6"], ["1 4", "2 5", "4"],
+    ["3 9", "3 7 8 9 13", "3 6"], ["4 7", "1 3", "3 8"], ["4 10", "3 10", ""],
+  ];
+  for (const [index, chapter] of course.chapters.slice(0, 10).entries()) {
+    const summary = chapter.topics.find((topic) => topic.includes("Key Points"));
+    assert.ok(summary && isExcludedFromPunjabExam(course, chapter, summary), chapter.title);
+    assert.ok(punjabExamTopics(course, chapter).length, chapter.title);
+    const sections = chapterSolutions(course.id, chapter.id);
+    for (const [sectionIndex, suffix] of ["a", "b", "c"].entries()) {
+      const section = sections.find(({ id }) => id === "biology9-chapter-" + (index + 1) + "-" + suffix);
+      assert.deepEqual(section.items.filter(({ excluded2027 }) => excluded2027).map(({ number }) => number),
+        exercises[index][sectionIndex].split(" ").filter(Boolean), section.id);
+    }
+    const inquisitive = sections.find(({ id }) => id === "biology9-chapter-" + (index + 1) + "-d");
+    if (index === 6) assert.equal(inquisitive, undefined);
+    else assert.ok(inquisitive?.items.length && inquisitive.items.every(({ excluded2027 }) => excluded2027), chapter.title);
+  }
+  const [, biodiversity, cell, cycle] = course.chapters;
+  for (const [chapter, mustKeep, mustExclude] of [
+    [biodiversity, "Taxonomic Ranks", "Classification of Fruit Fly, Human and Pea Table (p. 28)"],
+    [cell, "Structure of Cell", "Plant and Animal Cell Comparison Table (pp. 52–53)"],
+    [cycle, "Mitosis", "G0 Phase Side Box (p. 65)"],
+  ]) {
+    assert.ok(chapter.topics.includes(mustExclude));
+    assert.ok(!punjabExamTopics(course, chapter).includes(mustExclude));
+    assert.ok(punjabExamTopics(course, chapter).includes(mustKeep));
+  }
+  assert.ok(isExcludedFromPunjabExam(course, course.chapters[10]));
 });
 
 test("every published Punjab course unit has a valid outline and a working Solutions reference", () => {

@@ -27,7 +27,7 @@ const accountLinks = [
   { title: "Contact support", href: "/contact", icon: Mail },
 ];
 
-const publicPaths = ["/", "/welcome", "/login", "/register", "/recover", "/reset-password", "/contact"];
+const publicPaths = ["/", "/welcome", "/login", "/register", "/recover", "/reset-password", "/resend-confirmation", "/contact"];
 type NavItem = typeof studyLinks[number];
 
 export function Wordmark({ href = "/welcome" }: { href?: string }) {

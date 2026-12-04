@@ -8,13 +8,31 @@ import { useWorkspace } from "./workspace";
 import { grades, type Grade } from "@/lib/study";
 import { signInDestination } from "@/lib/workspace-navigation";
 
-type Mode = "login" | "register" | "recover" | "reset";
+type Mode = "login" | "register" | "recover" | "reset" | "resend";
 const details = {
   login: ["Sign in", "Open your MindRaze AI workspace."],
   register: ["Create your account", "Get started with Class 9 and Class 10 courses."],
   recover: ["Reset your password", "Enter your account email to receive a reset link."],
   reset: ["Choose a new password", "Use at least 8 characters."],
+  resend: ["Resend confirmation", "Enter the email address you used to register."],
 };
+
+async function requestAccountEmail(action: "resend" | "recover", email: string) {
+  let response: Response;
+  try {
+    response = await fetch("/api/auth/email/" + action, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email }),
+      signal: AbortSignal.timeout(22_000),
+    });
+  } catch { throw new Error("Could not reach MindRaze. Check your connection and try again."); }
+  const result = await response.json().catch(() => null) as { accepted?: boolean; error?: string } | null;
+  if (!response.ok || !result?.accepted) throw new Error(result?.error || "Account email is temporarily unavailable.");
+  return action === "resend"
+    ? "If your account still needs confirmation, check your inbox and spam folder for the latest link."
+    : "If this email has an account, check your inbox and spam folder for the reset link.";
+}
 
 export function AuthForm({ mode }: { mode: Mode }) {
   const { openDemo, acceptSession, sessionNotice } = useWorkspace();
@@ -30,6 +48,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [pendingEmail, setPendingEmail] = useState("");
   const next = signInDestination(query.get("next"));
   const adminLogin = mode === "login" && /^\/admin\/?$/.test(next.split("?", 1)[0]);
+  const emailOnly = mode === "recover" || mode === "resend";
 
   useEffect(() => {
     if (mode !== "login") return;
@@ -58,9 +77,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
     if (!pendingEmail || state.busy) return;
     setState({ busy: true, error: "", success: "" });
     try {
-      const redirect = encodeURIComponent(window.location.origin + "/login");
-      await authRequest("resend?redirect_to=" + redirect, "POST", { type: "signup", email: pendingEmail });
-      setState({ busy: false, error: "", success: "Check your inbox for the confirmation link." });
+      const success = await requestAccountEmail("resend", pendingEmail);
+      setState({ busy: false, error: "", success });
     } catch (error) {
       setState({ busy: false, error: error instanceof Error ? error.message : "Could not resend your confirmation.", success: "" });
     }
@@ -78,10 +96,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
     }
     setState({ busy: true, error: "", success: "" });
     try {
-      if (mode === "recover") {
-        const redirect = encodeURIComponent(window.location.origin + "/reset-password");
-        await authRequest("recover?redirect_to=" + redirect, "POST", { email });
-        setState({ busy: false, error: "", success: "If this email has an account, check your inbox for the reset link." });
+      if (mode === "recover" || mode === "resend") {
+        const success = await requestAccountEmail(mode, email);
+        setState({ busy: false, error: "", success });
       } else if (mode === "reset") {
         const hash = new URLSearchParams(window.location.hash.slice(1));
         const legacyAccess = hash.get("type") === "recovery" ? hash.get("access_token") : null;
@@ -142,14 +159,14 @@ export function AuthForm({ mode }: { mode: Mode }) {
     </div> : !passwordUpdated && <form className="form-stack" onSubmit={submit}>
       {mode === "register" && <label>Display name<input name="name" autoComplete="name" maxLength={60} required /></label>}
       {mode === "register" && <label>Class<select value={grade} onChange={(event) => setGrade(event.target.value as Grade)}>{grades.map((item) => <option key={item}>{item}</option>)}</select></label>}
-      {mode !== "reset" && <label>Email address<input type="email" name="email" autoComplete="email" required /></label>}
-      {mode !== "recover" && <label>Password<input type="password" name="password" autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={mode === "login" ? undefined : 8} required /></label>}
+      {mode !== "reset" && <label>Email address<input type="email" name="email" autoComplete="email" maxLength={254} required /></label>}
+      {!emailOnly && <label>Password<input type="password" name="password" autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={mode === "login" ? undefined : 8} required /></label>}
       {(mode === "register" || mode === "reset") && <label>Confirm password<input type="password" name="confirmPassword" autoComplete="new-password" minLength={8} required /></label>}
       <button type="submit" className="button primary" disabled={state.busy || !authConfigured}>{state.busy ? "Please wait…" : mode === "recover" ? "Send reset link" : mode === "reset" ? "Update password" : details[mode][0]}</button>
     </form>}
     <nav className="auth-links" aria-label="Account help">{confirmEmail ? <Link href="/login">Sign in</Link> : mode === "login" ? <><Link href="/recover">Forgot password?</Link><Link href="/register">Sign up</Link></> : <>
       <Link href="/login">Sign in</Link>{mode === "reset" && !passwordUpdated && <Link href="/recover">New reset link</Link>}
-    </>}<Link href="/contact">Support</Link></nav>
+    </>}{(mode === "login" || (mode === "register" && !pendingEmail)) && <Link href="/resend-confirmation">Resend confirmation</Link>}<Link href="/contact">Support</Link></nav>
     {demoEnabled && !confirmEmail && !adminLogin && (mode === "login" || mode === "register") && <button className="button secondary demo-button" onClick={() => { openDemo(); router.replace(next); }}>Continue in demo mode</button>}
   </section></div>;
 }

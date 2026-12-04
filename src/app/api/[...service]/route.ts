@@ -44,23 +44,40 @@ const bodyLimits: Record<string, number> = {
 };
 
 export async function POST(request: Request, context: RouteContext<"/api/[...service]">) {
-  const headers = { "Cache-Control": "private, no-store" };
+  const requestId = crypto.randomUUID();
+  const started = performance.now();
+  let operation = "unknown";
+  function responseHeaders(status = 200) {
+    const durationMs = Math.round(performance.now() - started);
+    if (status >= 500) {
+      console.error(JSON.stringify({ event: "study_api_failure", operation, status, requestId, durationMs }));
+    }
+    return {
+      "Cache-Control": "private, no-store",
+      "X-Request-Id": requestId,
+      "Server-Timing": `study;dur=${durationMs}`,
+    };
+  }
   try {
     const route = (await context.params).service.join("/");
-    if (route !== "notes/extract" && route !== "admin/extract-outline" && !Object.hasOwn(handlers, route)) return Response.json({ error: "Study endpoint not found." }, { status: 404, headers });
+    if (route !== "notes/extract" && route !== "admin/extract-outline" && !Object.hasOwn(handlers, route)) {
+      return Response.json({ error: "Study endpoint not found." }, { status: 404, headers: responseHeaders(404) });
+    }
+    operation = route;
     const { student, verifiedStaff } = await authenticate(request, route.startsWith("admin/"));
     if (route === "notes/image" && request.headers.get("accept") === "application/octet-stream") {
       const file = await image(student, await body(request));
-      return new Response(Uint8Array.from(file.data), { headers: { ...headers, "Content-Type": file.mime, "X-Content-Type-Options": "nosniff" } });
+      return new Response(Uint8Array.from(file.data), { headers: { ...responseHeaders(), "Content-Type": file.mime, "X-Content-Type-Options": "nosniff" } });
     }
     const result = route === "notes/extract"
       ? await extract(student, request, verifiedStaff)
       : route === "admin/extract-outline" ? await extractCourseOutline(student, request)
       : await handlers[route as keyof typeof handlers](student, await body(request, bodyLimits[route]), verifiedStaff);
-    return Response.json(result, { headers });
+    return Response.json(result, { headers: responseHeaders() });
   } catch (error) {
-    if (error instanceof ApiError) return Response.json({ error: error.message }, { status: error.status, headers });
-    console.error("Unexpected study API error", error instanceof Error ? error.name : "unknown");
-    return Response.json({ error: "The study service could not complete this request." }, { status: 500, headers });
+    if (error instanceof ApiError) {
+      return Response.json({ error: error.message }, { status: error.status, headers: responseHeaders(error.status) });
+    }
+    return Response.json({ error: "The study service could not complete this request." }, { status: 500, headers: responseHeaders(500) });
   }
 }
