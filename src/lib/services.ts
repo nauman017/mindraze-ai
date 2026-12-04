@@ -6,6 +6,12 @@ export type AuthUser = { id: string; email?: string; email_confirmed_at?: string
 export type Identity = { id: string; name: string; email: string; admin: boolean; demo: boolean; emailVerified?: boolean; grade?: "Class 9" | "Class 10"; courseStartingPoints?: Record<string, CourseStartingPoint> };
 export type Session = { access_token: string; refresh_token: string; expires_in: number; user: AuthUser };
 
+export class UnusableEmailLinkError extends Error {
+  constructor() {
+    super("This link is invalid, expired, or already used. Request a new link if you still need one.");
+  }
+}
+
 const authUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
 const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 export const nativeBackend = process.env.NEXT_PUBLIC_MINDRAZE_BACKEND === "true";
@@ -24,7 +30,11 @@ export async function authRequest<T>(path: string, method: string, data?: object
   if (!response.ok) {
     if (response.status === 429) throw new Error("Too many requests. Please try again shortly.");
     if (response.status >= 500) throw new Error("Account services are temporarily unavailable. Please try again.");
-    if (path === "verify") throw new Error("This email link is invalid or has expired. Request a new link.");
+    if (path === "verify") {
+      const error = await response.json().catch(() => null) as { code?: string; error_code?: string } | null;
+      if ((error?.error_code ?? error?.code) === "otp_expired") throw new UnusableEmailLinkError();
+      throw new Error("The email link could not be checked. Try again or request a new link.");
+    }
     if (path === "token?grant_type=password") {
       const error = await response.json().catch(() => null) as { code?: string; error_code?: string } | null;
       if ((error?.error_code ?? error?.code) === "email_not_confirmed") throw new Error("Confirm your email using the link in your inbox before signing in.");

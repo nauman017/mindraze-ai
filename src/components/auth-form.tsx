@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { authConfigured, authRequest, demoEnabled, type Session } from "@/lib/services";
+import { authConfigured, authRequest, demoEnabled, UnusableEmailLinkError, type Session } from "@/lib/services";
 import { useWorkspace } from "./workspace";
 import { grades, type Grade } from "@/lib/study";
 import { signInDestination } from "@/lib/workspace-navigation";
@@ -41,9 +41,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [state, setState] = useState({ busy: false, error: "", success: "" });
   const [grade, setGrade] = useState<Grade>("Class 9");
   const resetAccess = useRef("");
-  const signupHash = mode === "login" && query.get("verify") === "signup" ? query.get("token_hash") : null;
+  const signupConfirmation = mode === "login" && query.get("verify") === "signup";
+  const signupHash = signupConfirmation ? query.get("token_hash") : null;
   const recoveryHash = mode === "reset" ? query.get("token_hash") : null;
   const [confirmed, setConfirmed] = useState(false);
+  const [unusableHash, setUnusableHash] = useState<string | null>(null);
   const [passwordUpdated, setPasswordUpdated] = useState(false);
   const [pendingEmail, setPendingEmail] = useState("");
   const next = signInDestination(query.get("next"));
@@ -69,6 +71,10 @@ export function AuthForm({ mode }: { mode: Mode }) {
       history.replaceState(null, "", "/login");
       setState({ busy: false, error: "", success: "Your email is confirmed. You can now sign in." });
     } catch (error) {
+      if (error instanceof UnusableEmailLinkError) {
+        setUnusableHash(signupHash);
+        history.replaceState(null, "", "/login?verify=signup");
+      }
       setState({ busy: false, error: error instanceof Error ? error.message : "This confirmation link could not be verified.", success: "" });
     }
   }
@@ -145,13 +151,14 @@ export function AuthForm({ mode }: { mode: Mode }) {
     }
   }
 
-  const confirmEmail = Boolean(signupHash && !confirmed);
+  const confirmEmail = signupConfirmation && !confirmed;
+  const needsNewLink = confirmEmail && (!signupHash || signupHash === unusableHash);
   return <div className="auth-wrapper"><section className="panel auth-card">
-    <h1>{confirmEmail ? "Confirm your email" : adminLogin ? "Administrator sign in" : details[mode][0]}</h1><p>{confirmEmail ? "Confirm the email address for your MindRaze AI account." : adminLogin ? "Sign in with your verified administrator account." : details[mode][1]}</p>
+    <h1>{needsNewLink ? "Request a new confirmation link" : confirmEmail ? "Confirm your email" : adminLogin ? "Administrator sign in" : details[mode][0]}</h1><p>{needsNewLink ? "Use the newest link from your inbox. If you already confirmed your email, you can sign in." : confirmEmail ? "Use this link once to confirm the email address for your MindRaze AI account." : adminLogin ? "Sign in with your verified administrator account." : details[mode][1]}</p>
     {!authConfigured && <p className="notice warning">Account services are unavailable in this environment.</p>}
     {(state.error || (mode === "login" && sessionNotice)) && <p className="notice error" role="alert">{state.error || sessionNotice}</p>}
     {state.success && <p className="notice success" role="status">{state.success}</p>}
-    {confirmEmail ? <div className="actions"><button type="button" className="button primary" disabled={state.busy || !authConfigured} onClick={() => void confirmSignup()}>{state.busy ? "Confirming…" : "Confirm email"}</button></div> : pendingEmail ? <div className="actions">
+    {confirmEmail ? <div className="actions">{needsNewLink ? <Link href="/resend-confirmation" className="button primary">Resend confirmation</Link> : <button type="button" className="button primary" disabled={state.busy || !authConfigured} onClick={() => void confirmSignup()}>{state.busy ? "Confirming…" : "Confirm email"}</button>}</div> : pendingEmail ? <div className="actions">
       <button type="button" className="button secondary" disabled={state.busy} onClick={() => void resendConfirmation()}>{state.busy ? "Sending…" : "Resend confirmation"}</button>
       <button type="button" className="text-link" disabled={state.busy} onClick={() => {
         setPendingEmail(""); setState({ busy: false, error: "", success: "" });
@@ -164,9 +171,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
       {(mode === "register" || mode === "reset") && <label>Confirm password<input type="password" name="confirmPassword" autoComplete="new-password" minLength={8} required /></label>}
       <button type="submit" className="button primary" disabled={state.busy || !authConfigured}>{state.busy ? "Please wait…" : mode === "recover" ? "Send reset link" : mode === "reset" ? "Update password" : details[mode][0]}</button>
     </form>}
-    <nav className="auth-links" aria-label="Account help">{confirmEmail ? <Link href="/login">Sign in</Link> : mode === "login" ? <><Link href="/recover">Forgot password?</Link><Link href="/register">Sign up</Link></> : <>
+    <nav className="auth-links" aria-label="Account help">{confirmEmail ? <Link href="/login" onClick={() => setState({ busy: false, error: "", success: "" })}>Sign in</Link> : mode === "login" ? <><Link href="/recover">Forgot password?</Link><Link href="/register">Sign up</Link></> : <>
       <Link href="/login">Sign in</Link>{mode === "reset" && !passwordUpdated && <Link href="/recover">New reset link</Link>}
-    </>}{(mode === "login" || (mode === "register" && !pendingEmail)) && <Link href="/resend-confirmation">Resend confirmation</Link>}<Link href="/contact">Support</Link></nav>
+    </>}{((mode === "login" && !needsNewLink) || (mode === "register" && !pendingEmail)) && <Link href="/resend-confirmation">Resend confirmation</Link>}<Link href="/contact">Support</Link></nav>
     {demoEnabled && !confirmEmail && !adminLogin && (mode === "login" || mode === "register") && <button className="button secondary demo-button" onClick={() => { openDemo(); router.replace(next); }}>Continue in demo mode</button>}
   </section></div>;
 }

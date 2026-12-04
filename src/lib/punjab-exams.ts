@@ -151,7 +151,11 @@ const exclusions: Record<string, Record<string, true | string[]>> = {
   },
   "biology-10-matric": {
     "punjab-1": ["Nutrition and its Importance", "Disorders of the Digestive System"],
-    "punjab-2": ["Respiratory Disorders", "Effects of Smoking on the Respiratory System"],
+    "punjab-2": [
+      "Respiratory Disorders", "Effects of Smoking on the Respiratory System",
+      "Lung Cancer Statistics Side Box (p. 19)", "Secondhand Smoke Side Box (p. 20)",
+      "Tobacco Use in Pakistan Side Box (p. 20)", "Vaping Side Box (p. 20)", "World No Tobacco Day Side Box (p. 21)",
+    ],
     "punjab-3": ["Cardiovascular Disorders"],
     "punjab-4": ["Disorders of Kidney"],
     "punjab-5": ["Background Information", "Table 5.2 – Major Endocrine Glands and Their Functions"],

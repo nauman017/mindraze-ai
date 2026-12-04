@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
@@ -361,7 +362,7 @@ test("OCR preserves successful pages when a different page fails", async (t) => 
   assert.match(result.data.pages[1].warning, /usage limit|busy/);
 });
 
-test("an image-only PDF page reaches vision OCR and preserves its original", async (t) => {
+function imageOnlyPdf() {
   // A single raster pixel is sufficient to exercise PDF rendering without a text layer.
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
@@ -378,7 +379,11 @@ test("an image-only PDF page reaches vision OCR and preserves its original", asy
   });
   const xref = pdf.length;
   pdf += `xref\n0 6\n0000000000 65535 f \n${offsets.map((offset) => `${String(offset).padStart(10, "0")} 00000 n \n`).join("")}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return pdf;
+}
 
+test("an image-only PDF page reaches vision OCR and preserves its original", async (t) => {
+  const pdf = imageOnlyPdf();
   mockServices(t, (url, _options, payload) => {
     if (url.hostname === "ai.invalid") {
       assert.match(payload.messages[1].content[1].image_url.url, /^data:image\/jpeg;base64,/);
@@ -398,6 +403,105 @@ test("an image-only PDF page reaches vision OCR and preserves its original", asy
   assert.equal(result.status, 200, JSON.stringify(result.data));
   assert.equal(result.data.pages[0].text, "Sample transcript.");
   assert.equal(result.data.pages[0].warning, undefined);
+});
+
+test("signed-in OCR concurrency preserves separate originals, reviewed notes and generated sets", async (t) => {
+  const concurrency = Number(process.env.MINDRAZE_OCR_TEST_CONCURRENCY ?? 4);
+  assert.ok(Number.isInteger(concurrency) && concurrency >= 2 && concurrency <= 20);
+  const stored = new Map();
+  const sets = new Map();
+  const evidence = "A prism can split white light into a spectrum.";
+  const fixture = imageOnlyPdf();
+  let ocrInFlight = 0;
+  let peakOcr = 0;
+  const completion = (content) => Response.json({ choices: [{ finish_reason: "stop", message: { content } }] });
+  mockServices(t, async (url, _options, payload) => {
+    if (url.hostname === "ai.invalid") {
+      const input = payload.messages[1].content;
+      if (payload.model === "test-vision") {
+        assert.match(input[1].image_url.url, /^data:image\/jpeg;base64,/);
+        peakOcr = Math.max(peakOcr, ++ocrInFlight);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        ocrInFlight--;
+        return completion(evidence);
+      }
+      const content = JSON.parse(input);
+      if (Array.isArray(content)) {
+        assert.ok(content.every((item) => item.page === 1 && item.excerpt === evidence));
+        return completion(JSON.stringify(content.map(({ id }) => id)));
+      }
+      return completion(JSON.stringify([{
+        sourceId: content.sources[0].sourceId, prompt: "What does a prism split white light into?",
+        answer: "A spectrum", explanation: evidence,
+      }]));
+    }
+    const table = url.pathname.split("/").at(-1);
+    const owner = url.searchParams.get("student_id")?.slice(3);
+    const id = (url.searchParams.get("id") ?? url.searchParams.get("note_id"))?.slice(3);
+    if (table === "study_reserve_usage") return Response.json(true);
+    if (table === "study_save_document") {
+      const id = randomUUID();
+      stored.set(id, { id, student_id: payload.p_student, title: payload.p_title, subject: payload.p_subject,
+        pages: payload.p_pages, reviewed: false, revision: 0, mime_type: payload.p_mime, bytes: "\\x" + Buffer.from(payload.p_data, "base64").toString("hex") });
+      return Response.json(id);
+    }
+    if (table === "study_review_note") {
+      const record = stored.get(payload.p_note);
+      assert.equal(record.student_id, payload.p_student);
+      assert.equal(record.revision, payload.p_revision);
+      Object.assign(record, { pages: payload.p_pages, reviewed: true, revision: record.revision + 1 });
+      return Response.json(true);
+    }
+    if (table === "study_save_set") {
+      const record = stored.get(payload.p_note);
+      assert.equal(record.student_id, payload.p_student);
+      assert.equal(record.revision, payload.p_revision);
+      sets.set(payload.p_id, { owner: payload.p_student, payload: payload.p_payload });
+      return Response.json(true);
+    }
+    if (table === "study_notes") return Response.json(Array.from(stored.values()).filter((row) => row.student_id === owner && (!id || row.id === id)));
+    if (table === "study_sets") return Response.json(Array.from(sets.values()).filter((row) => row.owner === owner));
+    if (table === "study_note_images") return Response.json([]);
+    if (table === "study_note_documents") {
+      const row = stored.get(id);
+      return Response.json(row?.student_id === owner ? [{ mime_type: row.mime_type, bytes: row.bytes }] : []);
+    }
+    assert.fail("Unexpected operation: " + table);
+  });
+  const started = performance.now();
+  const runs = await Promise.all(Array.from({ length: concurrency }, async (_, index) => {
+    const token = index % 2 ? "alice" : "bob";
+    const other = token === "alice" ? "bob" : "alice";
+    const start = performance.now();
+    const form = new FormData();
+    form.set("title", "Isolated OCR sample " + index);
+    form.set("subject", "Physics");
+    form.set("pages", new Blob([fixture], { type: "application/pdf" }), "scan.pdf");
+    const upload = await call("notes/extract", form, token);
+    assert.equal(upload.status, 200);
+    assert.equal(upload.data.pages[0].text, evidence);
+    const ocrMs = performance.now() - start;
+    const noteId = upload.data.note.id;
+    const review = await call("notes/review", { noteId, revision: 0, pages: [evidence] }, token);
+    assert.equal(review.status, 200);
+    const generated = await call("notes/generate", { noteId, revision: review.data.note.revision, pages: [1],
+      format: "Short answer", count: 1, difficulty: "Standard" }, token);
+    assert.equal(generated.status, 200);
+    assert.equal(generated.data.set.questions[0].excerpt, evidence);
+    assert.equal((await call("notes/image", { noteId, page: 1 }, other)).status, 404);
+    const original = await call("notes/image", { noteId, page: 1 }, token);
+    assert.equal(original.status, 200);
+    assert.equal(Buffer.from(original.data.base64, "base64").toString(), fixture);
+    return { token, noteId, setId: generated.data.set.id, ocrMs, totalMs: performance.now() - start };
+  }));
+  for (const token of ["alice", "bob"]) {
+    const { data } = await call("notes/list", {}, token);
+    assert.deepEqual(data.notes.map(({ id }) => id).sort(), runs.filter((run) => run.token === token).map(({ noteId }) => noteId).sort());
+    assert.deepEqual(data.sets.map(({ id }) => id).sort(), runs.filter((run) => run.token === token).map(({ setId }) => setId).sort());
+  }
+  assert.ok(peakOcr >= 2, "at least two OCR calls must overlap");
+  const p95 = (field) => Math.round(runs.map((run) => run[field]).sort((a, b) => a - b)[Math.ceil(runs.length * 0.95) - 1]);
+  t.diagnostic(`Isolated mock services. ${concurrency} flows passed with ${peakOcr} concurrent OCR calls. OCR p95 ${p95("ocrMs")} ms, flow p95 ${p95("totalMs")} ms, elapsed ${Math.round(performance.now() - started)} ms.`);
 });
 
 test("generation requires ownership, review, and evidence from selected pages", async (t) => {
@@ -675,6 +779,8 @@ test("account email origin accepts the browser's loopback address without allowi
     headers: { Origin: origin, Host: host },
   }), "Rejected origin");
   assert.equal(read("http://127.0.0.1:4319", "127.0.0.1:4319"), "http://127.0.0.1:4319");
+  assert.equal(read("http://localhost:4319", "localhost:4319"), "http://localhost:4319");
+  assert.throws(() => read("http://localhost:4319", "127.0.0.1:4319"), /Rejected origin/);
   assert.throws(() => read("http://127.0.0.1:4319", "localhost:4319"), /Rejected origin/);
   assert.throws(() => read("http://127.0.0.1:4320", "127.0.0.1:4320"), /Rejected origin/);
   assert.throws(() => read("http://unrelated.test:4319", "unrelated.test:4319"), /Rejected origin/);
@@ -2134,6 +2240,36 @@ test("Class 9 Biology keeps the official excluded boxes, tables, summaries and e
     assert.ok(punjabExamTopics(course, chapter).includes(mustKeep));
   }
   assert.ok(isExcludedFromPunjabExam(course, course.chapters[10]));
+});
+
+test("Class 10 Biology matches the PECTAA exclusions while keeping the respiratory mechanism in scope", () => {
+  const { chapterSolutions } = load("src/lib/book-solutions.ts");
+  const { initialCourses } = load("src/lib/study.ts");
+  const { punjabExamTopics } = load("src/lib/punjab-exams.ts");
+  const course = initialCourses.find(({ id }) => id === "biology-10-matric");
+  const rules = [
+    ["", "6", ""], ["8 9 10", "6 7 8", "4"], ["9", "4", "4"],
+    ["8 9 10", "4 5 6 7(v)", "5 6 7"], ["", "1", ""], ["3 4 7", "7(i)", "1 2"],
+    ["1", "8", "1"], ["1", "1", "3 6"], ["", "", ""], ["2 5", "2", "2"],
+  ];
+  for (const [index, chapter] of course.chapters.entries()) {
+    const sections = chapterSolutions(course.id, chapter.id);
+    const numbered = ["a", "b", "c", "d"].map((suffix) =>
+      sections.find(({ id }) => id === "biology10-chapter-" + (index + 1) + "-" + suffix));
+    for (const [sectionIndex, expected] of rules[index].entries()) {
+      const section = numbered[sectionIndex];
+      assert.deepEqual(section.items.filter(({ excluded2027 }) => excluded2027).map(({ number }) => number),
+        expected.split(" ").filter(Boolean), section.id);
+    }
+    assert.ok(numbered[3].items.length && numbered[3].items.every(({ excluded2027 }) => excluded2027));
+    if (index < 2) assert.equal(numbered.flatMap(({ items }) => items).length, index === 0 ? 24 : 27);
+    if (index === 0) assert.match(numbered[2].items.find(({ number }) => number === "3").working, /cardiac sphincter[\s\S]+pyloric sphincter[\s\S]+Figure 1\.3/);
+    if (index === 1) {
+      assert.equal(chapter.topics.filter((topic) => topic.includes("Side Box")).length, 5);
+      assert.deepEqual(punjabExamTopics(course, chapter), ["Human Respiratory System", "The Mechanism of Breathing"]);
+      assert.match(numbered[1].items.find(({ number }) => number === "9").working, /printed p\. 17/);
+    }
+  }
 });
 
 test("every published Punjab course unit has a valid outline and a working Solutions reference", () => {

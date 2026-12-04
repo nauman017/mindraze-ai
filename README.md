@@ -117,6 +117,16 @@ node scripts/check-load.mjs --users 10 --rounds 5
 
 The loopback check measures the landing, sign-in and courses pages and verifies that signed-out requests cannot list notes. It reports p50, p95 and unexpected responses per endpoint. Use `--max-p95-ms` to set a latency budget. To include signed-in notes and course progress reads, set `MINDRAZE_LOAD_STUDENT_TOKEN` for that shell with a disposable account from an isolated development project. The check runs no AI jobs or writes. Use a separately controlled staging test to measure OCR capacity and a live deployment's latency.
 
+Run the signed-in Notes Studio concurrency exercise from PowerShell:
+
+```powershell
+$env:MINDRAZE_OCR_TEST_CONCURRENCY = '12'
+node --test --test-name-pattern='signed-in OCR concurrency' tests/study-backend.test.mjs
+Remove-Item Env:MINDRAZE_OCR_TEST_CONCURRENCY
+```
+
+This runs the actual study route and image-only PDF renderer. Auth, the AI provider and storage use isolated test doubles. It checks upload, OCR dispatch, review, source-linked questions, reload, and separation between two synthetic identities. Measure hosted capacity with disposable identities, representative scanned notes and an isolated project behind a protected preview. Record expected response counts, failed requests, p95 extraction and generation time, and whether each result can be reopened.
+
 For a Study API failure, copy the response's `X-Request-Id` header from the browser Network panel and search the deployed runtime logs for that ID or the `study_api_failure` event. Each event records the operation, HTTP status and duration. Student text and credentials stay out of that event. The response also includes `Server-Timing` for the route duration.
 
 ### Launch operations
@@ -128,6 +138,12 @@ For a Study API failure, copy the response's `X-Request-Id` header from the brow
 | Backups and recovery | MindRaze administrators coordinate recovery with the Supabase project owner. The owner checks backup availability and retention in the hosted dashboard and runs a restore drill in an isolated project before signing off. A production restore requires separate authorization. |
 
 The Supabase project owner runs the hosted Security Advisor and records the findings and their resolution. A MindRaze administrator login grants access to the web app's admin screens. Project-level Advisor and restore permissions are managed in Supabase.
+
+On the **Supabase Free plan**, take a manual logical database backup using the official CLI guide. The owner keeps the database connection string private and stores the export in encrypted storage outside the repository. A schema-only export does not capture student records. A Git or Vercel rollback restores app code and does not recover database records. [Free-plan backups](https://supabase.com/kb/faqs/platform/free-plan-backups) · [CLI backup and restore](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore)
+
+For the recovery drill, record the export time and use an isolated Supabase-compatible target, such as a fresh local Supabase instance. Use synthetic data for the initial rehearsal. Check restored schema, private grants, representative records, and which Auth and email settings must be reapplied. Record how long the restore takes. Supabase's dashboard restore to a new project requires an eligible paid plan. [Restore to a new project](https://supabase.com/docs/guides/platform/clone-project)
+
+If the only hosted deployment is the production site, use the local OCR exercise for concurrency checks. Keep live verification to individual smoke tests with disposable accounts. The local exercise can support the pilot checks, and hosted capacity remains unmeasured until an isolated staging environment is available.
 
 ### Contact form delivery
 
@@ -157,6 +173,8 @@ Configure a custom SMTP sender before distributing signup to external students i
 ### Diagnose missing confirmation and recovery mail
 
 Students can open **Resend confirmation** from Sign in, from an expired confirmation screen, or immediately after registration. A resend needs an existing unconfirmed signup. Password recovery requests a separate reset email. Both forms use the same-origin MindRaze API and show a neutral acknowledgement because the request alone cannot verify inbox delivery.
+
+Confirmation links are single-use and also expire. Opening the MindRaze confirmation page leaves the token unused until the student clicks **Confirm email**. Supabase controls the time limit in **Authentication → Sign In / Providers → Email → Email OTP expiration**, which also affects password recovery and other authentication emails. If the current link is rejected as expired or used, **Resend confirmation** requests a fresh one. A student who has already confirmed can sign in. [Email token lifetime](https://supabase.com/docs/guides/auth/auth-email-passwordless) · [Email link prefetching](https://supabase.com/docs/guides/auth/auth-email-templates#email-prefetching)
 
 1. Test with an approved mailbox and a disposable unconfirmed student account. Wait for the configured resend interval before requesting another confirmation. Check the inbox and spam folder, then open the newest link and confirm in MindRaze.
 2. If MindRaze reports a failure, record the timestamp and the response's `X-Request-Id` in the Network panel. Search Vercel logs for `auth_email_failure` and compare the timestamp in Supabase Auth logs. A 429 indicates an Auth rate limit or cooldown. Check the actual project settings before changing those limits. [Supabase Auth rate limits](https://supabase.com/docs/guides/auth/rate-limits)

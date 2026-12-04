@@ -81,6 +81,10 @@ Git short hashes below identify commits in this repository. Several commits were
 
 Hosted Auth accepted one approved test signup and one resend after the cooldown. The account's confirmation timestamp advanced after resend. Inbox arrival and opening the link require confirmation from the mailbox owner.
 
+**Confirmation-link recovery.** A student reported that a received email link was unusable. Supabase confirmation links support one successful use and have a time limit that also applies to recovery emails. Opening MindRaze's confirmation page leaves the token unused. When Supabase reports an expired or used token, the page now removes the token from the address bar and offers resend as the primary action. Temporary verification failures still allow a retry. Desktop and mobile browser checks passed with simulated Supabase responses. The hosted expiry setting is unchanged. [Email troubleshooting](../README.md#diagnose-missing-confirmation-and-recovery-mail)
+
+The release review also tightened same-origin checks for local account email requests. Next.js can rewrite a loopback address to `localhost` in the server's request URL. The app now checks the browser's actual host in that case. A regression test verifies that both local addresses work and that a request sent from one address to the other is rejected.
+
 **Dec 4 · Launch review.** The source check found 16 additional Class 9 Biology exclusions in the official notice, including boxes, tables and chapter summaries. The exam filter now hides those entries while preserving the core topics. The numbered exercise exclusions were checked separately. A live Notes Studio smoke test also exposed a verifier response that caused question generation to fail after OCR. The local fix accepts only approvals for known candidate IDs and discards unrelated IDs and explicit rejections. [Biology source review](curriculum/README.md#2027-exam-review)
 
 | Launch check | Evidence |
@@ -106,6 +110,12 @@ The previously approved mailbox test account was still unconfirmed when checked 
 - **Performance verification.** Headless Chrome with mocked student data confirmed a single original request for a three-page PDF and a two-section Word file. Two uploaded photos still loaded separately, and all extracted text previews were visible at desktop and mobile widths. The release combines that fix with request diagnostics, account-email recovery, Notes Studio verification and the Biology scope updates. Check the GitHub deployment status and the [main website](https://mindraze-ai.vercel.app/) for the live build.
 
 ### Reliability work to complete
+
+**Dec 4 · Follow-up review.** Compared the Class 10 Biology exercise exclusions for all ten chapters with the official notice. Reviewed 51 end-exercise entries across Chapters 1 and 2, expanded the stomach solution, and listed five Respiratory System side boxes so exam mode excludes them. The remaining course-by-course answer review is still open. [Curriculum evidence](curriculum/README.md#2027-exam-review)
+
+Added a signed-in OCR concurrency exercise using the real study handler and scanned-PDF renderer with isolated test doubles for authentication, AI and storage. Twelve simultaneous workflows passed through OCR, review, generation and reload. Each synthetic identity was denied access to the other identity's originals. The full suite now has 89 passing checks. Hosted timings and backup recovery are still unverified. The connected account could not access the MindRaze Advisors, and it listed no authorized MindRaze staging project. [Test commands and recovery drill](../README.md#performance-and-failure-diagnosis)
+
+The owner confirmed that MindRaze uses Supabase Free and that the production Vercel site is the only deployed environment. The recovery plan now uses a private manual database export and an isolated local restore rehearsal. The current launch checks use local OCR concurrency tests and individual live smoke tests. A production backup has yet to be exported and a restore has yet to be verified. [Free-plan recovery steps](../README.md#launch-operations)
 
 | Work | Completion evidence |
 | --- | --- |
